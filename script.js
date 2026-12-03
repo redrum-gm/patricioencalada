@@ -13,7 +13,7 @@
     "Classical piano": "Piano clásico",
 
     // --- contents ---
-    "Contents": "Índice",
+    "Contents": "Indice",
     "About": "Sobre mí",
     "Start Here": "Empieza aquí",
     "Classes": "Clases",
@@ -61,8 +61,6 @@
     "Book a class": "Reserva una clase",
     "Email me": "Escríbeme",
     "Book a class · $30 / 30 min": "Reserva una clase · $30 / 30 min",
-    "Lessonface": "Lessonface",
-    "Lessonface profile": "Perfil de Lessonface",
     "Instagram": "Instagram",
     "Email": "Email",
     "© Patricio Encalada. Concepción, Chile.": "© Patricio Encalada. Concepción, Chile.",
@@ -201,6 +199,11 @@
     });
   }
   apply(cur);
+
+  // The cover foot shows the current year so the copy never goes stale.
+  document.querySelectorAll("[data-year]").forEach(el => {
+    el.textContent = new Date().getFullYear();
+  });
 
   // --- media viewer ---------------------------------------------------------
   // One <dialog> for both images and YouTube videos. Every trigger is a real

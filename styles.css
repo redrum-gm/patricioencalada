@@ -359,6 +359,8 @@ button {
 	text-transform: uppercase;
 	letter-spacing: 0.12em;
 	display: block;
+	position: relative;
+	top: -8px;
 	margin-bottom: 4px;
 }
 
@@ -986,6 +988,22 @@ button {
 	color: var(--white);
 	opacity: 0.9;
 	font-size: 0.92rem;
+}
+
+.method-cutout {
+	position: absolute;
+	left: 42px;
+	bottom: -8px;
+	height: clamp(140px, 22vh, 260px);
+	width: auto;
+	z-index: 2;
+	pointer-events: none;
+}
+
+@media (max-width: 767px) {
+	.method-cutout {
+		display: none;
+	}
 }
 
 
