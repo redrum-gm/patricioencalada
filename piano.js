@@ -11,8 +11,6 @@ import PianoKeys from "./vendor/pianokeys/index.js";
 
 const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 const WHITE_PITCHES = [0, 2, 4, 5, 7, 9, 11];
-const HOVER = "rgba(220, 38, 38, 0.32)";
-const PRESS = "rgba(185, 28, 28, 0.5)";
 const HOVER_LEVEL = 0.08; // softer than a press
 const HOVER_THROTTLE = 60; // ms between hover notes while sweeping
 const TOUCH_SLOP = 10; // px a touch may drift before the tap counts as a scroll
@@ -32,8 +30,6 @@ const KEY_OPTIONS = {
   keyStroke: "transparent",
   whiteKeyFill: "transparent",
   blackKeyFill: "transparent",
-  whiteKeyHighlightFill: HOVER,
-  blackKeyHighlightFill: HOVER,
   keysAreRounded: true,
   blackKeyHeightRatio: 0.59,
   spacing: 0,
@@ -138,9 +134,9 @@ function keyBoundary(keys) {
 function start(container) {
   if (container.querySelector("svg")) return;
 
-  let keyboard = null;
   let svg = null;
   let currentKeys = 0;
+  let rectsByName = new Map();
 
   const pressed = new Set();
   const hovered = new Set();
@@ -148,9 +144,10 @@ function start(container) {
   let lastHover = -HOVER_THROTTLE;
 
   function paint(name) {
-    if (pressed.has(name)) keyboard.fillKey(name, PRESS);
-    else if (hovered.has(name)) keyboard.fillKey(name, HOVER);
-    else keyboard.clearKey(name);
+    const rect = rectsByName.get(name);
+    if (!rect) return;
+    rect.classList.toggle("is-hover", hovered.has(name) && !pressed.has(name));
+    rect.classList.toggle("is-pressed", pressed.has(name));
   }
 
   function release(name) {
@@ -162,7 +159,9 @@ function start(container) {
     touchStart = null;
     pressed.clear();
     hovered.clear();
-    if (keyboard) keyboard.clearAllKeys();
+    for (const rect of rectsByName.values()) {
+      rect.classList.remove("is-hover", "is-pressed");
+    }
   }
 
   function keyOf(event) {
@@ -251,7 +250,7 @@ function start(container) {
     hovered.clear();
     touchStart = null;
 
-    keyboard = new PianoKeys.Keyboard(container, {
+    new PianoKeys.Keyboard(container, {
       ...KEY_OPTIONS,
       highest: highestFor(keys),
       keyWidth: 1040 / keys,
@@ -266,6 +265,7 @@ function start(container) {
     // C4 marker, apply the measured key geometry and soften the corners.
     svg.setAttribute("preserveAspectRatio", "none");
     svg.querySelector("circle")?.remove();
+    rectsByName = new Map();
     for (const rect of svg.querySelectorAll("rect")) {
       const name = nameFor(rect.id);
       const [x, width] = DRAWN_KEYS[name];
@@ -275,6 +275,8 @@ function start(container) {
       rect.setAttribute("height", ((black ? BLACK_KEY_BOTTOM : KEY_BOTTOM) * scale).toFixed(2));
       rect.setAttribute("rx", "5");
       rect.setAttribute("ry", "5");
+      rect.classList.add(black ? "is-black" : "is-white");
+      rectsByName.set(name, rect);
     }
 
     bind(svg);
