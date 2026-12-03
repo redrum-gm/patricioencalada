@@ -264,6 +264,139 @@ h1 {
   opacity: 0.55;
 }
 
+.group--wide {
+  grid-column: 1 / -1;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chips[hidden] {
+  display: none;
+}
+
+.chip {
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
+}
+
+.chip:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.chip.is-active {
+  border-color: var(--crimson);
+  background: var(--crimson);
+  color: #fff;
+}
+
+.chip:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.chip--saved {
+  display: inline-flex;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+}
+
+.chip--saved .chip-label {
+  padding: 6px 4px 6px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.chip--saved .chip-x {
+  padding: 6px 9px;
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+}
+
+.chip--saved .chip-label.is-active {
+  background: var(--crimson);
+  color: #fff;
+}
+
+.range-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-step {
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.64rem;
+  letter-spacing: 0.04em;
+}
+
+.btn-step:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.btn-step:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+#range-value {
+  text-align: center;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.preset-save {
+  display: flex;
+  gap: 8px;
+}
+
+.preset-save input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.25);
+  color: inherit;
+  font: inherit;
+  font-size: 0.7rem;
+}
+
+.preset-save input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.preset-save .btn-secondary {
+  padding: 7px 12px;
+}
+
+.metrics {
+  font-size: 0.68rem;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

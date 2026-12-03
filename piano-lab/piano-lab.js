@@ -60,10 +60,14 @@ const P = {
   pressAngle: 1.37,
   letterWidth: 0.42, // label width in white-key units; the slider drives it
   keys: 21,
+  start: 0, // first visible white key, in whites from C2 (always a multiple of 7)
+  caps: true, // ink caps at both ends of the keybed
   spillX: 116,
   spillY: 72,
   shadow: true
 };
+
+const MAX_WHITES = WHITE_KEYS.length; // C2-B5, the range the sampler covers
 
 const HOVER = {
   whiteTop: 0xfff7e8,
@@ -239,6 +243,7 @@ let scene = null;
 let camera = null;
 let keybed = null;
 let keys = 0;
+let builtStart = -1;
 let dirty = true;
 
 const keyStates = new Map();
@@ -251,10 +256,11 @@ let lettersOn = false;
 let lettersAlways = false;
 let lettersAlpha = 0;
 
-function whiteLayout(count) {
+function whiteLayout(count, start = 0) {
   const layout = [];
   for (let i = 0; i < count; i++) {
-    const name = WHITE_KEYS[i];
+    const name = WHITE_KEYS[start + i];
+    if (!name) break;
     const letter = name.replace(/\d/g, "");
     layout.push({ name, letter, x: i + 0.5, octave: Number(name.slice(-1)) });
 
@@ -269,6 +275,12 @@ function whiteLayout(count) {
     });
   }
   return layout;
+}
+
+// The keybed has to end on a whole octave above its first white key, so the
+// window can only start on a C and cannot run past B5.
+function maxStart(count) {
+  return Math.max(0, Math.floor((MAX_WHITES - count) / 7) * 7);
 }
 
 // --- labels (canvas decals on the key tops) -------------------------------
@@ -398,7 +410,7 @@ function build(count) {
   shadowLayer.position.y = P.thickness / 2 + 0.004;
   shadowLayer.visible = P.shadow;
 
-  for (const key of whiteLayout(count)) {
+  for (const key of whiteLayout(count, P.start)) {
     const group = new THREE.Group();
     group.position.set(key.x, 0, -P.depth);
 
@@ -454,13 +466,23 @@ function build(count) {
 
   keybed.add(shadowLayer);
 
-  const capWidth = 0.18;
-  const capHeight = P.thickness + 0.16;
-  const capGeo = new THREE.BoxGeometry(capWidth, capHeight, P.depth + 0.02);
-  for (const x of [capWidth / 2, count - capWidth / 2]) {
-    const cap = new THREE.Mesh(capGeo, inkMaterial);
-    cap.position.set(x, -0.05, -P.depth / 2 + 0.01);
-    keybed.add(cap);
+  // Caps close the keybed like a box, outside it (never over the first key).
+  // Without them the outer keys end flush with the frame, so the crop reads as
+  // a detail of a longer keyboard.
+  if (P.caps) {
+    const capWidth = 0.45;
+    const capTop = P.thickness / 2 + 0.02;
+    const capBottom = -P.thickness / 2 - 0.28;
+    const capGeo = new THREE.BoxGeometry(
+      capWidth,
+      capTop - capBottom,
+      P.depth + 0.02
+    );
+    for (const x of [-capWidth / 2, count + capWidth / 2]) {
+      const cap = new THREE.Mesh(capGeo, inkMaterial);
+      cap.position.set(x, (capTop + capBottom) / 2, -P.depth / 2 + 0.01);
+      keybed.add(cap);
+    }
   }
 
   scene.add(keybed);
@@ -471,9 +493,12 @@ function build(count) {
 
 function tanExtents() {
   const half = P.thickness / 2;
+  // The caps only frame the keybed when there is no crop: with a crop the frame
+  // sits inside the first and last key, so the caps fall out of view anyway.
+  const cap = P.caps && P.bleed === 0 ? 0.45 : 0;
   const box = new THREE.Box3(
-    new THREE.Vector3(P.bleed, -half - 0.17, -P.depth - 0.02),
-    new THREE.Vector3(currentKeys - P.bleed, half + P.blackHeight + 0.05, 0.02)
+    new THREE.Vector3(P.bleed - cap, -half - 0.17, -P.depth - 0.02),
+    new THREE.Vector3(currentKeys - P.bleed + cap, half + P.blackHeight + 0.05, 0.02)
   );
 
   let uMin = Infinity;
@@ -547,6 +572,18 @@ function sizeScene() {
 
   renderer.setSize(width, height, false);
 
+  // The frame spans the caps too, so the white-key width is measured against
+  // that whole span, not just the keybed.
+  const caps = P.caps && P.bleed === 0 ? 0.9 : 0;
+  const span = currentKeys + caps - 2 * P.bleed;
+  const whitePx = width / Math.max(1, span);
+  const metrics = document.getElementById("metrics");
+  if (metrics) {
+    metrics.textContent =
+      `${whitePx.toFixed(1)} px/blanca · ${Math.round(whitePx * currentKeys)} px keybed · ` +
+      `aspecto ${aspect.toFixed(2)} · ${currentKeys} blancas`;
+  }
+
   const target = width / height;
   let tanX = (uMax - uMin) / 2;
   let tanY = (vMax - vMin) / 2;
@@ -575,13 +612,66 @@ function sizeScene() {
 function layout(force) {
   const width = container.clientWidth;
   if (!width) return;
-  const count = Math.min(P.keys, WHITE_KEYS.length);
-  if (force || count !== keys) {
+  P.start = Math.min(P.start, maxStart(P.keys));
+  const count = Math.min(P.keys, MAX_WHITES - P.start);
+  if (force || count !== keys || builtStart !== P.start) {
     keys = count;
+    builtStart = P.start;
     build(count);
   } else {
     sizeScene();
   }
+  updateRange();
+}
+
+// --- range ----------------------------------------------------------------
+
+function rangeText() {
+  const first = WHITE_KEYS[P.start] || WHITE_KEYS[0];
+  const last = WHITE_KEYS[Math.min(P.start + keys - 1, MAX_WHITES - 1)] || first;
+  return `${first} – ${last} · ${keys} teclas`;
+}
+
+function updateRange() {
+  const out = document.getElementById("range-value");
+  if (out) out.textContent = rangeText();
+
+  const limit = maxStart(keys || P.keys);
+  const down = document.getElementById("oct-down");
+  const up = document.getElementById("oct-up");
+  if (down) down.disabled = P.start <= 0;
+  if (up) up.disabled = P.start >= limit;
+
+  for (const chip of document.querySelectorAll("[data-octaves]")) {
+    const whites = Number(chip.dataset.octaves) * 7;
+    chip.classList.toggle("is-active", whites === keys);
+    chip.disabled = whites > MAX_WHITES;
+  }
+}
+
+function shiftRange(octaves) {
+  const next = Math.min(maxStart(P.keys), Math.max(0, P.start + octaves * 7));
+  if (next === P.start) return;
+  P.start = next;
+  markPreset(null);
+  layout(true);
+  refreshOutput();
+}
+
+// With a crop the frame sits inside the first and last key, so the caps are out
+// of view: the toggle has nothing to do until the crop goes back to zero.
+function updateCaps() {
+  const toggle = document.getElementById("caps");
+  if (!toggle) return;
+  toggle.disabled = P.bleed > 0;
+  toggle.title = P.bleed > 0 ? "Con recorte, las tapas quedan fuera de cuadro" : "";
+}
+
+function setOctaves(count) {
+  const input = document.getElementById("count");
+  if (!input) return;
+  input.value = String(count);
+  input.dispatchEvent(new Event("input"));
 }
 
 // --- pointer --------------------------------------------------------------
@@ -654,9 +744,78 @@ function onLeave() {
   lettersOn = false;
 }
 
+// --- computer keyboard ----------------------------------------------------
+
+// Same MAX layout as the site: whites on 1-0, Q-P, A-L, Z-M from C2, Shift for
+// the black above (E and B have no sharp). Codes are physical positions, so the
+// mapping survives a Latin American layout.
+const SEMITONE_BY_CODE = new Map(TYPED_WHITE.map(([code, semitone]) => [code, semitone]));
+const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+const NOTE_NAMES = Array.from(
+  { length: 61 },
+  (_, i) => NAMES[i % 12] + (2 + Math.floor(i / 12))
+);
+const SHARPABLE = new Set([0, 2, 5, 7, 9]);
+
+const typed = new Map();
+
+function typingTarget() {
+  const el = document.activeElement;
+  if (!el || !el.closest) return false;
+  if (el.isContentEditable) return true;
+  const field = el.closest("textarea, select, input");
+  if (!field) return false;
+  // The panel is all sliders and swatches: those never take letters, so the
+  // keyboard keeps playing after you drag a control.
+  if (field.tagName !== "INPUT") return true;
+  return !["range", "checkbox", "color", "radio", "button", "submit"].includes(field.type);
+}
+
+function releaseTyped() {
+  for (const name of typed.values()) unpress(name);
+  typed.clear();
+}
+
+function onKeyDown(event) {
+  if (event.repeat || event.isComposing) return;
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (typingTarget()) return;
+
+  const white = SEMITONE_BY_CODE.get(event.code);
+  if (white === undefined) return;
+  // Capture phase: preventDefault() must land before Firefox opens quick-find.
+  event.preventDefault();
+
+  const semitone = event.shiftKey && SHARPABLE.has(white % 12) ? white + 1 : white;
+  const name = NOTE_NAMES[semitone];
+  if (!name || !keyStates.has(name) || typed.has(event.code)) return;
+
+  typed.set(event.code, name);
+  press(name);
+}
+
+function onKeyUp(event) {
+  const name = typed.get(event.code);
+  if (!name) return;
+  typed.delete(event.code);
+  unpress(name);
+}
+
+function watchKeyboard() {
+  window.addEventListener("keydown", onKeyDown, true);
+  window.addEventListener("keyup", onKeyUp, true);
+  window.addEventListener("blur", releaseTyped);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) releaseTyped();
+  });
+}
+
 // --- frame ----------------------------------------------------------------
 
 let lastFrame = performance.now();
+let frameAvg = 0;
+let lastMove = 0;
+let fpsSince = performance.now();
 
 function animate(now) {
   const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
@@ -664,7 +823,9 @@ function animate(now) {
 
   let moving = false;
   for (const state of keyStates.values()) {
-    const hoverTarget = state.name === hover ? 1 : 0;
+    // Held keys keep the hover colour too: a 1.37° dip is not enough feedback
+    // for a note played from the computer keyboard.
+    const hoverTarget = state.name === hover || held.has(state.name) ? 1 : 0;
     const hoverDiff = hoverTarget - state.h;
     if (Math.abs(hoverDiff) > 0.002) {
       state.h = REDUCE_MOTION
@@ -709,6 +870,22 @@ function animate(now) {
     dirty = false;
   }
 
+  // The lab only renders when something moves, so the useful number is the
+  // frame rate of an animation, not how many frames the last second had.
+  if (moving) {
+    frameAvg = frameAvg ? frameAvg * 0.85 + dt * 0.15 : dt;
+    lastMove = now;
+  }
+
+  if (now - fpsSince > 600) {
+    const out = document.getElementById("fps");
+    if (out) {
+      out.textContent =
+        frameAvg && now - lastMove < 700 ? `${Math.round(1 / frameAvg)} fps` : "—";
+    }
+    fpsSince = now;
+  }
+
   requestAnimationFrame(animate);
 }
 
@@ -751,9 +928,180 @@ const DEFAULTS = {
   "color-ink": "#120d0c",
   "color-shadow": "#d2bd9b",
   shadow: true,
+  caps: true,
   letters: false,
   sound: true
 };
+
+const COLOR_FIELDS = {
+  "color-white-top": "whiteTop",
+  "color-white-side": "whiteSide",
+  "color-black-top": "blackTop",
+  "color-black-side": "blackSide",
+  "color-ink": "ink",
+  "color-shadow": "shadow"
+};
+
+// Partial overrides on top of the site values. They only touch the keys and the
+// camera, so two presets can be compared without the palette changing under
+// them; "Sitio" is the reset, not an entry here.
+const PRESETS = {
+  comic: {
+    bevel: 0.05,
+    radius: 0.09,
+    ink: 0.08,
+    thickness: 0.8,
+    "black-width": 0.58,
+    press: 1.6
+  },
+  poster: {
+    elevation: 30,
+    bleed: 0.35,
+    caps: false,
+    depth: 6.5,
+    thickness: 0.85,
+    bevel: 0.03,
+    radius: 0.07
+  },
+  bloque: {
+    bevel: 0.008,
+    radius: 0.02,
+    ink: 0.05,
+    thickness: 0.9
+  },
+  finas: {
+    depth: 4.5,
+    thickness: 0.6,
+    "black-depth": 0.62,
+    "black-width": 0.54
+  }
+};
+
+const SAVED_KEY = "piano-lab:presets";
+
+function loadSaved() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED_KEY) || "{}");
+    return saved && typeof saved === "object" ? saved : {};
+  } catch (error) {
+    return {};
+  }
+}
+
+function storeSaved(saved) {
+  try {
+    localStorage.setItem(SAVED_KEY, JSON.stringify(saved));
+  } catch (error) {
+    // Private mode: the preset lives for this session only.
+  }
+}
+
+function inputValues() {
+  const values = { start: P.start };
+  for (const id of Object.keys(DEFAULTS)) {
+    const input = document.getElementById(id);
+    if (!input) continue;
+    values[id] = input.type === "checkbox" ? input.checked : Number(input.value);
+  }
+  for (const id of Object.keys(COLOR_FIELDS)) {
+    const input = document.getElementById(id);
+    if (input) values[id] = input.value;
+  }
+  return values;
+}
+
+function applyInputs(values) {
+  for (const [id, value] of Object.entries(values)) {
+    if (id === "start") continue;
+    const input = document.getElementById(id);
+    if (!input) continue;
+    if (input.type === "checkbox") {
+      input.checked = Boolean(value);
+      input.dispatchEvent(new Event("change"));
+    } else {
+      input.value = String(value);
+      input.dispatchEvent(new Event("input"));
+    }
+  }
+  if (Number.isInteger(values.start)) P.start = values.start;
+  layout(true);
+  refreshOutput();
+}
+
+function markPreset(name) {
+  for (const chip of document.querySelectorAll("[data-preset]")) {
+    chip.classList.toggle("is-active", chip.dataset.preset === name);
+  }
+}
+
+function applyPreset(name) {
+  if (name === "sitio") {
+    resetSettings();
+    return;
+  }
+  const values = PRESETS[name] || loadSaved()[name];
+  if (!values) return;
+  applyInputs(values);
+  markPreset(name);
+  setCopyStatus(`Preset “${name}” aplicado.`);
+}
+
+function renderSaved() {
+  const host = document.getElementById("saved-presets");
+  if (!host) return;
+  host.textContent = "";
+
+  for (const name of Object.keys(loadSaved())) {
+    const wrap = document.createElement("span");
+    wrap.className = "chip chip--saved";
+
+    const label = document.createElement("button");
+    label.type = "button";
+    label.className = "chip-label";
+    label.dataset.preset = name;
+    label.textContent = name;
+    label.addEventListener("click", () => applyPreset(name));
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "chip-x";
+    remove.setAttribute("aria-label", `Borrar ${name}`);
+    remove.textContent = "×";
+    remove.addEventListener("click", () => {
+      const saved = loadSaved();
+      delete saved[name];
+      storeSaved(saved);
+      renderSaved();
+      markPreset(null);
+    });
+
+    wrap.append(label, remove);
+    host.append(wrap);
+  }
+
+  host.hidden = host.children.length === 0;
+}
+
+function savePreset() {
+  const input = document.getElementById("preset-name");
+  const name = (input ? input.value : "").trim();
+  if (!name) {
+    setCopyStatus("Pon un nombre al preset antes de guardar.");
+    return;
+  }
+  if (name === "sitio" || PRESETS[name]) {
+    setCopyStatus("Ese nombre ya lo usa un preset fijo.");
+    return;
+  }
+
+  const saved = loadSaved();
+  saved[name] = inputValues();
+  storeSaved(saved);
+  if (input) input.value = "";
+  renderSaved();
+  markPreset(name);
+  setCopyStatus(`Preset “${name}” guardado.`);
+}
 
 function hexColor(value) {
   return "#" + value.toString(16).padStart(6, "0");
@@ -765,6 +1113,8 @@ function settingsObject() {
     fov: P.fov,
     bleed: P.bleed,
     keys: P.keys,
+    start: WHITE_KEYS[P.start] || "C2",
+    caps: P.caps,
     depth: P.depth,
     thickness: P.thickness,
     blackHeight: P.blackHeight,
@@ -849,6 +1199,7 @@ async function copySettings() {
 }
 
 function resetSettings() {
+  P.start = 0;
   for (const [id, value] of Object.entries(DEFAULTS)) {
     const input = document.getElementById(id);
     if (!input) continue;
@@ -862,6 +1213,7 @@ function resetSettings() {
   }
   layout(true);
   refreshOutput();
+  markPreset("sitio");
   setCopyStatus("Valores del sitio restablecidos.");
 }
 
@@ -892,11 +1244,13 @@ function start() {
 
   bindSlider("bleed", (v) => {
     P.bleed = v;
+    updateCaps();
     sizeScene();
   }, (v) => v.toFixed(2));
 
   bindSlider("count", (v) => {
     P.keys = v;
+    P.start = Math.min(P.start, maxStart(v));
     layout(true);
   }, (v) => v + " teclas");
 
@@ -961,15 +1315,7 @@ function start() {
     document.documentElement.style.setProperty("--spill-y", v + "px");
   }, (v) => v + " px");
 
-  const colorFields = {
-    "color-white-top": "whiteTop",
-    "color-white-side": "whiteSide",
-    "color-black-top": "blackTop",
-    "color-black-side": "blackSide",
-    "color-ink": "ink",
-    "color-shadow": "shadow"
-  };
-  for (const [id, key] of Object.entries(colorFields)) {
+  for (const [id, key] of Object.entries(COLOR_FIELDS)) {
     const input = document.getElementById(id);
     const update = () => {
       COLOR[key] = parseInt(input.value.slice(1), 16);
@@ -997,6 +1343,51 @@ function start() {
   });
 
   sound.addEventListener("change", refreshOutput);
+
+  const capsToggle = document.getElementById("caps");
+  if (capsToggle) {
+    P.caps = capsToggle.checked;
+    capsToggle.addEventListener("change", () => {
+      P.caps = capsToggle.checked;
+      layout(true);
+      refreshOutput();
+    });
+  }
+
+  const octDown = document.getElementById("oct-down");
+  const octUp = document.getElementById("oct-up");
+  if (octDown) octDown.addEventListener("click", () => shiftRange(-1));
+  if (octUp) octUp.addEventListener("click", () => shiftRange(1));
+
+  for (const chip of document.querySelectorAll("[data-octaves]")) {
+    chip.addEventListener("click", () => setOctaves(Number(chip.dataset.octaves) * 7));
+  }
+
+  for (const chip of document.querySelectorAll("[data-preset]")) {
+    chip.addEventListener("click", () => applyPreset(chip.dataset.preset));
+  }
+
+  const saveButton = document.getElementById("preset-save");
+  if (saveButton) saveButton.addEventListener("click", savePreset);
+
+  const nameInput = document.getElementById("preset-name");
+  if (nameInput) {
+    nameInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") savePreset();
+    });
+  }
+
+  // Any hand-made tweak leaves the preset: the chips only stay lit while the
+  // values are still the ones the preset set.
+  const panel = document.getElementById("panel");
+  if (panel) {
+    panel.addEventListener("input", () => markPreset(null));
+    panel.addEventListener("change", () => markPreset(null));
+  }
+
+  renderSaved();
+  markPreset("sitio");
+  watchKeyboard();
 
   document.getElementById("reset").addEventListener("click", resetSettings);
   document.getElementById("copy").addEventListener("click", copySettings);

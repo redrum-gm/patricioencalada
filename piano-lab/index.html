@@ -16,10 +16,11 @@
       <p class="switch"><a href="/">← Volver al sitio</a></p>
       <p class="lede">
         Mueve los controles y el teclado se actualiza. Los valores iniciales son
-        los del sitio. Cuando te guste, usa <strong>Copiar ajustes</strong> y
-        mándame el objeto: con eso ajusto el piano real. Para el look más
-        cartoon, prueba subir <strong>Bisel</strong>, <strong>Redondeo</strong> y
-        <strong>Ancho de negra</strong>.
+        los del sitio. <strong>Rango</strong> cambia la octava y cuántas se ven
+        (C2–B5); <strong>Recorte</strong> corta a mitad de tecla como el póster y
+        <strong>Tapas</strong> cierra los extremos. Los <strong>presets</strong>
+        guardan un juego de teclas completo. Cuando te guste, usa
+        <strong>Copiar ajustes</strong> y mándame el objeto.
       </p>
     </header>
 
@@ -39,7 +40,23 @@
       Contents
     </section>
 
-    <div class="panel">
+    <div class="panel" id="panel">
+      <fieldset class="group group--wide">
+        <legend>Presets</legend>
+        <div class="chips">
+          <button type="button" class="chip is-active" data-preset="sitio">Sitio</button>
+          <button type="button" class="chip" data-preset="comic">Cómic</button>
+          <button type="button" class="chip" data-preset="poster">Poster</button>
+          <button type="button" class="chip" data-preset="bloque">Bloque</button>
+          <button type="button" class="chip" data-preset="finas">Finas</button>
+        </div>
+        <div class="preset-save">
+          <input id="preset-name" type="text" maxlength="24" placeholder="Guardar como…" aria-label="Nombre del preset">
+          <button id="preset-save" type="button" class="btn-secondary">Guardar</button>
+        </div>
+        <div class="chips" id="saved-presets" hidden></div>
+      </fieldset>
+
       <fieldset class="group">
         <legend>Cámara</legend>
         <label class="control">
@@ -53,10 +70,27 @@
           <input id="fov" type="range" min="12" max="80" step="1" value="34">
         </label>
         <label class="control">
-          <span>Corte lateral</span>
+          <span>Recorte</span>
           <output id="bleed-value">0.00</output>
-          <input id="bleed" type="range" min="0" max="2" step="0.05" value="0">
+          <input id="bleed" type="range" min="0" max="1" step="0.05" value="0">
         </label>
+        <label class="check"><input id="caps" type="checkbox" checked> Tapas en los extremos</label>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Rango</legend>
+        <div class="range-row">
+          <button id="oct-down" type="button" class="btn-step" aria-label="Una octava abajo">◀ 8va</button>
+          <output id="range-value">C2 – B4 · 21 teclas</output>
+          <button id="oct-up" type="button" class="btn-step" aria-label="Una octava arriba">8va ▶</button>
+        </div>
+        <div class="chips" role="group" aria-label="Octavas visibles">
+          <button type="button" class="chip" data-octaves="1">1 octava</button>
+          <button type="button" class="chip" data-octaves="2">2 octavas</button>
+          <button type="button" class="chip is-active" data-octaves="3">3 octavas</button>
+          <button type="button" class="chip" data-octaves="4">4 octavas</button>
+        </div>
+        <span class="hint">El rango llega hasta B5: el sampler no pasa de ahí.</span>
       </fieldset>
 
       <fieldset class="group">
@@ -170,6 +204,13 @@
         <legend>Audio</legend>
         <label class="check"><input id="sound" type="checkbox" checked> Audio</label>
         <span class="hint" id="status">Cargando samples…</span>
+        <span class="hint">El teclado de la computadora también toca (1–0, Q–P, A–L, Z–M; Shift para las negras).</span>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Medidas</legend>
+        <span class="metrics" id="metrics">—</span>
+        <span class="metrics" id="fps">—</span>
       </fieldset>
 
       <div class="actions">

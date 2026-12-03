@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | v2.4 — implementado; pendiente revisión visual del usuario |
+| Estado | v2.5 — implementado; pendiente revisión visual del usuario |
 | Fecha | 2026-12-03 |
 | Base | `specs/piano-hero-interactive.md` (histórica, superseded), `specs/piano-tracing-eval.md` (geometría del raster, histórica) y v1.0 de esta spec (raster como textura) |
 | Archivos | `piano.js`, `styles.css`, `index.html`, `script.js`, `vendor/three/`, `vendor/piano/`, `piano-lab/`, `vercel.json`, `THIRD_PARTY_NOTICES.md`, `AGENTS.md` |
@@ -225,16 +225,50 @@ inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
 ### 4.10 Laboratorio de ajustes
 
 `piano-lab/` publica el playground en `/piano-lab/` (noindex): sliders de cámara
-(elevación, FOV, corte), teclas (cantidad 7–28, profundidad, canto, alto/ancho/largo
+(elevación, FOV, recorte), teclas (cantidad 7–28, profundidad, canto, alto/ancho/largo
 de negra, tinta, bisel, redondeo, presión), colores, sombra, letras fijas, spills y
 audio. **Restablecer** vuelve a los valores del sitio; **Copiar ajustes** copia
 `const PIANO_LAB = {…}` con todas las settings para pegarlo en el chat. El
 prototipo original queda en `refs/piano3d/toon.html` y `vercel.json` redirige esa
 URL a `/piano-lab/`.
 
+Encima de eso, el laboratorio permite explorar dos decisiones que el sitio todavía
+no toma:
+
+- **Rango visible.** `P.start` es el índice de la primera blanca (múltiplo de 7) y
+  `whiteLayout(count, start)` corta `WHITE_KEYS` desde ahí, así que el keybed puede
+  ir de C2 a B5 sin tocar la geometría. Los chips eligen 1–4 octavas (7/14/21/28
+  blancas) y `◀ 8va` / `8va ▶` mueven la ventana una octava; `maxStart(count)`
+  acota el desplazamiento para que `start + count ≤ 28`. La ventana siempre empieza
+  en un C: las negras se calculan por octava relativa a la ventana. Las letras no
+  se recalculan porque el mapa MAX es absoluto desde C2.
+- **Recorte sin tapas.** `P.bleed` (0–1) mete el encuadre dentro de la primera y la
+  última blanca, así que el canvas las corta a mitad de tecla como el póster de
+  `refs/design/hero.jpeg`; `P.caps` prende o apaga las tapas de tinta. Con
+  `bleed = 0`, `tanExtents()` incluye los 0.45 de cada lado, igual que `piano.js`
+  (antes el lab las dibujaba dentro del keybed, con 0.18, y el aspecto no coincidía
+  con el sitio); con `bleed > 0` el encuadre arranca en las teclas y las tapas
+  quedan fuera de cuadro (el checkbox de tapas se deshabilita mientras haya
+  recorte).
+
+Además:
+
+- **Presets** (`Sitio`, `Cómic`, `Poster`, `Bloque`, `Finas`) aplican solo teclas y
+  cámara sobre los valores del sitio; `Guardar` serializa el estado de los inputs en
+  `localStorage` (`piano-lab:presets`) con un nombre, y `×` lo borra. Cualquier
+  ajuste a mano apaga el chip activo.
+- **Teclado de la computadora** con el mismo layout MAX que `piano.js`
+  (`event.code`, `Shift` para las negras), activo mientras no haya foco en un campo
+  de texto; las notas fuera de la ventana se ignoran. Una nota sostenida mantiene el
+  color de hover.
+- **Medidas**: px por blanca (descontando tapas y recorte), ancho del keybed,
+  `--keys-aspect`, cantidad de blancas y fps mientras hay animación (el lab solo
+  renderiza cuando algo se mueve, así que en reposo muestra `—`).
+
 ## 5. Verificación
 
-- `node --check piano.js` y `node --check script.js`.
+- `node --check piano.js`, `node --check script.js` y
+  `node --check piano-lab/piano-lab.js`.
 - Visual en navegador real (sin Playwright ni capturas):
   - 7/10/14/16 teclas al redimensionar 320/375/480/672/840/1040/1440; el keybed
     entra completo, con las tapas de extremo visibles.
@@ -286,3 +320,8 @@ URL a `/piano-lab/`.
   mientras la nota está sostenida.
 - 2026-12-03: v2.4 — controles de sonido y letras en el cover; las letras dejan
   de aparecer al hover y pasan a un toggle apagado por defecto.
+- 2026-12-03: v2.5 — el laboratorio gana rango visible por octavas con `8va`
+  (C2–B5, la ventana siempre empieza en un C), recorte a mitad de tecla con tapas
+  opcionales, presets con guardado local, teclado de la computadora y medidas de
+  px/aspecto/fps; las tapas del lab pasan a estar fuera del keybed (0.45) como en
+  el sitio.
