@@ -1030,6 +1030,172 @@ button {
 	height: 22px;
 }
 
+
+/* --- media viewer ---------------------------------------------------------
+   Progressive enhancement only: every trigger is a real link, and this layer
+   just intercepts the click. Uses the template palette, no new visual language.
+   ------------------------------------------------------------------------- */
+
+/* Wrappers that turn an existing image into a link without moving it. */
+.fig-open,
+.contents-open {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.contact-open {
+	display: block;
+	width: max-content;
+}
+
+.viewer {
+	width: 100vw;
+	max-width: 100vw;
+	height: 100vh;
+	height: 100dvh;
+	max-height: 100dvh;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: rgba(0, 0, 0, 0.86);
+	color: var(--paper);
+	overflow: auto;
+}
+
+.viewer[open] {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.viewer::backdrop {
+	background: rgba(0, 0, 0, 0.86);
+}
+
+.viewer-inner {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	width: min(90vw, 1100px);
+	max-height: 90vh;
+	max-height: 90dvh;
+	margin: 0 auto;
+}
+
+.viewer-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.viewer-title {
+	margin: 0;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: -0.01em;
+	line-height: 1.1;
+	font-size: clamp(1rem, 2.4vw, 1.35rem);
+	color: var(--paper);
+}
+
+.viewer-title:empty {
+	display: none;
+}
+
+.viewer-close {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	flex-shrink: 0;
+	border-radius: 50%;
+	background: var(--paper);
+	color: var(--black);
+	transition: background 0.25s ease, color 0.25s ease;
+}
+
+.viewer-close:hover {
+	background: var(--hot-red);
+	color: var(--white);
+}
+
+.viewer-close svg {
+	width: 18px;
+	height: 18px;
+	display: block;
+}
+
+.viewer-body {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-height: 0;
+}
+
+.viewer-img {
+	display: block;
+	max-width: 90vw;
+	max-height: 76vh;
+	max-height: 76dvh;
+	width: auto;
+	height: auto;
+	object-fit: contain;
+	border: 1px solid var(--border-dark);
+	background: var(--card-dark);
+}
+
+.viewer-frame {
+	display: block;
+	width: min(90vw, 960px);
+	aspect-ratio: 16 / 9;
+	height: auto;
+	border: 1px solid var(--border-dark);
+	background: var(--card-dark);
+}
+
+.viewer-external {
+	align-self: flex-start;
+	font-family: ui-monospace, monospace;
+	font-size: 0.68rem;
+	text-transform: uppercase;
+	letter-spacing: 0.12em;
+	color: var(--paper);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.viewer-external[hidden] {
+	display: none;
+}
+
+.viewer-external:hover {
+	color: var(--hot-red);
+}
+
+body.viewer-open {
+	overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.viewer[open] .viewer-inner {
+		animation: viewer-in 0.22s ease-out;
+	}
+
+	@keyframes viewer-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	* {
 		transition: none;
@@ -1038,5 +1204,8 @@ button {
 	.page {
 		opacity: 1;
 		transform: none;
+	}
+	.viewer[open] .viewer-inner {
+		animation: none;
 	}
 }
