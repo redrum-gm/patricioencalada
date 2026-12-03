@@ -1,4 +1,5 @@
 refs/
+specs/
 .DS_Store
 .env
 .env.*

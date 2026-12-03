@@ -166,6 +166,7 @@ button {
 	display: flex;
 	flex-direction: column;
 	justify-content: space-between;
+	margin-bottom: 14px;
 }
 
 .cover .page-grain {
@@ -277,6 +278,27 @@ button {
 
 .cover-foot .right {
 	text-align: right;
+}
+
+.cover-keys {
+	flex-shrink: 0;
+	aspect-ratio: 5.2 / 1;
+	min-height: 64px;
+	margin: 28px -22px -28px;
+	overflow: hidden;
+	background: var(--crimson);
+}
+
+.cover-keys img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+@media (min-width: 768px) {
+	.cover-keys {
+		margin: 34px -56px -52px;
+	}
 }
 
 
