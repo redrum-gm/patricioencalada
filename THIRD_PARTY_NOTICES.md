@@ -43,3 +43,14 @@ Scope notice: This license covers material that the contributors are
 authorized to license. Third-party materials remain subject to their
 applicable licenses and notices. See LICENSING.md, ASSET_PROVENANCE.json
 and THIRD_PARTY_NOTICES.md.
+
+---
+
+## PianoKeys
+
+`vendor/pianokeys/index.js` is a copy of
+[`@jesperdj/pianokeys`](https://github.com/jesperdj/pianokeys) version 1.0.7,
+used under the MIT License. The full license text is included in the file
+header and in `vendor/pianokeys/LICENSE`.
+
+Copyright (c) 2021 Jesper de Jong.

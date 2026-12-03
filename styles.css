@@ -281,18 +281,49 @@ button {
 }
 
 .cover-keys {
+	position: relative;
 	flex-shrink: 0;
 	aspect-ratio: 5.2 / 1;
 	min-height: 64px;
 	margin: 28px -22px -28px;
 	overflow: hidden;
 	background: var(--crimson);
+	touch-action: pan-y;
+	user-select: none;
 }
 
 .cover-keys img {
 	display: block;
 	width: 100%;
 	height: auto;
+}
+
+.cover-keys svg {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 1;
+	display: block;
+	width: 100%;
+	height: auto;
+	pointer-events: none;
+}
+
+.cover-keys svg rect {
+	pointer-events: all;
+	cursor: pointer;
+	touch-action: pan-y;
+}
+
+.cover-keys::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	pointer-events: none;
+	background-image: var(--noise);
+	mix-blend-mode: multiply;
+	opacity: 0.28;
 }
 
 @media (min-width: 768px) {
