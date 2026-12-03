@@ -447,11 +447,13 @@ button {
 	margin-top: 8px;
 }
 
-/* Language switch at the top-right of the cover; scrolls away with it. */
+/* Language toggle at the top-right of the cover; scrolls away with it.
+   The whole control is one button, so any click flips the language. */
 .lang-switch {
 	display: flex;
 	width: max-content;
 	margin: 0 0 8px auto;
+	padding: 0;
 	background: var(--paper);
 	border: 1px solid var(--black);
 	box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.12);
@@ -479,7 +481,7 @@ button {
 	border-left: 0;
 }
 
-.lang-opt:hover {
+.lang-switch:hover .lang-opt:not(.is-active) {
 	background: rgba(0, 0, 0, 0.06);
 }
 

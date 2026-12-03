@@ -116,7 +116,10 @@
     return cur === "es" ? t(key) : key;
   }
 
-  var langButtons = document.querySelectorAll("[data-lang]");
+  // One button: clicking anywhere on it flips the language, and the EN/ES
+  // spans only show which one is active.
+  var langToggle = document.getElementById("lang");
+  var langOpts = langToggle ? langToggle.querySelectorAll("[data-lang]") : [];
   var T0 = document.title;
   var orig = new Map();
   var origA = new Map();
@@ -173,11 +176,10 @@
     // 4. Document-level state.
     document.title = l === "es" ? t(T0) : T0;
     document.documentElement.lang = l;
-    langButtons.forEach(b => {
-      var active = b.getAttribute("data-lang") === l;
-      b.classList.toggle("is-active", active);
-      b.setAttribute("aria-pressed", active ? "true" : "false");
+    langOpts.forEach(o => {
+      o.classList.toggle("is-active", o.getAttribute("data-lang") === l);
     });
+    if (langToggle) langToggle.setAttribute("aria-pressed", l === "es" ? "true" : "false");
     try {
       localStorage.setItem("lang", l);
     } catch (e) {}
@@ -192,12 +194,12 @@
   } catch (e) {}
   if (cur !== "es") cur = "en";
 
-  langButtons.forEach(b => {
-    b.addEventListener("click", () => {
-      cur = b.getAttribute("data-lang");
+  if (langToggle) {
+    langToggle.addEventListener("click", () => {
+      cur = cur === "es" ? "en" : "es";
       apply(cur);
     });
-  });
+  }
   apply(cur);
 
   // --- media viewer ---------------------------------------------------------
