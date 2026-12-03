@@ -14,7 +14,7 @@ directly from this folder.
 
 ## Why it is not published
 
-It is excluded from the deployment by the root `.vercelignore` (the whole `old/`
+It is excluded from the deployment by the root `.vercelignore` (the whole `refs/`
 tree is). Two reasons beyond it being an archive:
 
 1. **It carries third-party tracking code.** The asset directory includes

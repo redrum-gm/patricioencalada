@@ -1,10 +1,10 @@
-# `old/` — archived material
+# `refs/` — reference material
 
 This directory is **not part of the published site**. It is excluded from the
 Vercel deployment by the root `.vercelignore`, so nothing here is served publicly.
 
-It exists so the previous design and the source references stay recoverable
-without keeping them in the live tree.
+It keeps the previous design, source references and design explorations
+recoverable without keeping them in the live tree.
 
 ## Contents
 
@@ -14,15 +14,18 @@ without keeping them in the live tree.
 | `Index/index.html` | An older, smaller copy of the page (13 KB). Superseded by `index.html`; kept only for history. |
 | `Fotos Músico/` | 16 photographs that were byte-identical duplicates of the files in `/img`. Archived rather than deleted. |
 | `references/lessonface/` | Saved snapshot of Patricio's public Lessonface profile, used as a source for the current copy. See its own `NOTES.md`. |
+| `design/hero.jpeg` | Hero/cover mockup reference (1207×1303): red poster, 7×2 photo grid and piano keyboard at the bottom. |
+| `design/piano.jpeg` | Piano keyboard illustration (1600×533) used in the mockup. |
+| `pianokeys/` | Vendored copy of `jesperdj/pianokeys` (MIT), an SVG piano keyboard component. Reference only; not loaded by the live site. See `pianokeys/NOTES.md`. |
 
 ## Viewing the archived page
 
-`old/index.html` keeps its original relative image paths (`img/...`), which resolve
-against `old/` and therefore 404 from here. To preview it with working images,
+`refs/index.html` keeps its original relative image paths (`img/...`), which resolve
+against `refs/` and therefore 404 from here. To preview it with working images,
 serve the repository root and copy the file up temporarily:
 
 ```sh
-cp old/index.html ./_old-preview.html
+cp refs/index.html ./_old-preview.html
 python3 -m http.server 8000
 # open http://localhost:8000/_old-preview.html
 rm ./_old-preview.html
