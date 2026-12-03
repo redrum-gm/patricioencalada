@@ -102,7 +102,7 @@
     "Patricio singing and playing keyboards, black and white": "Patricio cantando y tocando teclados, en blanco y negro",
     "Patricio singing with Neo Sol Jet at the REC festival, the sea behind": "Patricio cantando con Neo Sol Jet en el festival REC, con el mar de fondo",
     "Neo Sol Jet on stage at the REC festival": "Neo Sol Jet en el escenario del festival REC",
-    "Patricio singing and playing guitar, black and white": "Patricio cantando y tocando guitarra, en blanco y negro",
+    "Patricio at the piano with the big band, live in a theater": "Patricio al piano con la big band, en vivo en un teatro",
     "Patricio on keyboards in teal stage light": "Patricio en los teclados bajo luz verde azulada"
   };
 
