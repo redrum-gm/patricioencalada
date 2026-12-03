@@ -1,14 +1,16 @@
-// Interactive piano layer over the hero keyboard drawing.
-// The raster (img/piano-keys.jpg) is sliced into one texture per key and laid
-// on real 3D key meshes: a white-key body, a notched top face and a hinged
-// black key raised above it. A perspective camera, ambient + directional light
-// and a shadow map replace the old flat SVG overlay. Notes come from a sampled
-// piano (vendor/piano, CC BY 4.0) with a Web Audio synth fallback and hover
-// sound. See specs/piano-3d.md.
+// Interactive piano layer over the hero keyboard.
+// The keys are procedural ink-block geometry: every white key is a cream block
+// sitting on a black plate (the plate's edge is the ink line between keys, its
+// bottom the lip under the canto) and every black key is a rounded block on top
+// with a contact shadow. A perspective camera with a hand-built asymmetric
+// frustum gives the keystone (narrower at the back, wider at the front); the
+// keybed is wider than the cover and drops below it, so the canto rests on the
+// dark page background. Notes come from a sampled piano (vendor/piano, CC BY
+// 4.0) with a Web Audio synth fallback and hover sound. See specs/piano-3d.md.
 
 import * as THREE from "./vendor/three/three.module.min.js";
 
-// --- geometry (measured from img/piano-keys.jpg) ---------------------------
+// --- geometry -------------------------------------------------------------
 
 const PITCH = { C: 0, Db: 1, D: 2, Eb: 3, E: 4, F: 5, Gb: 6, G: 7, Ab: 8, A: 9, Bb: 10, B: 11 };
 
@@ -17,122 +19,111 @@ const WHITE_KEYS = [
   "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5"
 ];
 
-const DRAWN_KEYS = {
-  C3: [3.25, 48.75], Db3: [26.0, 47.45], D3: [52.0, 62.73],
-  Eb3: [97.5, 47.45], E3: [114.73, 64.35], F3: [179.08, 70.2],
-  Gb3: [219.05, 42.9], G3: [249.28, 67.28], Ab3: [287.3, 49.4],
-  A3: [316.55, 74.42], Bb3: [368.55, 55.25], B3: [390.98, 72.8],
-  C4: [463.78, 68.25], Db4: [500.5, 49.4], D4: [532.02, 70.53],
-  Eb4: [575.9, 50.05], E4: [602.55, 67.6], F4: [670.15, 72.15],
-  Gb4: [716.3, 45.5], G4: [742.3, 67.28], Ab4: [787.8, 47.45],
-  A4: [809.58, 66.95], Bb4: [859.3, 47.45], B4: [876.52, 62.4],
-  C5: [938.93, 52.33], Db5: [965.9, 47.45], D5: [991.25, 44.2]
-};
+// Black key centre, in white-key units from the left edge of the octave.
+const BLACK_CENTER = { C: 0.9, D: 2.05, F: 3.9, G: 4.95, A: 6.05 };
+const BLACK_NAME = { C: "Db", D: "Eb", F: "Gb", G: "Ab", A: "Bb" };
 
-const KEY_BOTTOM = 253.5;
-const BLACK_KEY_BOTTOM = 152.3;
-const BLACK_KEY_TOP = 4;
-const KEY_RADIUS = 5;
-const MIN_KEYS = 7;
-const MAX_KEYS = 16;
 const CLEAN_KEYS = [7, 10, 14, 16];
 const TARGET_KEY_WIDTH = 48;
 const TOUCH_SLOP = 10;
 const HOVER_GAP = 40;
 
-const IMG_SCALE = 1600 / 1040;
-const VB = 0.01; // world units per viewBox unit
+// Everything is measured in white-key widths, so the keybed is `keys` units
+// wide and the camera can frame it without knowing the pixel size.
+const P = {
+  elevation: 28, // degrees above the keybed
+  perspective: 0.46, // 0 = orthographic, 1 = 20% narrower at the back
+  depth: 6, // white key length
+  thickness: 0.7, // white key body: the canto
+  blackHeight: 0.55,
+  blackDepth: 0.58, // fraction of the white key length
+  blackWidth: 0.56,
+  ink: 0.065, // black line between keys
+  bevel: 0.022
+};
+
+const COLOR = {
+  whiteTop: 0xf7ead3,
+  whiteSide: 0xdcc49c,
+  blackTop: 0x352b26,
+  blackSide: 0x16100f,
+  ink: 0x120d0c,
+  shadow: 0xd2bd9b
+};
+
 const REDUCE_MOTION =
   window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches || false;
-const WHITE_THICKNESS = 0.12;
-const BLACK_LIFT = 0.09;
 
-const BLACK_KEYS = Object.entries(DRAWN_KEYS)
-  .filter(([name]) => name.includes("b"))
-  .map(([, [x, width]]) => ({ x, width }))
-  .sort((a, b) => a.x - b.x);
-
-function keyBoundary(keys) {
-  const [x, width] = DRAWN_KEYS[WHITE_KEYS[keys - 1]];
-  return x + width;
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
 }
 
 function midiOf(name) {
   return (Number(name.slice(-1)) + 1) * 12 + PITCH[name.replace(/\d/g, "")];
 }
 
-function clamp(value, min, max) {
-  return Math.min(max, Math.max(min, value));
+// Rounded rectangle in plan view: y = 0 is the front of the key, y = depth the
+// hinge at the back.
+function keyShape(width, depth, rFront, rBack) {
+  const x0 = -width / 2;
+  const x1 = width / 2;
+  const shape = new THREE.Shape();
+
+  shape.moveTo(x0, rFront);
+  shape.lineTo(x0, depth - rBack);
+  if (rBack) shape.quadraticCurveTo(x0, depth, x0 + rBack, depth);
+  shape.lineTo(x1 - rBack, depth);
+  if (rBack) shape.quadraticCurveTo(x1, depth, x1, depth - rBack);
+  shape.lineTo(x1, rFront);
+  if (rFront) shape.quadraticCurveTo(x1, 0, x1 - rFront, 0);
+  shape.lineTo(x0 + rFront, 0);
+  if (rFront) shape.quadraticCurveTo(x0, 0, x0, rFront);
+  shape.closePath();
+
+  return shape;
 }
 
-function whiteKeyShape(name, s) {
-  const [x, width] = DRAWN_KEYS[name];
-  const x1 = x + width;
-  const notchBottom = BLACK_KEY_BOTTOM * s;
-  const r = KEY_RADIUS * s;
-  const nx = (v) => (v - x) * s;
-  const ny = (v) => v * s;
+// Extruded block with the shape in plan view. The geometry ends up spanning
+// z in [0, depth] with the key's group sitting on the hinge at the back.
+function blockGeometry({ width, depth, height, bevel, rFront, rBack }) {
+  const shape = keyShape(width - 2 * bevel, depth - 2 * bevel, rFront, rBack);
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: Math.max(0.002, height - 2 * bevel),
+    bevelEnabled: bevel > 0,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 2,
+    curveSegments: 5
+  });
 
-  const notches = BLACK_KEYS
-    .filter((b) => b.x < x1 && b.x + b.width > x)
-    .map((b) => ({ left: Math.max(b.x, x), right: Math.min(b.x + b.width, x1) }))
-    .filter((n) => n.right > n.left);
+  geometry.rotateX(-Math.PI / 2);
+  geometry.translate(0, -(height / 2 - bevel), depth);
+  return geometry;
+}
 
-  const shape = new THREE.Shape();
-  shape.moveTo(0, ny(KEY_BOTTOM));
-  const leftCovered = notches.length > 0 && notches[0].left === x;
-  shape.lineTo(0, leftCovered ? notchBottom : 0);
+// ExtrudeGeometry groups the caps apart from the walls, so two flat materials
+// are enough for the two-tone look: the top face and everything else.
+function topSideMaterials(top, side) {
+  return [
+    new THREE.MeshBasicMaterial({ color: top }),
+    new THREE.MeshBasicMaterial({ color: side })
+  ];
+}
 
-  for (const n of notches) {
-    const leftEdge = n.left === x;
-    const rightEdge = n.right === x1;
-    if (!leftEdge) {
-      shape.lineTo(nx(n.left), 0);
-      if (rightEdge) {
-        shape.lineTo(nx(n.left), notchBottom - r);
-        shape.quadraticCurveTo(nx(n.left), notchBottom, nx(n.left) + r, notchBottom);
-        shape.lineTo(nx(x1), notchBottom);
-        shape.lineTo(nx(x1), ny(KEY_BOTTOM));
-        shape.closePath();
-        return shape;
-      }
-      shape.lineTo(nx(n.left), notchBottom - r);
-      shape.quadraticCurveTo(nx(n.left), notchBottom, nx(n.left) + r, notchBottom);
-      shape.lineTo(nx(n.right) - r, notchBottom);
-      shape.quadraticCurveTo(nx(n.right), notchBottom, nx(n.right), notchBottom - r);
-      shape.lineTo(nx(n.right), 0);
-    } else {
-      if (rightEdge) {
-        shape.lineTo(nx(x1), notchBottom);
-        shape.lineTo(nx(x1), ny(KEY_BOTTOM));
-        shape.closePath();
-        return shape;
-      }
-      shape.lineTo(nx(n.right) - r, notchBottom);
-      shape.quadraticCurveTo(nx(n.right), notchBottom, nx(n.right), notchBottom - r);
-      shape.lineTo(nx(n.right), 0);
-    }
+function whiteLayout(count) {
+  const layout = [];
+  for (let i = 0; i < count; i++) {
+    const name = WHITE_KEYS[i];
+    const letter = name.replace(/\d/g, "");
+    layout.push({ name, x: i + 0.5 });
+
+    const center = BLACK_CENTER[letter];
+    if (center === undefined) continue;
+    const x = Math.floor(i / 7) * 7 + center;
+    if (x + P.blackWidth / 2 > count) continue;
+    layout.push({ name: BLACK_NAME[letter] + name.slice(-1), black: true, x });
   }
-
-  shape.lineTo(nx(x1), 0);
-  shape.lineTo(nx(x1), ny(KEY_BOTTOM));
-  shape.closePath();
-  return shape;
-}
-
-function roundedRectShape(w, h, r) {
-  const shape = new THREE.Shape();
-  shape.moveTo(r, 0);
-  shape.lineTo(w - r, 0);
-  shape.quadraticCurveTo(w, 0, w, r);
-  shape.lineTo(w, h - r);
-  shape.quadraticCurveTo(w, h, w - r, h);
-  shape.lineTo(r, h);
-  shape.quadraticCurveTo(0, h, 0, h - r);
-  shape.lineTo(0, r);
-  shape.quadraticCurveTo(0, 0, r, 0);
-  shape.closePath();
-  return shape;
+  return layout;
 }
 
 // --- sound: synthesised ----------------------------------------------------
@@ -470,13 +461,10 @@ function start() {
   let renderer = null;
   let scene = null;
   let camera = null;
-  let sun = null;
-  let keyGroup = null;
-  let cameraTarget = new THREE.Vector3(0, 0, KEY_BOTTOM * VB * 0.5);
+  let keybed = null;
 
   const keyStates = new Map();
   const topMeshes = [];
-  const textureCache = new Map();
 
   const held = new Set();
   let currentHover = null;
@@ -490,187 +478,212 @@ function start() {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
 
-  function keyTexture(image, name) {
-    if (textureCache.has(name)) return textureCache.get(name);
-
-    const black = name.includes("b");
-    const [x, w] = DRAWN_KEYS[name];
-    const y = black ? BLACK_KEY_TOP : 0;
-    const h = black ? BLACK_KEY_BOTTOM - BLACK_KEY_TOP : KEY_BOTTOM;
-    const sx = x * IMG_SCALE;
-    const sy = y * IMG_SCALE;
-    const sw = w * IMG_SCALE;
-    const sh = h * IMG_SCALE;
-
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(sw));
-    canvas.height = Math.max(1, Math.round(sh));
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    texture.minFilter = THREE.LinearMipmapLinearFilter;
-    texture.magFilter = THREE.LinearFilter;
-    textureCache.set(name, texture);
-    return texture;
-  }
-
-  function topMesh(shape, width, height, texture, topY, cast, name) {
-    const geometry = new THREE.ShapeGeometry(shape, 12);
-    const position = geometry.attributes.position;
-    let uv = geometry.attributes.uv;
-    if (!uv) {
-      geometry.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(position.count * 2), 2));
-      uv = geometry.attributes.uv;
-    }
-    for (let i = 0; i < position.count; i++) {
-      uv.setXY(i, position.getX(i) / width, 1 - position.getY(i) / height);
-    }
-    uv.needsUpdate = true;
-
-    geometry.rotateX(-Math.PI / 2);
-    geometry.translate(-width / 2, 0, 0);
-
-    const material = new THREE.MeshStandardMaterial({
-      map: texture,
-      roughness: 0.95,
-      metalness: 0
-    });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.y = topY;
-    mesh.castShadow = cast;
-    mesh.receiveShadow = true;
-    mesh.userData.key = name;
-    return mesh;
-  }
-
-  function buildKey(image, name, boundary) {
-    const black = name.includes("b");
-    const [x, w] = DRAWN_KEYS[name];
-    const y = black ? BLACK_KEY_TOP : 0;
-    const h = black ? BLACK_KEY_BOTTOM - BLACK_KEY_TOP : KEY_BOTTOM;
-
-    const width = w * VB;
-    const height = h * VB;
-    const thickness = black ? BLACK_LIFT : WHITE_THICKNESS;
-    const topY = black ? BLACK_LIFT + 0.002 : 0.002;
-    const groupZ = black ? (KEY_BOTTOM - BLACK_KEY_TOP) * VB : KEY_BOTTOM * VB;
-    const centerX = (x + w / 2 - boundary / 2) * VB;
-
-    const group = new THREE.Group();
-    group.position.set(centerX, 0, groupZ);
-
-    const shape = black
-      ? roundedRectShape(width, height, KEY_RADIUS * VB)
-      : whiteKeyShape(name, VB);
-    const top = topMesh(shape, width, height, keyTexture(image, name), topY, black, name);
-
-    const bodyMaterial = new THREE.MeshStandardMaterial({
-      color: black ? 0x1a1513 : 0xf8ead5,
-      roughness: 1
-    });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(width, thickness, height), bodyMaterial);
-    body.position.set(0, black ? thickness / 2 : -thickness / 2, -height / 2);
-    body.castShadow = true;
-    body.receiveShadow = true;
-
-    group.add(body, top);
-
-    if (!black) {
-      const inkMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1513, roughness: 1 });
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(width, 0.018, 0.018), inkMaterial);
-      strip.position.set(0, -thickness + 0.009, -height - 0.009);
-      strip.castShadow = false;
-      strip.receiveShadow = false;
-      group.add(strip);
-    }
-
-    const angle = black ? 0.0384 : 0.0454; // 2.2deg / 2.6deg
-    keyStates.set(name, { group, top, p: 0, v: 0, target: 0, angle });
-    topMeshes.push(top);
-    return group;
-  }
-
-  function build(image, keys) {
+  function build(count) {
     resetInteraction();
 
-    const boundary = keyBoundary(keys);
-    const depth = KEY_BOTTOM * VB;
-
-    container.style.setProperty("--keys-aspect", String((5.2 * boundary) / 1040));
-
-    const visibleWhite = WHITE_KEYS.slice(0, keys);
-    const visibleBlack = Object.keys(DRAWN_KEYS).filter(
-      (name) => name.includes("b") && DRAWN_KEYS[name][0] < boundary
-    );
-
-    if (keyGroup) {
-      scene.remove(keyGroup);
-      keyGroup.traverse((object) => {
+    if (keybed) {
+      scene.remove(keybed);
+      keybed.traverse((object) => {
         if (object.geometry) object.geometry.dispose();
-        if (object.material) object.material.dispose();
+        if (object.material) {
+          for (const material of [].concat(object.material)) material.dispose();
+        }
       });
     }
 
     keyStates.clear();
     topMeshes.length = 0;
 
-    keyGroup = new THREE.Group();
+    keybed = new THREE.Group();
 
-    const bedWidth = boundary * VB + 0.4;
-    const bedDepth = depth + 0.4;
-    const bedMaterial = new THREE.MeshStandardMaterial({ color: 0x1b0907, roughness: 1 });
-    const bed = new THREE.Mesh(new THREE.BoxGeometry(bedWidth, 0.06, bedDepth), bedMaterial);
-    bed.position.set(0, -WHITE_THICKNESS - 0.03, depth / 2);
-    bed.receiveShadow = true;
-    keyGroup.add(bed);
+    const whiteWidth = 1 - P.ink;
+    const whiteMats = topSideMaterials(COLOR.whiteTop, COLOR.whiteSide);
+    const blackMats = topSideMaterials(COLOR.blackTop, COLOR.blackSide);
+    const inkMaterial = new THREE.MeshBasicMaterial({ color: COLOR.ink });
 
-    for (const name of visibleWhite) keyGroup.add(buildKey(image, name, boundary));
-    for (const name of visibleBlack) keyGroup.add(buildKey(image, name, boundary));
+    const whiteGeo = blockGeometry({
+      width: whiteWidth,
+      depth: P.depth,
+      height: P.thickness,
+      bevel: P.bevel,
+      rFront: 0.05,
+      rBack: 0.04
+    });
+    const blackGeo = blockGeometry({
+      width: P.blackWidth,
+      depth: P.depth * P.blackDepth,
+      height: P.blackHeight,
+      bevel: P.bevel,
+      rFront: P.blackWidth * 0.3,
+      rBack: 0.03
+    });
 
-    scene.add(keyGroup);
+    const lip = 0.09;
+    const plateGeo = new THREE.BoxGeometry(1.002, P.thickness + lip - 0.01, P.depth - 0.01);
+    const plateY = -(0.01 + lip) / 2;
 
-    cameraTarget.set(0, 0, depth / 2);
-    placeCamera(42);
-    resize();
-    dirty = true;
+    const shadowGeo = new THREE.ShapeGeometry(
+      keyShape(P.blackWidth, 0.14, P.blackWidth * 0.3 + P.bevel, 0),
+      8
+    );
+    shadowGeo.rotateX(-Math.PI / 2);
+    shadowGeo.translate(0, 0, 0.14);
+    const shadowMat = new THREE.MeshBasicMaterial({ color: COLOR.shadow });
+    const shadowLayer = new THREE.Group();
+    shadowLayer.position.y = P.thickness / 2 + 0.004;
+
+    for (const key of whiteLayout(count)) {
+      const group = new THREE.Group();
+      group.position.set(key.x, 0, -P.depth);
+
+      if (key.black) {
+        group.position.y = P.thickness / 2 + P.blackHeight / 2 + 0.015;
+        const top = new THREE.Mesh(blackGeo, blackMats);
+        top.userData.key = key.name;
+        top.userData.depth = P.depth * P.blackDepth;
+        group.add(top);
+        topMeshes.push(top);
+        keyStates.set(key.name, { group, target: 0, p: 0, v: 0, angle: 0.02 });
+
+        const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+        shadow.position.set(key.x, 0, -P.depth + P.depth * P.blackDepth - 0.01);
+        shadowLayer.add(shadow);
+      } else {
+        const plate = new THREE.Mesh(plateGeo, inkMaterial);
+        plate.position.set(0, plateY, (P.depth - 0.01) / 2);
+        const top = new THREE.Mesh(whiteGeo, whiteMats);
+        top.userData.key = key.name;
+        top.userData.depth = P.depth;
+        group.add(plate, top);
+        topMeshes.push(top);
+        keyStates.set(key.name, { group, target: 0, p: 0, v: 0, angle: 0.024 });
+      }
+
+      keybed.add(group);
+    }
+
+    keybed.add(shadowLayer);
+
+    // Black cheeks at both ends: the keybed ends on a case, not mid-key.
+    const capWidth = 0.18;
+    const capGeo = new THREE.BoxGeometry(capWidth, P.thickness + 0.16, P.depth + 0.02);
+    for (const x of [capWidth / 2, count - capWidth / 2]) {
+      const cap = new THREE.Mesh(capGeo, inkMaterial);
+      cap.position.set(x, -0.05, -P.depth / 2 + 0.01);
+      keybed.add(cap);
+    }
+
+    scene.add(keybed);
+    currentKeys = count;
+    sizeScene();
   }
 
-  function placeCamera(elevationDeg) {
-    if (!camera) return;
-    const distance = 4.15;
-    const elevation = (elevationDeg * Math.PI) / 180;
+  // Projected extents in "tangent" space: u = x / -z, v = y / -z. Fitting the
+  // frustum here keeps the keystone exact at any size.
+  function tanExtents() {
+    const half = P.thickness / 2;
+    const box = new THREE.Box3(
+      new THREE.Vector3(-0.18, -half - 0.17, -P.depth - 0.02),
+      new THREE.Vector3(currentKeys + 0.18, half + P.blackHeight + 0.05, 0.02)
+    );
+
+    let uMin = Infinity;
+    let uMax = -Infinity;
+    let vMin = Infinity;
+    let vMax = -Infinity;
+
+    for (const x of [box.min.x, box.max.x]) {
+      for (const y of [box.min.y, box.max.y]) {
+        for (const z of [box.min.z, box.max.z]) {
+          const point = new THREE.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+          const u = point.x / -point.z;
+          const v = point.y / -point.z;
+          uMin = Math.min(uMin, u);
+          uMax = Math.max(uMax, u);
+          vMin = Math.min(vMin, v);
+          vMax = Math.max(vMax, v);
+        }
+      }
+    }
+
+    return { uMin, uMax, vMin, vMax };
+  }
+
+  function aimCamera() {
+    const elevation = (P.elevation * Math.PI) / 180;
+    const viewDepth =
+      (P.thickness + 0.2) * Math.sin(elevation) + P.depth * Math.cos(elevation);
+    const keystone = Math.max(0.0008, P.perspective * 0.2);
+    const distance = Math.min(
+      400,
+      Math.max(currentKeys * 0.75, viewDepth / keystone - viewDepth / 2)
+    );
+
     camera.position.set(
       0,
       Math.sin(elevation) * distance,
-      cameraTarget.z - Math.cos(elevation) * distance
+      -P.depth / 2 + Math.cos(elevation) * distance
     );
-    camera.lookAt(cameraTarget);
+    camera.lookAt(0, 0, -P.depth / 2);
+    camera.updateMatrixWorld(true);
+    camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+    camera.near = Math.max(0.5, distance * 0.2);
+    camera.far = distance + 60;
   }
 
-  function resize() {
-    if (!renderer || !camera) return;
+  function sizeScene() {
+    if (!renderer || !camera || !currentKeys) return;
+
+    aimCamera();
+    const { uMin, uMax, vMin, vMax } = tanExtents();
+    container.style.setProperty("--keys-aspect", String((uMax - uMin) / (vMax - vMin)));
+
     const width = container.clientWidth;
     const height = container.clientHeight;
     if (!width || !height) return;
+
     renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
+
+    const target = width / height;
+    let tanX = (uMax - uMin) / 2;
+    let tanY = (vMax - vMin) / 2;
+    if (tanX / tanY > target) tanY = tanX / target;
+    else tanX = tanY * target;
+
+    const uCenter = (uMin + uMax) / 2;
+    const vCenter = (vMin + vMax) / 2;
+    const { near, far } = camera;
+
+    camera.projectionMatrix.makePerspective(
+      (uCenter - tanX) * near,
+      (uCenter + tanX) * near,
+      (vCenter + tanY) * near,
+      (vCenter - tanY) * near,
+      near,
+      far
+    );
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+
     dirty = true;
   }
 
   function layout(force) {
     const width = container.clientWidth;
     if (!width) return;
-    const target = Math.max(MIN_KEYS, Math.min(MAX_KEYS, Math.round(width / TARGET_KEY_WIDTH)));
-    const keys = CLEAN_KEYS.filter((k) => k <= target).pop() || CLEAN_KEYS[0];
-    if (force || keys !== currentKeys) {
-      currentKeys = keys;
-      build(loadedImage, keys);
+    // Key count follows the cover's text column, not the wider keybed, so the
+    // keys stay the same size as before the spill.
+    const cover = container.parentElement;
+    const style = getComputedStyle(cover);
+    const reference =
+      cover.clientWidth -
+      (parseFloat(style.paddingLeft) || 0) -
+      (parseFloat(style.paddingRight) || 0);
+    const target = Math.max(7, Math.min(16, Math.round(reference / TARGET_KEY_WIDTH)));
+    const count = CLEAN_KEYS.filter((k) => k <= target).pop() || CLEAN_KEYS[0];
+    if (force || count !== currentKeys) {
+      build(count);
     } else {
-      resize();
+      sizeScene();
     }
   }
 
@@ -690,17 +703,17 @@ function start() {
     if (!hits.length) return null;
 
     const hit = hits[0];
-    const depth = hit.uv ? clamp(1 - hit.uv.y, 0, 1) : 0.5;
+    const fromFront = hit.uv ? clamp(hit.uv.y / hit.object.userData.depth, 0, 1) : 0.5;
     return {
       name: hit.object.userData.key,
-      velocity: MIN_VELOCITY + depth * (MAX_VELOCITY - MIN_VELOCITY)
+      velocity: MAX_VELOCITY - fromFront * (MAX_VELOCITY - MIN_VELOCITY)
     };
   }
 
   function setTarget(name) {
     const state = keyStates.get(name);
     if (!state) return;
-    state.target = held.has(name) ? 1 : currentHover === name ? 0.14 : 0;
+    state.target = held.has(name) ? 1 : currentHover === name ? 0.3 : 0;
   }
 
   function setHover(name) {
@@ -877,7 +890,7 @@ function start() {
         if (state.p !== state.target || state.v) {
           state.p = state.target;
           state.v = 0;
-          state.group.rotation.x = -state.p * state.angle;
+          state.group.rotation.x = state.p * state.angle;
           active = true;
         }
         continue;
@@ -887,7 +900,7 @@ function start() {
         state.v += (diff * 240 - state.v * 24) * dt;
         state.p += state.v * dt;
         state.p = clamp(state.p, -0.08, 1.05);
-        state.group.rotation.x = -state.p * state.angle;
+        state.group.rotation.x = state.p * state.angle;
         active = true;
       }
     }
@@ -902,11 +915,7 @@ function start() {
 
   // --- init ----------------------------------------------------------------
 
-  let loadedImage = null;
-
-  function init(image) {
-    loadedImage = image;
-
+  function init() {
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     } catch (e) {
@@ -914,34 +923,13 @@ function start() {
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
     container.appendChild(renderer.domElement);
     container.classList.add("is-3d");
 
     scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(30, 5.2, 0.1, 50);
-
-    const ambient = new THREE.AmbientLight(0xffffff, 0.55);
-    scene.add(ambient);
-
-    sun = new THREE.DirectionalLight(0xfff2dd, 0.6);
-    sun.position.set(-3.5, 7, -4.5);
-    sun.target.position.set(0, 0, KEY_BOTTOM * VB * 0.5);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -8;
-    sun.shadow.camera.right = 8;
-    sun.shadow.camera.top = 8;
-    sun.shadow.camera.bottom = -8;
-    sun.shadow.camera.near = 0.1;
-    sun.shadow.camera.far = 30;
-    sun.shadow.bias = -0.0005;
-    sun.shadow.normalBias = 0.02;
-    scene.add(sun);
-    scene.add(sun.target);
+    camera = new THREE.PerspectiveCamera(30, 1, 0.5, 200);
 
     container.addEventListener("pointerdown", onDown);
     container.addEventListener("pointermove", onMove);
@@ -960,17 +948,6 @@ function start() {
     requestAnimationFrame(animate);
   }
 
-  const image = new Image();
-  image.src = "img/piano-keys.jpg";
-  const ready = image.decode
-    ? image.decode()
-    : new Promise((resolve, reject) => {
-        image.onload = resolve;
-        image.onerror = reject;
-      });
-  ready.then(() => init(image)).catch(() => {
-    // Without the image the <img> fallback stays visible.
-  });
-
+  init();
   loadSamples();
 }

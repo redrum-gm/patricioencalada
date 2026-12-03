@@ -1,0 +1,237 @@
+:root {
+  --ink: #17110f;
+  --crimson: #c83d32;
+  --paper: #f2f0eb;
+  --noise: none;
+  --spill-x: 100px;
+  --spill-y: 72px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: #17110f;
+  color: #f2f0eb;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow-x: hidden;
+  padding: 0 0 80px;
+}
+
+.wrap {
+  width: min(1040px, calc(100vw - 48px));
+  margin: 40px auto 120px;
+}
+
+.head {
+  margin-bottom: 28px;
+}
+
+.kicker {
+  margin: 0 0 10px;
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+h1 {
+  margin: 0 0 12px;
+  font-family: Georgia, serif;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.switch {
+  margin: 0 0 12px;
+  font-size: 0.72rem;
+}
+
+.switch a {
+  color: var(--crimson);
+}
+
+.lede {
+  max-width: 62ch;
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.7;
+  opacity: 0.75;
+}
+
+/* --- poster: mimics the cover, but never clips its keyboard ------------- */
+
+.poster {
+  position: relative;
+  display: flow-root;
+  overflow: visible;
+  background: var(--crimson);
+  border-radius: 10px;
+  padding: 40px 44px 0;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  color: #111;
+  margin-bottom: calc(var(--spill-y) + 14px);
+}
+
+.poster-body {
+  padding-bottom: 28px;
+}
+
+.poster-kicker {
+  margin: 0 0 18px;
+  text-align: center;
+  font-size: 0.62rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.poster-title {
+  margin: 0 0 16px;
+  text-align: center;
+  font-family: Helvetica, Arial, sans-serif;
+  font-size: clamp(2.4rem, 7vw, 4.6rem);
+  font-weight: 800;
+  line-height: 0.86;
+  letter-spacing: -0.03em;
+}
+
+.poster-sub {
+  margin: 0;
+  text-align: center;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.poster-foot {
+  margin: 0;
+  padding: 18px 0 22px;
+  border-top: 1px solid rgba(0, 0, 0, 0.22);
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* --- the keyboard escapes the poster ----------------------------------- */
+
+.keys {
+  position: relative;
+  aspect-ratio: var(--keys-aspect, 4);
+  margin: 0 calc(-1 * var(--spill-x)) calc(-1 * var(--spill-y));
+  overflow: visible;
+  touch-action: pan-y;
+  user-select: none;
+  isolation: isolate;
+}
+
+.keys > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.keys.is-3d > img {
+  display: none;
+}
+
+.keys > canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+/* --- controls ---------------------------------------------------------- */
+
+.next {
+  margin-top: 14px;
+  padding: 40px 44px;
+  border-radius: 10px;
+  background: #f2f0eb;
+  color: #17110f;
+  font-family: Georgia, serif;
+  font-size: 1.6rem;
+}
+
+.panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  margin-top: 28px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 0.74rem;
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.control input[type="range"] {
+  width: 150px;
+  accent-color: var(--crimson);
+}
+
+.control output {
+  min-width: 4ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.check input {
+  accent-color: var(--crimson);
+}
+
+.hint {
+  margin-left: auto;
+  opacity: 0.55;
+}
+
+.switch a,
+.credit a {
+  color: #e8776c;
+}
+
+.credit {
+  margin: 10px 2px 0;
+  font-size: 0.66rem;
+  line-height: 1.6;
+  opacity: 0.5;
+}
+
+.credit a {
+  color: inherit;
+}
+
+@media (max-width: 640px) {
+  .hint {
+    margin-left: 0;
+  }
+
+  .poster {
+    padding: 28px 20px 0;
+  }
+}

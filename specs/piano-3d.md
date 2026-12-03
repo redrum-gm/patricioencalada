@@ -1,182 +1,189 @@
-# Spec — Teclado del hero en 3D (three.js + samples)
+# Spec — Teclado del hero en 3D (bloque de tinta + samples)
 
 | | |
 |---|---|
-| Estado | v1.0 — implementado; pendiente revisión visual del usuario |
+| Estado | v2.0 — implementado; pendiente revisión visual del usuario |
 | Fecha | 2026-12-03 |
-| Base | `specs/piano-hero-interactive.md` (histórica, superseded) y `specs/piano-tracing-eval.md` (geometría medida) |
+| Base | `specs/piano-hero-interactive.md` (histórica, superseded), `specs/piano-tracing-eval.md` (geometría del raster, histórica) y v1.0 de esta spec (raster como textura) |
 | Archivos | `piano.js`, `styles.css`, `index.html`, `vendor/three/`, `vendor/piano/`, `vercel.json`, `THIRD_PARTY_NOTICES.md`, `AGENTS.md` |
-| Fuera de deploy | `refs/` (prototipos CSS 3D y three.js) y `specs/` |
+| Fuera de deploy | `refs/` (prototipos: CSS 3D, three.js con raster y `toon.html` con el look actual) y `specs/` |
 
 ## 1. Objetivo
 
-Reemplazar la capa SVG plana sobre `img/piano-keys.jpg` por un teclado 3D real,
-manteniendo el dibujo a mano como textura y el look cartoonish. La escena usa
-three.js para la cámara en perspectiva, las luces y las sombras; el sonido pasa
-de síntesis pura a un piano sampleado, con la síntesis como fallback y para el
-hover. La imagen sigue siendo el fallback sin JS.
+Que el teclado del hero se lea **cartoonish y blocky** como las ilustraciones de
+referencia (`refs/design/hero.jpeg`, `refs/design/piano.jpeg` y el póster 3D de
+`refs/design/`), y que las teclas puedan **salirse del contenedor**: el keybed es
+más ancho que la portada y baja por debajo de su borde inferior, con el canto
+apoyado en el fondo oscuro de la página.
 
-## 2. Referencias evaluadas
+La v1.0 montaba el raster `img/piano-keys.jpg` como textura sobre mallas 3D. El
+resultado se leía como tablas planas: la luz bajaba la crema `#f8e8d0` a
+`rgb(145,132,115)` (58 % del original), la tapa y el canto compartían tono (el
+grosor no se veía) y el contorno fino del dibujo se perdía al escorzar.
 
-| Referencia | Aporte | Costo medido |
-|---|---|---|
-| [Animorio — The piano keyboard](https://animorio.com/en/animations/piano-keyboard/) | Teclas que bajan girando sobre su cola, canto frontal, laterales, sombras y spring en CSS 3D | Demo 9.8 KB + GSAP 28 KB |
-| [Ryosuke — Making a 3D Piano with Three.js](https://whoisryosuke.com/blog/2024/making-a-3d-piano-in-threejs/) | El pivote de la tecla va en la parte trasera, no en el centro | three.js |
-| [Three.js Piano Visualizer](https://threejsdemos.com/demos/audio/piano) | Bisagra + Raycaster + Web Audio | three.js |
-| [CSS 3D Lab — keycaps](https://css3dlab.edgarasneverdauskas.com/models/keycaps/) | Caras laterales extruidas con `clip-path`; útil para el prototipo CSS | MIT, 194 líneas |
-| [musictheory/piano.js](https://github.com/musictheory/piano.js) | Sampler MIT + 314 KB de samples (13 zonas, 22.05 kHz, loops) | 314 KB + 11 KB |
-| [smplr / SplendidGrandPiano](https://github.com/danigb/smplr) | Samples de Steinway por nota | ~30 KB de librería + cientos de KB de samples |
+## 2. Diagnóstico que motivó el cambio
 
-Medición propia de three.js r186 vendorizado: `three.module.min.js` 89.9 KB gzip +
-`three.core.min.js` 104.3 KB gzip = **194 KB gzip**. Un bundle tree-shaken ronda
-139 KB según benchmarks. El sitio actual pesa ~30 KB gzip en total.
+| Síntoma medido | Causa |
+|---|---|
+| Crema `#f8e8d0` renderizada `rgb(145,132,115)` | `MeshStandardMaterial` + `AmbientLight 0.55` + `DirectionalLight 0.6` + grano `multiply` al 28 % encima |
+| Grosor invisible | canto de 0.12 unidades sobre 48 px de ancho (0.25) y sin contraste con la tapa |
+| Teclas de los extremos abiertas en diagonal | `PerspectiveCamera(30)` a distancia 4.15 sobre 1040 px de ancho |
+| Negras metálicas | respuesta especular del `MeshStandardMaterial` |
+| Teclas cortadas en seco | `overflow: hidden` en `.cover-keys` y en `.page` |
 
-## 3. Decisión
+## 3. Referencias y costo
 
-Se compararon cuatro combinaciones:
+| Referencia | Aporte |
+|---|---|
+| Póster 3D (imagen del usuario) | Teclas como bloques con canto visible, contorno de tinta, keybed más ancho que el póster y colgando por debajo |
+| `refs/design/hero.jpeg`, `refs/design/piano.jpeg` | Paleta exacta (crema `#f8e8d0`, tinta `#282020`), contorno grueso, esquinas redondeadas |
+| [musictheory/piano.js](https://github.com/musictheory/piano.js) | Sampler MIT + 314 KB de samples (sin cambios respecto de v1.0) |
 
-| Opción | JS | Audio | Total aprox. |
-|---|---:|---:|---:|
-| CSS 3D + synth | 6.9 KB | — | ~7 KB |
-| CSS 3D + samples | 10.3 KB | 314 KB | ~324 KB |
-| three.js + synth | 205 KB | — | ~205 KB |
-| **three.js + samples** | **205 KB** | **314 KB** | **~519 KB** |
-
-Se eligió **three.js + samples** por el salto visual (perspectiva, luces y sombras
-reales) y el sonido sampleado. El peso es deliberado: three.js se vendoriza sin
-build y el MP3 se cachea 7 días. La alternativa liviana queda documentada en
-`refs/piano3d/` (prototipo CSS 3D, ~7 KB de JS).
+Peso: three.js r186 vendorizado ~194 KB gzip + `piano.js` ~11 KB + sampler
+~3.4 KB + MP3 314 KB. El cambio no agrega dependencias ni assets: las teclas son
+geometría procedural y el raster queda solo como fallback.
 
 ## 4. Implementación
 
-### 4.1 Vendor
+### 4.1 Geometría
 
-- `vendor/three/three.module.min.js` + `vendor/three/three.core.min.js`: three.js
-  r186 (0.186.1), MIT. El import del módulo se reescribió de `./three.core.js` a
-  `./three.core.min.js` para usar el core minificado. Se importa desde `piano.js`
-  con `import * as THREE from "./vendor/three/three.module.min.js"`.
-- `vendor/piano/piano.js`: copia del sampler MIT de musictheory/piano.js.
-- `vendor/piano/piano.mp3` (314 KB) + `piano.json` (710 B): samples CC BY 4.0 de
-  Mats Helgesson. El sampler se carga como script clásico en `index.html` (deja
-  `window.Piano`) antes del módulo `piano.js`.
-- `vendor/pianokeys/` queda en el repo pero ya no se carga.
+- Unidades: **anchos de tecla blanca**. El keybed mide `keys` unidades de ancho;
+  el resto son proporciones (`P` en `piano.js`):
 
-### 4.2 Escena
+| Parámetro | Valor | Qué controla |
+|---|---:|---|
+| `elevation` | 28° | ángulo de cámara sobre el plano del keybed |
+| `perspective` | 0.46 | keystone: 0 = ortográfica, 1 = 20 % más angosto atrás |
+| `depth` | 6 | largo de la blanca (el raster medía 5.28) |
+| `thickness` | 0.70 | canto frontal de la blanca |
+| `blackHeight` | 0.55 | cuánto sobresale la negra |
+| `blackDepth` | 0.58 | largo de la negra como fracción del de la blanca |
+| `blackWidth` | 0.56 | ancho de la negra |
+| `ink` | 0.065 | línea de tinta entre teclas |
+| `bevel` | 0.022 | bisel de las aristas (esquinas redondeadas) |
 
-- Unidades: 1 unidad = 100 unidades de viewBox (`VB = 0.01`). El teclado mide
-  `boundary * VB` de ancho y `KEY_BOTTOM * VB = 2.535` de profundidad.
-- Cada tecla es un `THREE.Group` con pivote en su borde trasero:
-  - **Blanca:** cuerpo `BoxGeometry(width, 0.12, depth)` con la cara superior en
-    `y = 0`; tapa `ShapeGeometry` con la forma medida y muescas bajo cada negra;
-    franja de tinta en el borde frontal inferior.
-  - **Negra:** cuerpo `BoxGeometry(width, 0.09, depth)` elevado (`y = 0..0.09`);
-    tapa `ShapeGeometry` de rectángulo redondeado; laterales y frente oscuros.
-- Las tapas usan `CanvasTexture` con el recorte del raster:
-  - `IMG_SCALE = 1600 / 1040`; blanca `[x, 0, w, KEY_BOTTOM]`; negra
-    `[x, BLACK_KEY_TOP, w, BLACK_KEY_BOTTOM - BLACK_KEY_TOP]`.
-  - UVs `u = x / width`, `v = 1 - y / height` (la imagen tiene el fondo de la
-    tecla arriba); `SRGBColorSpace` y anisotropía del renderer.
-- Cámara `PerspectiveCamera(30, aspect, 0.1, 50)` a distancia 4.15 y elevación
-  **42°**; target `(0, 0, depth / 2)`. La escena se centra en x.
-- Luz `AmbientLight(0xffffff, 0.55)` + `DirectionalLight(0xfff2dd, 0.6)` desde
-  `(-3.5, 7, -4.5)`, con `PCFSoftShadowMap` 2048, `bias -0.0005` y
-  `normalBias 0.02`. Las negras proyectan sombra sobre las blancas y el keybed.
-- Keybed: caja oscura bajo las blancas (`y = -0.12`), con margen de 0.2 unidades;
-  el fondo rojo del cover queda alrededor.
-- Renderer `alpha: true`, `setClearColor(0, 0)`, `SRGBColorSpace`,
-  `NoToneMapping`, `devicePixelRatio` cap 2. El canvas es transparente; el
-  crimson y el grain del cover siguen visibles.
-- La escena solo renderiza cuando una tecla se mueve (`active`) o hay un cambio
-  (`dirty`); no hay loop de render continuo.
+- Cada blanca es un `ExtrudeGeometry` de un rectángulo redondeado con bisel, y
+  una **placa negra** (`BoxGeometry(1.002, thickness + 0.09 - 0.01, depth - 0.01)`)
+  en el mismo `Group`. La placa es 0.065 más ancha que la tecla, así que su borde
+  asoma como línea de tinta entre teclas, como borde del canto y como labio de
+  0.09 bajo las blancas. La placa gira con la tecla.
+- Cada negra es otro `ExtrudeGeometry` con las esquinas delanteras redondeadas,
+  elevado `thickness / 2 + blackHeight / 2 + 0.015` sobre el keybed.
+- **Sombra de contacto**: un `ShapeGeometry` plano (barra de 0.14 de profundidad
+  con el frente redondeado) en `thickness / 2 + 0.004`, en `#d2bd9b` sólido, en
+  una capa estática por negra.
+- **Tapas de extremo**: `BoxGeometry(0.18, thickness + 0.16, depth + 0.02)` en
+  tinta, en los dos extremos, 0.02 adelantadas en z para no pelear con las teclas.
+- `ExtrudeGeometry` separa las tapas (grupo 0) de las paredes (grupo 1), así que
+  dos materiales planos bastan para el look a dos tonos.
 
-### 4.3 Responsive
+### 4.2 Materiales y color
 
-- N de teclas visibles: objetivo 48 px por blanca, N limpios 7/10/14/16; el corte
-  es el borde de la N-ésima blanca (sin fade).
-- `--keys-aspect = 5.2 * boundary / 1040` en el contenedor; la cámara actualiza
-  su `aspect` con el tamaño real. La escena se reconstruye solo cuando cambia N;
-  en resize se actualizan renderer y cámara.
-- El keybed y las teclas se centran; el ancho visible de la cámara queda ~90% del
-  ancho del teclado y el alto proyectado llena el contenedor.
+`MeshBasicMaterial` (sin luces, sin tone mapping) para que el color sea el del
+dibujo:
 
-### 4.4 Interacción
+| Uso | Color |
+|---|---|
+| Tapa de blanca | `#f7ead3` |
+| Canto y laterales de blanca | `#dcc49c` |
+| Tapa de negra | `#352b26` |
+| Frente y laterales de negra | `#16100f` |
+| Tinta (placa, labio, tapas) | `#120d0c` |
+| Sombra de contacto | `#d2bd9b` |
 
-- `Raycaster` contra las tapas (no contra los cuerpos): la tapa de la negra está
-  elevada y gana sobre la blanca. La UV del impacto da la profundidad:
-  `velocity = MIN + (1 - uv.y) * (MAX - MIN)`.
-- `pointerdown` / `pointermove` / `pointerleave` en el contenedor; `pointerup` y
-  `pointercancel` en `window` (capture), porque el release puede caer fuera.
-- Mouse: press al bajar, release al soltar; glissando al arrastrar (unpress de la
-  anterior + press de la nueva). Hover con `is-hover` visual (target 0.14) y
-  sonido sintetizado suave, con piso de 40 ms.
-- Touch: el press visual ocurre al bajar; el sonido al soltar si el dedo no se
-  movió más de 10 px (tap). El tap se amortigua a los 700 ms.
-- Cada tecla tiene un spring (`stiffness 240`, `damping 24`) que mueve
-  `group.rotation.x` entre 0 y `-angle` (2.6° blancas, 2.2° negras). Con
-  `prefers-reduced-motion: reduce` el salto es instantáneo.
-- El primer `pointerdown` en cualquier parte desbloquea el `AudioContext`.
+### 4.3 Cámara
 
-### 4.5 Sonido
+- `PerspectiveCamera` con **frustum asimétrico armado a mano**. La distancia sale
+  del keystone pedido: `distance = viewDepth / k - viewDepth / 2`, con
+  `k = perspective * 0.2` y `viewDepth = (thickness + 0.2)·sin θ + depth·cos θ`.
+  A `perspective = 0` la cámara se va a 400 unidades (ortográfica en la práctica).
+- El encuadre proyecta las 8 esquinas del keybed a espacio tangente
+  (`u = x / -z`, `v = y / -z`), calcula el aspecto y arma la matriz con
+  `projectionMatrix.makePerspective(left, right, top, bottom, near, far)`.
+  **No se llama `updateProjectionMatrix()` después**: la matriz es la fuente de
+  verdad y el raycaster usa `projectionMatrixInverse`.
+- `near = max(0.5, distance * 0.2)`, `far = distance + 60`.
+- `--keys-aspect` se escribe en el contenedor desde esas mismas extensiones, así
+  el alto del canvas y el encuadre coinciden siempre.
 
-- Default: sampler. `playNote` usa samples si `sample.ready`; si no, cae al synth
-  (`PeriodicWave` + ruido de martillo + filtro por velocity + reverb por
-  convolución). El hover usa siempre el synth (`synthPluck`).
-- `noteEngine: Map<midi, "samples" | "synth">` garantiza que `stopNote` libere el
-  motor que inició la nota, aunque los samples terminen de cargar a mitad.
-- `loadSamples()` se llama al cargar la página: el `Piano.Instrument` crea el
-  `AudioContext` suspendido, el XHR baja el MP3 y el JSON se aplica con
-  `loadPreset`. `sampleNoteOn` reanuda el contexto en el gesto.
-- El sampler usa `start(midi, velocity * 127)` y `stop(midi)`; el MP3 tiene 13
-  zonas con loops y cubre MIDI 34–85 (el hero usa 48–74).
-- El tap de touch programa `stopNote` a los 700 ms para no dejar voces sampleadas
-  vivas.
+### 4.4 Salida del contenedor
 
-### 4.6 Fallback y accesibilidad
+- `.cover` (que es `.page`) pasa a `overflow: visible`, `padding-bottom: 0` y
+  `margin-bottom: calc(var(--keys-spill-y) + 14px)`.
+- `.cover` define `--keys-spill-x: clamp(72px, 12vw, 124px)` y
+  `--keys-spill-y: clamp(44px, 5vw, 72px)`.
+- `.cover-keys` usa `margin: 28px calc(-1 * var(--keys-spill-x)) calc(-1 * var(--keys-spill-y))`
+  y, con `.is-3d`, `overflow: visible`. El `padding-bottom: 0` del cover es
+  necesario: con el padding normal (52 px) la salida inferior se comía 52 px.
+- `.cover-keys` ya no tiene fondo rojo (el raster trae el suyo) y el grano
+  `::after` se apaga en 3D.
+- Medido: 68 px de salida lateral y 72 px inferior a 1440; 50 px y 44 px a 390.
 
-- Sin JS, con WebGL no disponible o si la imagen no carga, se ve el `<img>`
-  original de 16 teclas.
-- `#cover-keys` sigue `aria-hidden="true"`; el teclado es decorativo y el sonido
-  es un enhancement. No hay controles nuevos en el hero.
-- El canvas tiene `touch-action: pan-y`; no se llama `preventDefault` en touch,
-  así que el scroll vertical sigue funcionando.
+### 4.5 Responsive
 
-### 4.7 Peso y cache
+- N de teclas: objetivo 48 px por blanca sobre el **contenido del cover**
+  (`clientWidth` menos padding), N limpios 7/10/14/16. El keybed es más ancho que
+  ese contenido por la salida.
+- La escena se reconstruye solo cuando cambia N; en resize se recalcula el
+  frustum.
 
-- three.js ~194 KB gzip + `piano.js` ~8 KB + sampler ~3.4 KB + MP3 314 KB.
-- `vercel.json` cachea `/img/` y `/vendor/` 7 días.
-- El MP3 se precarga en la carga de la página (decisión explícita: el usuario
-  eligió samples). Si se quiere priorizar el peso inicial, se puede mover
-  `loadSamples()` al primer `pointerdown` y aceptar el synth en la primera nota.
+### 4.6 Interacción
+
+- `Raycaster` contra las tapas. La UV del `ExtrudeGeometry` para las tapas es
+  `(x, y)` en unidades de la forma, así que la profundidad del impacto es
+  `uv.y / userData.depth` (0 en el borde frontal, 1 en la bisagra):
+  `velocity = MAX - fromFront · (MAX - MIN)`.
+- Mouse: press al bajar, release al soltar, glissando al arrastrar, hover visual
+  (target 0.14) y sonido sintetizado con piso de 40 ms.
+- Touch: press visual al bajar, sonido al soltar si el dedo no se movió más de
+  10 px; el tap se amortigua a los 700 ms.
+- Spring 240/24 sobre `group.rotation.x`; blancas 1.37° (0.024 rad), negras
+  1.15° (0.02 rad). Con `prefers-reduced-motion: reduce` el salto es instantáneo.
+
+### 4.7 Sonido
+
+Sin cambios respecto de v1.0: sampler por defecto (`vendor/piano/piano.mp3`),
+fallback sintetizado (`PeriodicWave` + ruido de martillo + reverb por
+convolución), hover siempre sintetizado, `noteEngine` para liberar el motor que
+inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
+
+### 4.8 Fallback y accesibilidad
+
+- Sin JS o sin WebGL, `#cover-keys` sigue mostrando `img/piano-keys.jpg` con
+  `overflow: hidden` y `aspect-ratio: 4.07` (el del raster). El grano se mantiene.
+- `#cover-keys` sigue `aria-hidden="true"`; el teclado es decorativo.
+- `touch-action: pan-y`: el scroll vertical sigue funcionando.
 
 ## 5. Verificación
 
 - `node --check piano.js` y `node --check script.js`.
 - Visual en navegador real (sin Playwright ni capturas):
-  - 7/10/14/16 teclas al redimensionar 320/375/480/672/840/1040/1440; el corte
-    derecho termina en una blanca completa.
-  - Las blancas tienen la muesca bajo cada negra; las negras se elevan, proyectan
-    sombra y bajan con la bisagra; el release vuelve con spring.
-  - Glissando con el botón apretado; release fuera del teclado; touch tap y scroll.
-  - El sonido sampleado suena al click después de cargar; el hover usa el synth;
-    el tap no queda sonando.
-  - `prefers-reduced-motion: reduce`: sin spring, salto instantáneo.
-  - Sin JS: se ve la imagen completa; el cover no cambia de layout.
+  - 7/10/14/16 teclas al redimensionar 320/375/480/672/840/1040/1440; el keybed
+    entra completo, con las tapas de extremo visibles.
+  - El keybed se sale del cover a los lados y por abajo, sin tapar la página de
+    Contents.
+  - Press, glissando, release fuera, hover, touch tap y scroll.
+  - Sin JS (o sin WebGL): se ve el raster completo y el cover no cambia de layout.
   - ES/EN, visor y formulario intactos; consola sin errores.
 
 ## 6. Decisiones abiertas
 
-1. **Cámara**: 42° es el punto de partida; se ajusta en la revisión visual.
-2. **Altura de negras**: 0.09 unidades (~9 px a 1040) y grosor blanco 0.12.
-3. **Sombras**: 2048 y la dirección actual; si lavan el dibujo, bajar la luz
-   direccional o subir la ambiental.
-4. **Samples**: 314 KB a 22.05 kHz; si el timbre no convence, se puede volver al
-   synth puro o evaluar un subset de SplendidGrandPiano (más pesado).
-5. **Peso**: three.js completo (194 KB gzip) vs un bundle tree-shaken (~139 KB)
-   si el proyecto adopta un build step. Hoy no hay build.
+1. **Keystone**: 46 % (≈9 %) es el valor elegido por el usuario; el prototipo
+   `refs/piano3d/toon.html` tiene el slider para subirlo a 70 % o bajarlo a 30 %.
+2. **Tinta**: 0.065 (≈4.7 px a 72 px de tecla). Subir a 0.08 si se quiere más
+   cómic.
+3. **Salida**: 124 px laterales y 72 px inferior como máximo. En pantallas
+   angostas baja a 72/44.
+4. **Tapas de extremo**: 0.18 de ancho. Si se ven como un borde grueso, se puede
+   subir a 0.3 o quitarlas.
+5. **Peso**: three.js completo (194 KB gzip) vs un bundle tree-shaken (~139 KB) si
+   el proyecto adopta un build step. Hoy no hay build.
 6. **`vendor/pianokeys/`**: quedó sin uso; se puede borrar en un cambio aparte.
 
 ## 7. Historial
 
-- 2026-12-03: prototipos aislados en `refs/piano3d/` (CSS 3D y three.js, con
-  selector synth/samples); el usuario eligió three.js + samples; se integró al
-  sitio y se agregó este spec.
+- 2026-12-03: v1.0 — raster como textura sobre mallas 3D, cámara en perspectiva,
+  luces y sombras reales, sampler.
+- 2026-12-03: v2.0 — teclas procedurales con placa de tinta y materiales planos,
+  cámara con frustum asimétrico y keystone ajustable, keybed que se sale del
+  cover. Prototipo comparativo en `refs/piano3d/toon.html`.

@@ -161,13 +161,20 @@ button {
 
 
 .cover {
+	--keys-spill-x: clamp(72px, 12vw, 124px);
+	--keys-spill-y: clamp(44px, 5vw, 72px);
 	background-color: var(--crimson);
 	color: var(--black);
 	min-height: 66vh;
 	display: flex;
 	flex-direction: column;
 	justify-content: space-between;
-	margin-bottom: 14px;
+	/* The keyboard is wider than the cover and drops below it, so the page
+	   cannot clip its children and the bottom padding stays at zero: the keys'
+	   negative margin is the spill. The margin reserves it on the dark page. */
+	overflow: visible;
+	padding-bottom: 0;
+	margin-bottom: calc(var(--keys-spill-y) + 14px);
 }
 
 .cover .page-grain {
@@ -284,18 +291,24 @@ button {
 .cover-keys {
 	position: relative;
 	flex-shrink: 0;
-	aspect-ratio: var(--keys-aspect, 5.2);
+	aspect-ratio: var(--keys-aspect, 4.07);
 	min-height: 64px;
-	margin: 28px -22px -28px;
+	margin: 28px calc(-1 * var(--keys-spill-x)) calc(-1 * var(--keys-spill-y));
 	overflow: hidden;
-	background: var(--crimson);
+	background: transparent;
 	touch-action: pan-y;
 	user-select: none;
 }
 
+/* With the 3D keyboard the container stops clipping: the keys spill out of the
+   cover on both sides and below, so the canto rests on the dark page. */
+.cover-keys.is-3d {
+	overflow: visible;
+}
+
 .cover-keys img {
 	display: block;
-	width: var(--keys-image-width, 100%);
+	width: 100%;
 	height: auto;
 }
 
@@ -303,9 +316,9 @@ button {
 	display: none;
 }
 
-/* The hero keyboard is a three.js scene: the raster is sliced into one
-   texture per key and laid on 3D key bodies. The canvas is transparent, so
-   the crimson cover and the grain stay visible around the keybed. */
+/* The hero keyboard is a three.js scene: procedural ink-block keys on a
+   transparent canvas, so the crimson cover shows behind the keybed and the
+   dark page behind the part that spills below it. */
 .cover-keys canvas {
 	position: absolute;
 	inset: 0;
@@ -317,6 +330,7 @@ button {
 	touch-action: pan-y;
 }
 
+/* The grain stays on the raster fallback only: the 3D keys are flat colour. */
 .cover-keys::after {
 	content: "";
 	position: absolute;
@@ -328,9 +342,13 @@ button {
 	opacity: 0.28;
 }
 
+.cover-keys.is-3d::after {
+	display: none;
+}
+
 @media (min-width: 768px) {
 	.cover-keys {
-		margin: 34px -56px -52px;
+		margin-top: 34px;
 	}
 }
 
