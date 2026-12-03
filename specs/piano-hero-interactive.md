@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | v0.4 — responsive implementado, pendiente revisión visual |
+| Estado | v0.5 — responsive + hover sound implementados, pendiente revisión visual |
 | Fecha | 2026-12-02 |
 | Base | `specs/piano-hero.md` v0.2, implementada en el PR #6 |
 | Librería | `refs/pianokeys/` — `@jesperdj/pianokeys` 1.0.7, MIT, ES module, ~11 KB, sin dependencias |
@@ -68,7 +68,7 @@ La capa tiene que usar la misma escala que la imagen, no la del contenedor recor
 ### 3.4 Interacción
 
 - Pointer events delegados en el `<svg>` (mouse + touch), no los callbacks de mouse de la librería:
-  - `pointerover` / `pointerout` (solo `pointerType === 'mouse'`): hover con `fillKey(name, HOVER)` / `clearKey(name)`.
+  - `pointerover` / `pointerout` (solo `pointerType === 'mouse'`): hover con `fillKey(name, HOVER)` / `clearKey(name)`. En `pointerover` también suena una nota suave (`HOVER_LEVEL = 0.08`) con throttle de 60ms.
   - `pointerdown`: press con `fillKey(name, PRESS)`, `setPointerCapture` y `play(note)`.
   - `pointerup` / `pointercancel`: release; si sigue hover, vuelve a `HOVER`; si no, `clearKey`.
   - `pointerleave`: limpia hover/press y `clearAllKeys()`.
@@ -81,9 +81,10 @@ La capa tiene que usar la misma escala que la imagen, no la del contenedor recor
 
 ### 3.5 Sonido
 
-- Web Audio API, sin assets: oscilador `triangle` + envelope corto (ataque ~10ms, decay ~0.9s), volumen bajo (~0.15), y una segunda oscilación suave una octava arriba.
-- `AudioContext` se crea/reanuda en el primer `pointerdown` (gesto del usuario).
-- Solo suena al presionar/clickear, no al hover. Sin toggle de mute en v1; si molesta, se agrega un botón pequeño.
+- Web Audio API, sin assets: oscilador `triangle` + envelope corto (ataque ~10ms, decay ~0.9s), y una segunda oscilación suave una octava arriba.
+- Click/tap: nivel 0.15. Hover de mouse: nivel 0.08 y throttle de 60ms para que un barrido no dispare una ametralladora de notas.
+- `AudioContext` se crea/reanuda en el primer `pointerdown` (gesto del usuario) en cualquier parte de la página. Antes de ese gesto el hover puede quedar silencioso por la política de autoplay del navegador.
+- Sin toggle de mute en v1; si molesta, se agrega un botón pequeño.
 - Frecuencia: `440 * 2^((midi - 69) / 12)` con `midi = Number(rect.id) + 12` (corregir el offset de octava de la librería).
 
 ### 3.6 Vendor y licencia
@@ -104,7 +105,7 @@ La capa tiene que usar la misma escala que la imagen, no la del contenedor recor
 ### 3.8 Verificación
 
 - Manual en navegador (sin Playwright ni capturas, regla del repo).
-- Hover sobre cada tecla blanca/negra: el highlight cae sobre la tecla dibujada, sin quedar pegado ni desalineado.
+- Hover sobre cada tecla blanca/negra: el highlight cae sobre la tecla dibujada, sin quedar pegado ni desalineado, y suena una nota suave después del primer click que desbloquea el audio.
 - Click/mousedown/up: press/release; una nota por click, sin doble disparo.
 - Touch: tap en mobile, scroll vertical sigue funcionando; sin notas al hacer scroll.
 - Redimensionar 320/375/480/767/768/1040/1440: la cantidad de teclas cambia con el ancho, la imagen y la capa mantienen el mismo calce y el fade del borde derecho se ve parejo.
@@ -136,7 +137,7 @@ La capa tiene que usar la misma escala que la imagen, no la del contenedor recor
 |---|---|
 | Render | Imagen a mano + overlay SVG transparente de PianoKeys. |
 | Look | El dibujo se mantiene; la capa aporta highlights vectoriales limpios y el grain sigue sobre el conjunto. |
-| Sonido | Visual + nota sintetizada suave al click. |
+| Sonido | Visual + nota sintetizada suave al click y al hover de mouse (más suave, con throttle). |
 | Touch | Mouse + touch con pointer events. |
 | Responsive | Fit continuo con objetivo de 48px por tecla blanca, entre 7 y 15 teclas; la imagen y la capa se recortan por la derecha con un fade angosto. |
 | PR | Mismo PR #8 (`piano-hero-interactive`), porque sigue abierto. |
@@ -147,6 +148,7 @@ La capa tiene que usar la misma escala que la imagen, no la del contenedor recor
 2. **Accesibilidad**: dejar `aria-hidden` en v1 (recomendado) vs. agregar roles/tabindex por tecla desde el principio.
 3. **Glissando**: no en v1 (recomendado) vs. arrastrar entre teclas.
 4. **Ajuste del fit**: 48px de objetivo, rango 7–15 y fade de ~0.3 tecla son el punto de partida; se pueden mover después de la revisión visual.
+5. **Hover sound**: nivel 0.08 y throttle 60ms son el punto de partida; se pueden subir/bajar o apagar sin tocar el render.
 
 ## 6. Fuera de alcance
 
@@ -162,3 +164,4 @@ La capa tiene que usar la misma escala que la imagen, no la del contenedor recor
 - **v0.2** (2026-12-02): se elige imagen + overlay SVG transparente; geometría recalculada a 1040×255 para calzar con el dibujo; sonido y touch incluidos.
 - **v0.3** (2026-12-02): implementado en `piano-hero-interactive`: vendor MIT, `piano.js` (overlay, pointer events, Web Audio), HTML/CSS, `THIRD_PARTY_NOTICES.md` y `AGENTS.md`. Harness headless 32/32; `piano.js` y el vendor se sirven 200 como módulos. Pendiente revisión visual en navegador.
 - **v0.4** (2026-12-02): responsive con fit continuo (48px, 7–15 teclas), recorte de la imagen y la capa por la derecha y fade angosto. Harness 40/40 (incluye reconstrucción a 7 teclas y reenganche de pointer events).
+- **v0.5** (2026-12-02): el hover de mouse suena (nivel 0.08, throttle 60ms); el primer `pointerdown` en cualquier parte desbloquea el `AudioContext`. Harness 41/41 con el check de hover sound.

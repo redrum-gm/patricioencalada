@@ -13,6 +13,8 @@ const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 const WHITE_PITCHES = [0, 2, 4, 5, 7, 9, 11];
 const HOVER = "rgba(220, 38, 38, 0.32)";
 const PRESS = "rgba(185, 28, 28, 0.5)";
+const HOVER_LEVEL = 0.08; // softer than a press
+const HOVER_THROTTLE = 60; // ms between hover notes while sweeping
 const TOUCH_SLOP = 10; // px a touch may drift before the tap counts as a scroll
 const MIN_KEYS = 7;
 const MAX_KEYS = 15;
@@ -49,7 +51,7 @@ function audioContext() {
 
 // PianoKeys numbers notes an octave below standard MIDI (its C4 is 48), so
 // callers pass rect.id + 12.
-function play(midi) {
+function play(midi, level = 0.15) {
   try {
     const ctx = audioContext();
     if (!ctx) return;
@@ -60,7 +62,7 @@ function play(midi) {
     // Master envelope. Exponential ramps never reach 0, so they cannot throw.
     const master = ctx.createGain();
     master.gain.setValueAtTime(0.0001, now);
-    master.gain.exponentialRampToValueAtTime(0.15, now + 0.01);
+    master.gain.exponentialRampToValueAtTime(level, now + 0.01);
     master.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
     master.connect(ctx.destination);
 
@@ -71,14 +73,14 @@ function play(midi) {
     body.start(now);
     body.stop(now + 1);
 
-    // A sine an octave up at 5% of the fundamental adds brightness. It runs
-    // through the master envelope so the 10ms attack also fades its onset.
+    // A sine an octave up adds brightness; it tracks a third of the master
+    // level and runs through the master envelope so the attack fades its onset.
     const overtone = ctx.createOscillator();
     overtone.type = "sine";
     overtone.frequency.setValueAtTime(freq * 2, now);
 
     const overtoneGain = ctx.createGain();
-    overtoneGain.gain.setValueAtTime(0.05, now);
+    overtoneGain.gain.setValueAtTime(level / 3, now);
     overtoneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
 
     overtone.connect(overtoneGain);
@@ -114,6 +116,7 @@ function start(container) {
   const pressed = new Set();
   const hovered = new Set();
   let touchStart = null;
+  let lastHover = -HOVER_THROTTLE;
 
   function paint(name) {
     if (pressed.has(name)) keyboard.fillKey(name, PRESS);
@@ -146,6 +149,11 @@ function start(container) {
       if (!key) return;
       hovered.add(key.name);
       paint(key.name);
+
+      const now = performance.now();
+      if (now - lastHover < HOVER_THROTTLE) return;
+      lastHover = now;
+      play(key.id + 12, HOVER_LEVEL);
     });
 
     svg.addEventListener("pointerout", (event) => {
@@ -250,6 +258,15 @@ function start(container) {
   }
 
   layout();
+
+  function unlockAudio() {
+    const ctx = audioContext();
+    if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+  }
+
+  if (document.addEventListener) {
+    document.addEventListener("pointerdown", unlockAudio, { once: true, capture: true });
+  }
 
   if ("ResizeObserver" in window) {
     const observer = new ResizeObserver(layout);
