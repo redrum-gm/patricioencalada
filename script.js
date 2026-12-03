@@ -1,7 +1,7 @@
 (() => {
   var ES = {
     // --- head / cover ---
-    "Patricio Encalada – Musician & Music Teacher": "Patricio Encalada – Músico y profesor de música",
+    "Patricio Encalada – Pianist, Songwriter & Music Teacher": "Patricio Encalada – Pianista, compositor y profesor de música",
     "Pianist · Songwriter · Teacher": "Pianista · Compositor · Profesor",
     "Live shows in Chile & online classes": "Shows en vivo en Chile y clases online",
     "Concepción, Chile": "Concepción, Chile",
