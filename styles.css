@@ -309,59 +309,77 @@ button {
 	pointer-events: none;
 }
 
+/* The rects are invisible outlines over the drawn keys. A key that goes down
+   does not shrink — it darkens under its own shadow and sinks a little, so the
+   fill is a gradient (#key-shade, built in piano.js) that fades in.
+   The outline is a chunky marker line whose top end fades out (#key-edge-*),
+   so the highlight blends into the drawing instead of ruling a box across the
+   top of the keyboard. */
 .cover-keys svg .key {
 	pointer-events: all;
 	cursor: pointer;
 	touch-action: pan-y;
+	fill: url(#key-shade);
+	fill-opacity: 0;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 	transform-box: fill-box;
 	transform-origin: center;
 	transition:
-		transform 120ms ease,
-		stroke 120ms ease,
-		stroke-width 120ms ease;
+		fill-opacity 130ms ease-out,
+		transform 90ms ease-out,
+		stroke-opacity 130ms ease-out,
+		stroke-width 130ms ease-out;
 }
 
 .cover-keys svg .key.is-hover {
-	transform: scale(1.025);
+	fill-opacity: 0.5;
 }
 
 .cover-keys svg .key.is-white.is-hover {
-	stroke: rgba(26, 21, 19, 0.55);
-	stroke-width: 2.5;
+	stroke: url(#key-edge-ink);
+	stroke-opacity: 0.55;
+	stroke-width: 3;
 }
 
 .cover-keys svg .key.is-black.is-hover {
-	stroke: rgba(248, 234, 213, 0.8);
-	stroke-width: 2.5;
+	stroke: url(#key-edge-cream);
+	stroke-opacity: 0.7;
+	stroke-width: 3;
 }
 
 .cover-keys svg .key.is-pressed {
-	transform: scale(0.98);
+	fill-opacity: 1;
+	transform: translateY(2px);
 }
 
 .cover-keys svg .key.is-white.is-pressed {
-	stroke: rgba(26, 21, 19, 0.7);
-	stroke-width: 3;
+	stroke: url(#key-edge-ink);
+	stroke-opacity: 0.8;
+	stroke-width: 5;
 }
 
 .cover-keys svg .key.is-black.is-pressed {
-	stroke: rgba(248, 234, 213, 0.95);
-	stroke-width: 3;
+	stroke: url(#key-edge-cream);
+	stroke-opacity: 0.9;
+	stroke-width: 5;
 }
 
 @media (prefers-reduced-motion: no-preference) {
 	.cover-keys svg .key.is-hover {
-		animation: key-pulse 700ms ease-in-out;
+		animation: key-glow 620ms ease-out;
 	}
 }
 
-@keyframes key-pulse {
-	0%,
-	100% {
-		transform: scale(1.025);
+@keyframes key-glow {
+	0% {
+		fill-opacity: 0;
 	}
-	50% {
-		transform: scale(1.04);
+	35% {
+		fill-opacity: 0.8;
+	}
+	100% {
+		fill-opacity: 0.5;
 	}
 }
 
