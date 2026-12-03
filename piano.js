@@ -1,6 +1,7 @@
 // Interactive piano layer over the hero keyboard drawing.
 // The raster (img/piano-keys.jpg) stays the visible keyboard; PianoKeys draws a
-// transparent SVG with matching key geometry on top, and pointer events on that
+// transparent SVG with matching key geometry on top (white keys as paths with a
+// notch under every black key, black keys as rects), and pointer events on that
 // SVG play synthesised notes through Web Audio. Narrow screens show only the
 // first N keys so a white key never drops below ~48px.
 // See specs/piano-hero-interactive.md.
@@ -65,6 +66,66 @@ const DRAWN_KEYS = {
 
 const KEY_BOTTOM = 253.5; // measured bottom of the white keys
 const BLACK_KEY_BOTTOM = 152.3; // measured bottom of the black keys
+const KEY_RADIUS = 5; // rx/ry of the black rects, in viewBox units
+
+// Black keys sorted by x, used to cut notches out of the white key outlines.
+const BLACK_KEYS = Object.entries(DRAWN_KEYS)
+  .filter(([name]) => name.includes("b"))
+  .map(([, [x, width]]) => ({ x, width }))
+  .sort((a, b) => a.x - b.x);
+
+// A white key is a full rectangle in the raster, but its visible shape stops at
+// the bottom of every black key that overlaps it. Building the outline as a
+// path with those notches keeps the hover/press contour on the real key instead
+// of running underneath the black keys.
+function whiteKeyPath(name, scale) {
+  const [x, width] = DRAWN_KEYS[name];
+  const x1 = x + width;
+  const notchBottom = BLACK_KEY_BOTTOM * scale;
+  const r = KEY_RADIUS;
+  const px = (v) => (v * scale).toFixed(2);
+  const notches = BLACK_KEYS
+    .filter((b) => b.x < x1 && b.x + b.width > x)
+    .map((b) => ({ left: Math.max(b.x, x), right: Math.min(b.x + b.width, x1) }))
+    .filter((n) => n.right > n.left);
+
+  let d = `M${px(x)} ${px(KEY_BOTTOM)}`;
+  const leftCovered = notches.length > 0 && notches[0].left === x;
+  d += ` L${px(x)} ${leftCovered ? notchBottom.toFixed(2) : "0"}`;
+
+  for (const n of notches) {
+    const leftEdge = n.left === x;
+    const rightEdge = n.right === x1;
+    if (!leftEdge) {
+      d += ` L${px(n.left)} 0`;
+      if (rightEdge) {
+        d += ` L${px(n.left)} ${(notchBottom - r).toFixed(2)}`;
+        d += ` Q${px(n.left)} ${notchBottom.toFixed(2)} ${(n.left * scale + r).toFixed(2)} ${notchBottom.toFixed(2)}`;
+        d += ` L${px(x1)} ${notchBottom.toFixed(2)}`;
+        d += ` L${px(x1)} ${px(KEY_BOTTOM)} Z`;
+        return d;
+      }
+      d += ` L${px(n.left)} ${(notchBottom - r).toFixed(2)}`;
+      d += ` Q${px(n.left)} ${notchBottom.toFixed(2)} ${(n.left * scale + r).toFixed(2)} ${notchBottom.toFixed(2)}`;
+      d += ` L${(n.right * scale - r).toFixed(2)} ${notchBottom.toFixed(2)}`;
+      d += ` Q${px(n.right)} ${notchBottom.toFixed(2)} ${px(n.right)} ${(notchBottom - r).toFixed(2)}`;
+      d += ` L${px(n.right)} 0`;
+    } else {
+      if (rightEdge) {
+        d += ` L${px(x1)} ${notchBottom.toFixed(2)}`;
+        d += ` L${px(x1)} ${px(KEY_BOTTOM)} Z`;
+        return d;
+      }
+      d += ` L${(n.right * scale - r).toFixed(2)} ${notchBottom.toFixed(2)}`;
+      d += ` Q${px(n.right)} ${notchBottom.toFixed(2)} ${px(n.right)} ${(notchBottom - r).toFixed(2)}`;
+      d += ` L${px(n.right)} 0`;
+    }
+  }
+
+  d += ` L${px(x1)} 0`;
+  d += ` L${px(x1)} ${px(KEY_BOTTOM)} Z`;
+  return d;
+}
 
 // --- sound -----------------------------------------------------------------
 
@@ -295,7 +356,7 @@ function start(container) {
 
   let svg = null;
   let currentKeys = 0;
-  let rectsByName = new Map();
+  let keysByName = new Map();
 
   const held = new Set();
   const hovered = new Set();
@@ -303,15 +364,15 @@ function start(container) {
   let lastHover = -HOVER_GAP;
 
   function paint(name) {
-    const rect = rectsByName.get(name);
-    if (!rect) return;
-    rect.classList.toggle("is-hover", hovered.has(name) && !held.has(name));
-    rect.classList.toggle("is-pressed", held.has(name));
+    const key = keysByName.get(name);
+    if (!key) return;
+    key.classList.toggle("is-hover", hovered.has(name) && !held.has(name));
+    key.classList.toggle("is-pressed", held.has(name));
   }
 
   function midiOf(name) {
-    const rect = rectsByName.get(name);
-    return rect ? Number(rect.id) + 12 : null;
+    const key = keysByName.get(name);
+    return key ? Number(key.id) + 12 : null;
   }
 
   function press(name, velocity) {
@@ -350,19 +411,20 @@ function start(container) {
     detach();
   }
 
-  // Only rects this keyboard drew count; anything else bubbling up is ignored.
+  // Only keys this keyboard drew count; anything else bubbling up is ignored.
+  // White keys are paths and black keys are rects, so both tags resolve here.
   function keyAt(target) {
-    const rect = target?.closest?.("rect");
-    if (!rect || !rect.id) return null;
-    const name = nameFor(rect.id);
-    if (!rectsByName.has(name)) return null;
-    return { rect, name, midi: Number(rect.id) + 12 };
+    const el = target?.closest?.("rect, path");
+    if (!el || !el.id) return null;
+    const name = nameFor(el.id);
+    if (!keysByName.has(name)) return null;
+    return { el, name, midi: Number(el.id) + 12 };
   }
 
   // Where the key was struck vertically: near the top it is a light touch, near
   // the bottom the finger has leverage and the note is loud.
-  function velocityFor(event, rect) {
-    const box = rect.getBoundingClientRect?.();
+  function velocityFor(event, el) {
+    const box = el.getBoundingClientRect?.();
     if (!box || !box.height) return (MIN_VELOCITY + MAX_VELOCITY) / 2;
     const depth = Math.min(1, Math.max(0, (event.clientY - box.top) / box.height));
     return MIN_VELOCITY + depth * (MAX_VELOCITY - MIN_VELOCITY);
@@ -377,7 +439,7 @@ function start(container) {
       if (!drag.armed || drag.name === key.name) return;
       if (drag.name) unpress(drag.name);
       drag.name = key.name;
-      press(key.name, velocityFor(event, key.rect));
+      press(key.name, velocityFor(event, key.el));
       return;
     }
 
@@ -426,7 +488,7 @@ function start(container) {
     };
 
     if (drag.armed) {
-      press(key.name, velocityFor(event, key.rect));
+      press(key.name, velocityFor(event, key.el));
     } else {
       held.add(key.name);
       paint(key.name);
@@ -462,7 +524,7 @@ function start(container) {
     drag = null;
     detach();
 
-    if (tap) noteOn(key.midi, velocityFor(event, key.rect));
+    if (tap) noteOn(key.midi, velocityFor(event, key.el));
 
     // The pointer is still over that key, so it keeps its hover state.
     if (released) {
@@ -514,25 +576,42 @@ function start(container) {
     if (!svg) return;
 
     // Stretch the layer to the box the image occupies, drop the library's grey
-    // C4 marker, apply the measured key geometry and soften the corners.
+    // C4 marker, apply the measured key geometry and soften the corners. Black
+    // keys stay rects; white keys become paths with a notch under every black
+    // key, so their contour never runs beneath a black key.
     svg.setAttribute("preserveAspectRatio", "none");
     svg.querySelector("circle")?.remove();
     addDefs(svg);
-    rectsByName = new Map();
+    keysByName = new Map();
     for (const rect of svg.querySelectorAll("rect")) {
       const name = nameFor(rect.id);
       const [x, width] = DRAWN_KEYS[name];
       const black = name.includes("b");
-      rect.setAttribute("x", (x * scale).toFixed(2));
-      rect.setAttribute("width", (width * scale).toFixed(2));
-      rect.setAttribute("height", ((black ? BLACK_KEY_BOTTOM : KEY_BOTTOM) * scale).toFixed(2));
-      rect.setAttribute("rx", "5");
-      rect.setAttribute("ry", "5");
-      // Keeps the outline the same weight at every breakpoint instead of
-      // shrinking with the viewBox.
-      rect.setAttribute("vector-effect", "non-scaling-stroke");
-      rect.classList.add(black ? "is-black" : "is-white");
-      rectsByName.set(name, rect);
+
+      if (black) {
+        rect.setAttribute("x", (x * scale).toFixed(2));
+        rect.setAttribute("width", (width * scale).toFixed(2));
+        rect.setAttribute("height", (BLACK_KEY_BOTTOM * scale).toFixed(2));
+        rect.setAttribute("rx", String(KEY_RADIUS));
+        rect.setAttribute("ry", String(KEY_RADIUS));
+        // Keeps the outline the same weight at every breakpoint instead of
+        // shrinking with the viewBox.
+        rect.setAttribute("vector-effect", "non-scaling-stroke");
+        rect.classList.add("key", "is-black");
+        keysByName.set(name, rect);
+        continue;
+      }
+
+      const path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("id", rect.id);
+      path.setAttribute("d", whiteKeyPath(name, scale));
+      path.setAttribute("fill", "transparent");
+      path.setAttribute("stroke", "transparent");
+      path.setAttribute("stroke-width", "0");
+      path.setAttribute("vector-effect", "non-scaling-stroke");
+      path.classList.add("key", "is-white");
+      rect.replaceWith(path);
+      keysByName.set(name, path);
     }
 
     bind(svg);
