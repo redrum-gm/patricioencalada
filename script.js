@@ -41,6 +41,9 @@
     "Watch: Sunset acoustic session": "Ver: Sesión acústica al atardecer",
     "Watch: Cuerda Floja, live": "Ver: Cuerda Floja en vivo",
     "Watch: With Calle Autista": "Ver: Con Calle Autista",
+    "Patricio and Michael Araneda playing guitar and trumpet on a rooftop at sunset": "Patricio y Michael Araneda tocando guitarra y trompeta en una azotea al atardecer",
+    "Patricio playing drums with Cuerda Floja on a street stage": "Patricio tocando batería con Cuerda Floja en un escenario callejero",
+    "Calle Autista band playing xylophone, trumpet and guitar outdoors": "La banda Calle Autista tocando xilófono, trompeta y guitarra al aire libre",
 
     // --- classes ---
     "A flexible method: Thompson, Bastien, Bartók and Czerny for reading and technique, with repertoire from Bach to Chopin, Satie and Scott Joplin.": "Un método flexible: Thompson, Bastien, Bartók y Czerny para lectura y técnica, con repertorio desde Bach hasta Chopin, Satie y Scott Joplin.",
@@ -75,6 +78,10 @@
     "That email looks off.": "Ese correo no parece válido.",
     "Opening your email app…": "Abriendo tu app de correo…",
 
+    // --- media viewer ---
+    "Close": "Cerrar",
+    "Watch on YouTube": "Ver en YouTube",
+
     // --- image alt text ---
     "Three members of Cuerda Floja holding a trophy at night": "Tres integrantes de Cuerda Floja con un trofeo, de noche",
     "Patricio at the piano with the big band, live in a theater": "Patricio al piano con la big band, en vivo en un teatro",
@@ -98,7 +105,7 @@
     return Object.prototype.hasOwnProperty.call(ES, key) ? ES[key] : key;
   }
 
-  var btn = document.getElementById("lang");
+  var langButtons = document.querySelectorAll("[data-lang]");
   var T0 = document.title;
   var orig = new Map();
   var origA = new Map();
@@ -119,12 +126,13 @@
       el.innerHTML = l === "es" && es ? es : el.getAttribute("data-en");
     });
 
-    // 2. Plain text nodes. Skip anything inside a [data-es] block, already handled.
+    // 2. Plain text nodes. Skip anything inside a [data-es] block, already handled,
+    //    and anything the media viewer owns, which is kept in sync further down.
     var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     var n;
     while (n = w.nextNode()) {
       var parent = n.parentNode;
-      if (parent && parent.closest && parent.closest("script,style,[data-es]")) continue;
+      if (parent && parent.closest && parent.closest("script,style,[data-es],#viewer-body,#viewer-title,[data-i18n-skip]")) continue;
       if (!orig.has(n)) {
         // Keys are whitespace-normalised: the markup wraps sentences across lines,
         // so a raw text node carries newlines and tabs that a plain key would miss.
@@ -140,7 +148,8 @@
 
     // 3. Attributes that carry visible or assistive text.
     document.querySelectorAll("[aria-label],[alt],[placeholder]").forEach(e => {
-      if (e === btn) return;
+      if (e.closest && e.closest("[data-i18n-skip]")) return;
+      if (viewerBody && viewerBody.contains(e)) return;
       var o = origA.get(e) || {};
       ATTRS.forEach(at => {
         if (!e.hasAttribute(at)) return;
@@ -153,10 +162,17 @@
     // 4. Document-level state.
     document.title = l === "es" ? t(T0) : T0;
     document.documentElement.lang = l;
-    if (btn) btn.textContent = l === "es" ? "EN" : "ES";
+    langButtons.forEach(b => {
+      var active = b.getAttribute("data-lang") === l;
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-pressed", active ? "true" : "false");
+    });
     try {
       localStorage.setItem("lang", l);
     } catch (e) {}
+
+    // 5. An open viewer reads its title and alt from the page, so refresh them.
+    refreshViewerLabels();
   }
 
   var cur = "en";
@@ -165,15 +181,162 @@
   } catch (e) {}
   if (cur !== "es") cur = "en";
 
-  if (btn) {
-    btn.addEventListener("click", () => {
-      cur = cur === "es" ? "en" : "es";
+  langButtons.forEach(b => {
+    b.addEventListener("click", () => {
+      cur = b.getAttribute("data-lang");
       apply(cur);
     });
-  }
+  });
   apply(cur);
 
-  // --- template behaviour (unchanged) ---
+  // --- media viewer ---------------------------------------------------------
+  // One <dialog> for both images and YouTube videos. Every trigger is a real
+  // link, so the feature degrades to plain navigation when this never runs.
+  var viewer = document.getElementById("viewer");
+  var viewerBody = document.getElementById("viewer-body");
+  var viewerTitle = document.getElementById("viewer-title");
+  var viewerClose = document.getElementById("viewer-close");
+  var viewerExternal = document.getElementById("viewer-external");
+  var viewerState = null;
+
+  function viewerIsOpen() {
+    return !!viewer && (viewer.open === true || viewer.hasAttribute("open"));
+  }
+
+  // Titles are read from the page so they follow the active language.
+  function triggerTitle(a) {
+    var el = a.querySelector("h3");
+    if (!el && a.closest) {
+      var fig = a.closest(".fig");
+      if (fig) el = fig.querySelector("span");
+    }
+    if (!el && a.parentElement) el = a.parentElement.querySelector(".name-tag");
+    if (el) return (el.textContent || "").replace(/\s+/g, " ").trim();
+    return triggerAlt(a);
+  }
+
+  function triggerAlt(a) {
+    var img = a.querySelector("img");
+    return img ? img.getAttribute("alt") || "" : "";
+  }
+
+  function videoId(a) {
+    var explicit = a.getAttribute("data-video");
+    if (explicit) return explicit;
+    var m = /[?&]v=([\w-]+)/.exec(a.getAttribute("href") || "");
+    return m ? m[1] : "";
+  }
+
+  function refreshViewerLabels() {
+    if (!viewerState || !viewerIsOpen()) return;
+    var title = triggerTitle(viewerState.trigger);
+    if (viewerTitle) viewerTitle.textContent = title;
+    var frame = viewerBody.querySelector(".viewer-frame");
+    if (frame) frame.setAttribute("title", title);
+    var img = viewerBody.querySelector(".viewer-img");
+    if (img) img.setAttribute("alt", triggerAlt(viewerState.trigger));
+  }
+
+  function openViewer(opts) {
+    if (!viewer) return;
+    viewerState = opts;
+    var title = opts.title || "";
+    if (viewerTitle) viewerTitle.textContent = title;
+
+    viewerBody.innerHTML = "";
+
+    if (opts.type === "video") {
+      var frame = document.createElement("iframe");
+      frame.className = "viewer-frame";
+      frame.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
+      frame.setAttribute("allowfullscreen", "");
+      frame.setAttribute("frameborder", "0");
+      frame.setAttribute("title", title);
+      // Set src last: nothing is requested until the dialog is actually opening.
+      frame.setAttribute("src", "https://www.youtube-nocookie.com/embed/" + opts.src + "?autoplay=1&rel=0");
+      viewerBody.appendChild(frame);
+      if (viewerExternal) {
+        viewerExternal.hidden = false;
+        viewerExternal.setAttribute("href", "https://www.youtube.com/watch?v=" + opts.src);
+      }
+    } else {
+      var img = document.createElement("img");
+      img.className = "viewer-img";
+      img.setAttribute("alt", opts.alt || "");
+      img.setAttribute("src", opts.src);
+      viewerBody.appendChild(img);
+      if (viewerExternal) {
+        viewerExternal.hidden = true;
+        viewerExternal.removeAttribute("href");
+      }
+    }
+
+    if (typeof viewer.showModal === "function") viewer.showModal();
+    else viewer.setAttribute("open", "");
+    document.body.classList.add("viewer-open");
+    if (viewerClose && viewerClose.focus) viewerClose.focus();
+  }
+
+  function finishClose() {
+    if (viewerBody) viewerBody.innerHTML = "";
+    document.body.classList.remove("viewer-open");
+    var trigger = viewerState && viewerState.trigger;
+    viewerState = null;
+    if (trigger && trigger.focus) trigger.focus();
+  }
+
+  function closeViewer() {
+    if (!viewer) return;
+    if (typeof viewer.close === "function") viewer.close();
+    else {
+      viewer.removeAttribute("open");
+      finishClose();
+    }
+  }
+
+  if (viewer) {
+    // A native <dialog> fires "close" for the button, for Escape and for close().
+    viewer.addEventListener("close", finishClose);
+    if (viewerClose) viewerClose.addEventListener("click", closeViewer);
+    viewer.addEventListener("keydown", e => {
+      // Escape is handled here so it also works when showModal() is unavailable;
+      // preventDefault keeps the native cancel from closing a second time.
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeViewer();
+      }
+    });
+    viewer.addEventListener("click", e => {
+      // With showModal() the backdrop reports the dialog itself as the target.
+      if (e.target === viewer) closeViewer();
+    });
+  }
+
+  document.addEventListener("click", e => {
+    var a = e.target && e.target.closest ? e.target.closest("[data-viewer]") : null;
+    if (!a) return;
+    // Leave modified and middle clicks to the browser: the href is the fallback.
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (typeof e.button === "number" && e.button !== 0) return;
+    e.preventDefault();
+    if (a.getAttribute("data-viewer") === "video") {
+      openViewer({
+        type: "video",
+        src: videoId(a),
+        title: triggerTitle(a),
+        trigger: a
+      });
+    } else {
+      openViewer({
+        type: "image",
+        src: a.getAttribute("href"),
+        title: triggerTitle(a),
+        alt: triggerAlt(a),
+        trigger: a
+      });
+    }
+  });
+
   function makeNoise(size, alpha) {
     var c = document.createElement("canvas");
     c.width = c.height = size;
