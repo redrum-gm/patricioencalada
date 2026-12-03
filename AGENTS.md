@@ -9,7 +9,11 @@ Contexto del proyecto para agentes que trabajen en este repo.
 - Inglés por defecto; el botón `#lang` (en la sección Contents) alterna a español con el diccionario `ES` de `script.js` y atributos `data-es` para headings partidos.
 - Assets del sitio en `img/`. Todo el material de archivo/referencia vive en `refs/` (sitio viejo, `Fotos Músico/`, snapshot de Lessonface, `design/hero.jpeg`, `design/piano.jpeg`, `pianokeys/`).
 - `refs/` está excluido del deploy por `.vercelignore`; no se sirve públicamente.
-- Las specs de cambios de diseño viven en `specs/` (también excluido del deploy); la del teclado del hero es `specs/piano-hero.md`.
+- Las specs de cambios de diseño viven en `specs/` (también excluido del deploy); las del teclado del hero son `specs/piano-hero.md` y `specs/piano-hero-interactive.md`.
+- El teclado interactivo del hero usa `@jesperdj/pianokeys` (MIT) copiado en `vendor/pianokeys/`; `piano.js` monta una capa SVG transparente sobre `img/piano-keys.jpg`, que sigue siendo la visual y el fallback sin JS.
+- La cantidad de teclas visibles del hero se adapta al ancho (7–16, objetivo 48px por blanca, N limpios 7/10/14/16): la imagen y la capa usan una tabla calibrada de 16 teclas (`DRAWN_KEYS`), se recortan en el borde de la N-ésima blanca (sin fade) y `piano.js` reconstruye el SVG cuando cambia la cantidad.
+- La geometría se midió de `img/piano-keys.jpg`; ver `specs/piano-tracing-eval.md` y `specs/piano-hero-interactive.md`.
+- El hover de mouse también suena (más suave y con throttle de 60ms); el primer `pointerdown` en cualquier parte desbloquea el `AudioContext`, así que el hover previo a ese gesto puede quedar silencioso.
 
 ## Git y cuentas
 

@@ -8,6 +8,8 @@
 | Archivos | `index.html`, `styles.css`, `img/piano-keys.jpg` (nuevo), `.vercelignore` |
 | Fuera de deploy | `refs/` y `specs/` quedan excluidos por `.vercelignore` |
 
+Iteración interactiva con la librería PianoKeys: ver `specs/piano-hero-interactive.md`.
+
 ## 1. Objetivo
 
 Reemplazar el **primer** `.spiral` —el que separa `#cover` de `#contents`— por una banda de teclado de piano derivada de `refs/design/piano.jpeg`, para que el hero termine en un teclado y la página de Contents continúe sin anillado. Los otros cuatro `.spiral` no se tocan.
