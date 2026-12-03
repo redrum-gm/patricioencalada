@@ -53,7 +53,8 @@ geometría procedural y el raster queda solo como fallback.
 | Parámetro | Valor | Qué controla |
 |---|---:|---|
 | `elevation` | 28° | ángulo de cámara sobre el plano del keybed |
-| `perspective` | 0.46 | keystone: 0 = ortográfica, 1 = 20 % más angosto atrás |
+| `fov` | 34° | campo de visión horizontal: el abanico (ojo de pez) |
+| `bleed` | 0.6 | teclas recortadas a cada lado del encuadre |
 | `depth` | 6 | largo de la blanca (el raster medía 5.28) |
 | `thickness` | 0.70 | canto frontal de la blanca |
 | `blackHeight` | 0.55 | cuánto sobresale la negra |
@@ -82,21 +83,28 @@ geometría procedural y el raster queda solo como fallback.
 `MeshBasicMaterial` (sin luces, sin tone mapping) para que el color sea el del
 dibujo:
 
-| Uso | Color |
-|---|---|
-| Tapa de blanca | `#f7ead3` |
-| Canto y laterales de blanca | `#dcc49c` |
-| Tapa de negra | `#352b26` |
-| Frente y laterales de negra | `#16100f` |
-| Tinta (placa, labio, tapas) | `#120d0c` |
-| Sombra de contacto | `#d2bd9b` |
+| Uso | Reposo | Hover |
+|---|---|---|
+| Tapa de blanca | `#f7ead3` | `#fff7e8` |
+| Canto y laterales de blanca | `#dcc49c` | `#eed9b6` |
+| Tapa de negra | `#352b26` | `#584840` |
+| Frente y laterales de negra | `#16100f` | `#2e241f` |
+| Tinta (placa, labio, tapas) | `#120d0c` | — |
+| Sombra de contacto | `#d2bd9b` | — |
+
+Cada tecla tiene su propio par de materiales: el hover interpola el color con
+`state.h` (además de la rotación), que es lo que hace visible el hover en las
+negras, donde un giro de 0.4° no se nota.
 
 ### 4.3 Cámara
 
 - `PerspectiveCamera` con **frustum asimétrico armado a mano**. La distancia sale
-  del keystone pedido: `distance = viewDepth / k - viewDepth / 2`, con
-  `k = perspective * 0.2` y `viewDepth = (thickness + 0.2)·sin θ + depth·cos θ`.
-  A `perspective = 0` la cámara se va a 400 unidades (ortográfica en la práctica).
+  del campo de visión horizontal: `distance = visible / 2 / tan(fov / 2)`, con
+  `visible = keys - 2·bleed`. Así el abanico es el mismo con 7 o 21 teclas.
+- La cámara va **centrada en el keybed** (`x = keys / 2`, mirando a
+  `(keys / 2, 0, -depth / 2)`). Con la cámara en el borde izquierdo el frustum
+  desplazado da una perspectiva asimétrica: el lado derecho se deforma mucho más
+  que el izquierdo.
 - El encuadre proyecta las 8 esquinas del keybed a espacio tangente
   (`u = x / -z`, `v = y / -z`), calcula el aspecto y arma la matriz con
   `projectionMatrix.makePerspective(left, right, top, bottom, near, far)`.
@@ -110,20 +118,24 @@ dibujo:
 
 - `.cover` (que es `.page`) pasa a `overflow: visible`, `padding-bottom: 0` y
   `margin-bottom: calc(var(--keys-spill-y) + 14px)`.
-- `.cover` define `--keys-spill-x: clamp(72px, 12vw, 124px)` y
-  `--keys-spill-y: clamp(44px, 5vw, 72px)`.
-- `.cover-keys` usa `margin: 28px calc(-1 * var(--keys-spill-x)) calc(-1 * var(--keys-spill-y))`
-  y, con `.is-3d`, `overflow: visible`. El `padding-bottom: 0` del cover es
+- `.cover` define `--keys-spill-y: clamp(44px, 5vw, 72px)`.
+- `.cover-keys` mide **`100vw`** y se recentra con
+  `margin: 28px 0 calc(-1 * var(--keys-spill-y)) calc(-50vw + 50%)` (el cover
+  está centrado en el viewport, así que el margen negativo lo lleva a x = 0); con
+  `.is-3d` suma `overflow: visible`. El `padding-bottom: 0` del cover es
   necesario: con el padding normal (52 px) la salida inferior se comía 52 px.
 - `.cover-keys` ya no tiene fondo rojo (el raster trae el suyo) y el grano
   `::after` se apaga en 3D.
-- Medido: 68 px de salida lateral y 72 px inferior a 1440; 50 px y 44 px a 390.
+- Medido: 200 px de salida lateral y 72 px inferior a 1440 (el keybed va de 0 a
+  1440); 10 px y 44 px a 390, donde el cover casi llena el viewport.
+- Las teclas de los extremos las corta el borde de la pantalla (`body` tiene
+  `overflow-x: hidden`), no el canvas: por eso no se ven tapas ni cortes secos.
 
 ### 4.5 Responsive
 
-- N de teclas: objetivo 48 px por blanca sobre el **contenido del cover**
-  (`clientWidth` menos padding), N limpios 7/10/14/16. El keybed es más ancho que
-  ese contenido por la salida.
+- N de teclas: `round(ancho / 73)`, acotado a 7–21 (C3–B5, MIDI 48–83, dentro
+  del rango del sampler). A 1440 son 20 teclas de 72 px; a 900, 12 de 75; a 390,
+  7 de 55.
 - La escena se reconstruye solo cuando cambia N; en resize se recalcula el
   frustum.
 
@@ -139,6 +151,8 @@ dibujo:
   10 px; el tap se amortigua a los 700 ms.
 - Spring 240/24 sobre `group.rotation.x`; blancas 1.37° (0.024 rad), negras
   1.15° (0.02 rad). Con `prefers-reduced-motion: reduce` el salto es instantáneo.
+- Hover: rotación a 0.3 de la pulsación **más** un lerp de color por tecla
+  (`state.h`, `dt * 18`). En las negras el color es el que se nota.
 
 ### 4.7 Sonido
 
@@ -168,14 +182,14 @@ inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
 
 ## 6. Decisiones abiertas
 
-1. **Keystone**: 46 % (≈9 %) es el valor elegido por el usuario; el prototipo
-   `refs/piano3d/toon.html` tiene el slider para subirlo a 70 % o bajarlo a 30 %.
+1. **FOV**: 34° elegido por el usuario. El prototipo `refs/piano3d/toon.html`
+   tiene el slider: 19° casi sin abanico, 53° ojo de pez fuerte.
 2. **Tinta**: 0.065 (≈4.7 px a 72 px de tecla). Subir a 0.08 si se quiere más
    cómic.
-3. **Salida**: 124 px laterales y 72 px inferior como máximo. En pantallas
-   angostas baja a 72/44.
-4. **Tapas de extremo**: 0.18 de ancho. Si se ven como un borde grueso, se puede
-   subir a 0.3 o quitarlas.
+3. **Salida**: `100vw` con `bleed` 0.6 y 72 px inferior como máximo. En pantallas
+   angostas el cover casi llena el viewport y la salida lateral baja a 10 px.
+4. **Tapas de extremo**: siguen en la geometría pero el `bleed` las deja fuera
+   del encuadre; se pueden borrar.
 5. **Peso**: three.js completo (194 KB gzip) vs un bundle tree-shaken (~139 KB) si
    el proyecto adopta un build step. Hoy no hay build.
 6. **`vendor/pianokeys/`**: quedó sin uso; se puede borrar en un cambio aparte.
@@ -187,3 +201,6 @@ inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
 - 2026-12-03: v2.0 — teclas procedurales con placa de tinta y materiales planos,
   cámara con frustum asimétrico y keystone ajustable, keybed que se sale del
   cover. Prototipo comparativo en `refs/piano3d/toon.html`.
+- 2026-12-03: v2.1 — keybed full-bleed (`100vw`, 21 teclas, `bleed` 0.6) para que
+  no se vean cortes; cámara centrada (antes estaba en el borde y la perspectiva
+  salía asimétrica); control de ojo de pez por FOV; hover con cambio de color.

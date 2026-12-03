@@ -161,7 +161,6 @@ button {
 
 
 .cover {
-	--keys-spill-x: clamp(72px, 12vw, 124px);
 	--keys-spill-y: clamp(44px, 5vw, 72px);
 	background-color: var(--crimson);
 	color: var(--black);
@@ -288,12 +287,16 @@ button {
 	text-align: right;
 }
 
+/* Full-bleed: the keybed spans the viewport and both ends run off screen, so
+   the cover never shows a cut key. `margin-left` recentres it because the
+   cover is narrower than the viewport. */
 .cover-keys {
 	position: relative;
 	flex-shrink: 0;
+	width: 100vw;
 	aspect-ratio: var(--keys-aspect, 4.07);
 	min-height: 64px;
-	margin: 28px calc(-1 * var(--keys-spill-x)) calc(-1 * var(--keys-spill-y));
+	margin: 28px 0 calc(-1 * var(--keys-spill-y)) calc(-50vw + 50%);
 	overflow: hidden;
 	background: transparent;
 	touch-action: pan-y;

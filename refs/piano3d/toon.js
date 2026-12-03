@@ -13,21 +13,21 @@ const PITCH = { C: 0, Db: 1, D: 2, Eb: 3, E: 4, F: 5, Gb: 6, G: 7, Ab: 8, A: 9, 
 
 const WHITE_KEYS = [
   "C3", "D3", "E3", "F3", "G3", "A3", "B3", "C4",
-  "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5"
+  "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5",
+  "E5", "F5", "G5", "A5", "B5"
 ];
 
 // Black key centre, in white-key units from the left edge of the octave.
 const BLACK_CENTER = { C: 0.9, D: 2.05, F: 3.9, G: 4.95, A: 6.05 };
 const BLACK_NAME = { C: "Db", D: "Eb", F: "Gb", G: "Ab", A: "Bb" };
 
-const CLEAN_KEYS = [7, 10, 14, 16];
-const TARGET_KEY_WIDTH = 48;
 
 // --- parameters (driven by the sliders) -----------------------------------
 
 const P = {
   elevation: 28,
-  perspective: 0.46,
+  fov: 19, // horizontal field of view; wide = fisheye fan
+  bleed: 0.6, // keys cut at each side of the frame
   depth: 6,
   thickness: 0.7,
   blackHeight: 0.55,
@@ -35,9 +35,16 @@ const P = {
   blackWidth: 0.56,
   ink: 0.065,
   bevel: 0.022,
-  keys: 16,
-  spillX: 100,
+  keys: 21,
+  spillX: 244,
   spillY: 72
+};
+
+const HOVER = {
+  whiteTop: 0xfff7e8,
+  whiteSide: 0xeed9b6,
+  blackTop: 0x584840,
+  blackSide: 0x2e241f
 };
 
 const COLOR = {
@@ -244,8 +251,6 @@ function build(count) {
   keybed = new THREE.Group();
 
   const whiteWidth = 1 - P.ink;
-  const whiteMats = topSideMaterials(COLOR.whiteTop, COLOR.whiteSide);
-  const blackMats = topSideMaterials(COLOR.blackTop, COLOR.blackSide);
   const inkMaterial = new THREE.MeshBasicMaterial({ color: COLOR.ink });
 
   const whiteGeo = blockGeometry({
@@ -284,13 +289,32 @@ function build(count) {
     const group = new THREE.Group();
     group.position.set(key.x, 0, -P.depth);
 
+    const mats = topSideMaterials(
+      key.black ? COLOR.blackTop : COLOR.whiteTop,
+      key.black ? COLOR.blackSide : COLOR.whiteSide
+    );
+    const state = {
+      name: key.name,
+      group,
+      target: 0,
+      p: 0,
+      v: 0,
+      angle: key.black ? 0.02 : 0.024,
+      top: mats[0],
+      side: mats[1],
+      baseTop: new THREE.Color(key.black ? COLOR.blackTop : COLOR.whiteTop),
+      baseSide: new THREE.Color(key.black ? COLOR.blackSide : COLOR.whiteSide),
+      hoverTop: new THREE.Color(key.black ? HOVER.blackTop : HOVER.whiteTop),
+      hoverSide: new THREE.Color(key.black ? HOVER.blackSide : HOVER.whiteSide),
+      h: 0
+    };
+
     if (key.black) {
       group.position.y = P.thickness / 2 + P.blackHeight / 2 + 0.015;
-      const top = new THREE.Mesh(blackGeo, blackMats);
+      const top = new THREE.Mesh(blackGeo, mats);
       top.userData.key = key.name;
       group.add(top);
       topMeshes.push(top);
-      keyStates.set(key.name, { group, target: 0, p: 0, v: 0, angle: 0.02 });
 
       const shadow = new THREE.Mesh(shadowGeo, shadowMat);
       shadow.position.set(key.x, 0, -P.depth + P.depth * P.blackDepth - 0.01);
@@ -298,12 +322,13 @@ function build(count) {
     } else {
       const plate = new THREE.Mesh(plateGeo, inkMaterial);
       plate.position.set(0, plateY, (P.depth - 0.01) / 2);
-      const top = new THREE.Mesh(whiteGeo, whiteMats);
+      const top = new THREE.Mesh(whiteGeo, mats);
       top.userData.key = key.name;
       group.add(plate, top);
       topMeshes.push(top);
-      keyStates.set(key.name, { group, target: 0, p: 0, v: 0, angle: 0.024 });
     }
+
+    keyStates.set(key.name, state);
 
     keybed.add(group);
   }
@@ -328,8 +353,8 @@ function build(count) {
 function tanExtents() {
   const half = P.thickness / 2;
   const box = new THREE.Box3(
-    new THREE.Vector3(-0.18, -half - 0.17, -P.depth - 0.02),
-    new THREE.Vector3(currentKeys + 0.18, half + P.blackHeight + 0.05, 0.02)
+    new THREE.Vector3(P.bleed, -half - 0.17, -P.depth - 0.02),
+    new THREE.Vector3(currentKeys - P.bleed, half + P.blackHeight + 0.05, 0.02)
   );
 
   let uMin = Infinity;
@@ -354,22 +379,35 @@ function tanExtents() {
   return { uMin, uMax, vMin, vMax };
 }
 
+function viewDepthOf() {
+  const elevation = (P.elevation * Math.PI) / 180;
+  return (P.thickness + 0.2) * Math.sin(elevation) + P.depth * Math.cos(elevation);
+}
+
+// Camera distance that yields the requested horizontal field of view across the
+// visible keybed (the frame is cropped by P.bleed on each side).
+function distanceFor(fov) {
+  const visible = Math.max(1, currentKeys - 2 * P.bleed);
+  return Math.max(5, visible / 2 / Math.tan((fov * Math.PI) / 360));
+}
+
+function keystoneOf(fov) {
+  const distance = distanceFor(fov);
+  const viewDepth = viewDepthOf();
+  return viewDepth / (distance + viewDepth / 2);
+}
+
 function aimCamera() {
   const elevation = (P.elevation * Math.PI) / 180;
-  const viewDepth =
-    (P.thickness + 0.2) * Math.sin(elevation) + P.depth * Math.cos(elevation);
-  const keystone = Math.max(0.0008, P.perspective * 0.2);
-  const distance = Math.min(
-    400,
-    Math.max(currentKeys * 0.75, viewDepth / keystone - viewDepth / 2)
-  );
+  const distance = distanceFor(P.fov);
 
+  const centerX = currentKeys / 2;
   camera.position.set(
-    0,
+    centerX,
     Math.sin(elevation) * distance,
     -P.depth / 2 + Math.cos(elevation) * distance
   );
-  camera.lookAt(0, 0, -P.depth / 2);
+  camera.lookAt(centerX, 0, -P.depth / 2);
   camera.updateMatrixWorld(true);
   camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
   camera.near = Math.max(0.5, distance * 0.2);
@@ -417,8 +455,7 @@ function sizeScene() {
 function layout(force) {
   const width = container.clientWidth;
   if (!width) return;
-  const target = Math.max(7, Math.min(16, Math.round(width / TARGET_KEY_WIDTH)));
-  const count = CLEAN_KEYS.filter((k) => k <= target).pop() || CLEAN_KEYS[0];
+  const count = Math.min(P.keys, WHITE_KEYS.length);
   if (force || count !== keys) {
     keys = count;
     build(count);
@@ -506,6 +543,17 @@ function animate(now) {
 
   let moving = false;
   for (const state of keyStates.values()) {
+    const hoverTarget = state.name === hover ? 1 : 0;
+    const hoverDiff = hoverTarget - state.h;
+    if (Math.abs(hoverDiff) > 0.002) {
+      state.h = REDUCE_MOTION
+        ? hoverTarget
+        : state.h + hoverDiff * Math.min(1, dt * 18);
+      state.top.color.copy(state.baseTop).lerp(state.hoverTop, state.h);
+      state.side.color.copy(state.baseSide).lerp(state.hoverSide, state.h);
+      moving = true;
+    }
+
     if (REDUCE_MOTION) {
       if (state.p !== state.target) {
         state.p = state.target;
@@ -565,10 +613,21 @@ function start() {
     sizeScene();
   }, (v) => v + "°");
 
-  bindSlider("perspective", (v) => {
-    P.perspective = v / 100;
+  bindSlider("fov", (v) => {
+    P.fov = v;
     sizeScene();
-  }, (v) => v + "%");
+  }, (v) => `${v}° · ${Math.round(keystoneOf(v) * 100)}%`);
+
+  bindSlider("bleed", (v) => {
+    P.bleed = v;
+    sizeScene();
+  }, (v) => v.toFixed(2));
+
+  const countSelect = document.getElementById("count");
+  countSelect.addEventListener("change", () => {
+    P.keys = Number(countSelect.value);
+    layout(true);
+  });
 
   bindSlider("depth", (v) => {
     P.depth = v;
