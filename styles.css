@@ -319,14 +319,11 @@ button {
 	margin-top: 8px;
 }
 
-/* Fixed language switch, visible on every section. */
+/* Language switch at the top-left of the cover; scrolls away with it. */
 .lang-switch {
-	position: fixed;
-	top: 16px;
-	right: max(16px, calc((100vw - 1040px) / 2 + 16px));
-	z-index: 60;
 	display: flex;
-	align-items: stretch;
+	width: max-content;
+	margin: 0 auto 12px 0;
 	background: var(--paper);
 	border: 1px solid var(--black);
 	box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.12);
@@ -363,24 +360,7 @@ button {
 	color: var(--paper);
 }
 
-.lang-sep {
-	opacity: 0.45;
-}
-
-.lang-country {
-	opacity: 0.6;
-}
-
-.lang-opt.is-active .lang-country {
-	opacity: 0.85;
-}
-
 @media (max-width: 640px) {
-	.lang-switch {
-		top: 10px;
-		right: 10px;
-	}
-
 	.lang-opt {
 		padding: 5px 7px;
 		font-size: 0.58rem;
