@@ -88,7 +88,6 @@
 
     // --- image alt text ---
     "Three members of Cuerda Floja holding a trophy at night": "Tres integrantes de Cuerda Floja con un trofeo, de noche",
-    "Patricio at the piano with the big band, live in a theater": "Patricio al piano con la big band, en vivo en un teatro",
     "Patricio at the keyboard with his trio at Casa de Salud": "Patricio en el teclado con su trío en Casa de Salud",
     "Portrait of the duo with guitar and trumpet": "Retrato del dúo con guitarra y trompeta",
     "Patricio with guitar and Michael Araneda with trumpet, back to back": "Patricio con guitarra y Michael Araneda con trompeta, espalda con espalda",
