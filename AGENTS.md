@@ -14,6 +14,7 @@ Contexto del proyecto para agentes que trabajen en este repo.
 - La cantidad de teclas visibles del hero se adapta al ancho (7–16, objetivo 48px por blanca, N limpios 7/10/14/16): la imagen y la capa usan una tabla calibrada de 16 teclas (`DRAWN_KEYS`), se recortan en el borde de la N-ésima blanca (sin fade) y `piano.js` reconstruye el SVG cuando cambia la cantidad.
 - La geometría se midió de `img/piano-keys.jpg`; ver `specs/piano-tracing-eval.md` y `specs/piano-hero-interactive.md`.
 - El hover de mouse también suena (más suave y con throttle de 60ms); el primer `pointerdown` en cualquier parte desbloquea el `AudioContext`, así que el hover previo a ese gesto puede quedar silencioso.
+- El efecto de tecla usa clases `is-hover`/`is-pressed` y `is-white`/`is-black`: zoom 1.025, pulso único de 700ms, press 0.98 y contorno ink/crema; no hay relleno rojo. `piano.js` mapea cada nota a su `rect` en `rectsByName`.
 
 ## Git y cuentas
 

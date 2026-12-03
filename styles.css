@@ -313,6 +313,63 @@ button {
 	pointer-events: all;
 	cursor: pointer;
 	touch-action: pan-y;
+	transform-box: fill-box;
+	transform-origin: center;
+	transition:
+		transform 120ms ease,
+		stroke 120ms ease,
+		stroke-width 120ms ease;
+}
+
+.cover-keys svg rect.is-hover {
+	transform: scale(1.025);
+}
+
+.cover-keys svg rect.is-white.is-hover {
+	stroke: rgba(26, 21, 19, 0.55);
+	stroke-width: 2.5;
+}
+
+.cover-keys svg rect.is-black.is-hover {
+	stroke: rgba(248, 234, 213, 0.8);
+	stroke-width: 2.5;
+}
+
+.cover-keys svg rect.is-pressed {
+	transform: scale(0.98);
+}
+
+.cover-keys svg rect.is-white.is-pressed {
+	stroke: rgba(26, 21, 19, 0.7);
+	stroke-width: 3;
+}
+
+.cover-keys svg rect.is-black.is-pressed {
+	stroke: rgba(248, 234, 213, 0.95);
+	stroke-width: 3;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.cover-keys svg rect.is-hover {
+		animation: key-pulse 700ms ease-in-out;
+	}
+}
+
+@keyframes key-pulse {
+	0%,
+	100% {
+		transform: scale(1.025);
+	}
+	50% {
+		transform: scale(1.04);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cover-keys svg rect {
+		transition: none;
+		animation: none;
+	}
 }
 
 .cover-keys::after {

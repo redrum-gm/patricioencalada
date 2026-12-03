@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Estado | v0.6 — geometría calibrada + corte limpio + hover sound, pendiente revisión visual |
-| Fecha | 2026-12-02 |
+| Estado | v0.7 — geometría calibrada + corte limpio + hover sound + efecto de tecla, pendiente revisión visual |
+| Fecha | 2026-12-03 |
 | Base | `specs/piano-hero.md` v0.2, implementada en el PR #6 |
 | Librería | `refs/pianokeys/` — `@jesperdj/pianokeys` 1.0.7, MIT, ES module, ~11 KB, sin dependencias |
 | Archivos previstos | `piano.js` (nuevo), `vendor/pianokeys/index.js` + `LICENSE` (nuevo), `index.html`, `styles.css`, `THIRD_PARTY_NOTICES.md`, `AGENTS.md` |
@@ -52,22 +52,24 @@ El dibujo tiene **16 teclas blancas (C3–D5) y 11 negras**, no 15/10. La grilla
 - `keyWidth: 1040 / keys` se mantiene solo para fijar el ancho del `viewBox`; `x`/`width`/`height` de cada `rect` salen de la tabla. Se eliminó el ajuste `x - 1`.
 - El círculo C4 se elimina después de montar; `rx`/`ry = 5`.
 
-### 3.3 Colores y highlight
+### 3.3 Colores y efecto de tecla
 
-- La capa base es transparente: no pinta teclas ni contornos, solo los highlights.
-- Hover: `rgba(220, 38, 38, 0.32)` (hot red translúcido) sobre la tecla; pressed: `rgba(185, 28, 28, 0.5)`.
-- El dibujo, sus contornos negros y el grano siguen visibles a través del highlight.
+- La capa base es transparente: no pinta teclas ni rellenos.
+- Hover: el `rect` escala 1.025 y recibe un contorno; pressed: escala 0.98 y un contorno más marcado. Blancas: tinta `rgba(26, 21, 19, …)`; negras: crema `rgba(248, 234, 213, …)`. No hay overlay rojo.
+- El dibujo, sus contornos negros y el grano siguen visibles; el efecto es de zoom/contorno, no de fill.
 - El fondo del contenedor sigue `var(--crimson)`.
-- Si el highlight se ve muy fuerte o muy débil, se ajusta la opacidad (0.2–0.4 hover, 0.4–0.6 pressed) en la revisión visual.
+- Si el efecto se ve muy fuerte o muy suave, se ajustan la escala y el `stroke-width` (2.5–3) en la revisión visual.
 
 ### 3.4 Interacción
 
 - Pointer events delegados en el `<svg>` (mouse + touch), no los callbacks de mouse de la librería:
-  - `pointerover` / `pointerout` (solo `pointerType === 'mouse'`): hover con `fillKey(name, HOVER)` / `clearKey(name)`. En `pointerover` también suena una nota suave (`HOVER_LEVEL = 0.08`) con throttle de 60ms.
-  - `pointerdown`: press con `fillKey(name, PRESS)`, `setPointerCapture` y `play(note)`.
-  - `pointerup` / `pointercancel`: release; si sigue hover, vuelve a `HOVER`; si no, `clearKey`.
-  - `pointerleave`: limpia hover/press y `clearAllKeys()`.
+  - `pointerover` / `pointerout` (solo `pointerType === 'mouse'`): hover con la clase `is-hover` (zoom + contorno + pulso) y sonido suave (`HOVER_LEVEL = 0.08`) con throttle de 60ms.
+  - `pointerdown`: press con la clase `is-pressed`, `setPointerCapture` y `play(note)`.
+  - `pointerup` / `pointercancel`: release; si sigue hover, vuelve a `is-hover`; si no, limpia las clases.
+  - `pointerleave`: limpia hover/press y las clases de todos los `rect`.
 - Los `rect` de la capa necesitan `pointer-events: all` y `cursor: pointer`; el `<svg>` raíz puede quedar en `pointer-events: none` para no bloquear el resto.
+- `rectsByName` mapea cada nota a su `rect` para togglear `is-hover` / `is-pressed`; las clases `is-white` / `is-black` eligen el color del contorno.
+- El pulso es un `animation: key-pulse 700ms` de una sola vez al entrar en hover; con `prefers-reduced-motion: reduce` se desactivan animación y transición.
 - `nameFor(id)` mapea el id interno del `rect` a `C3`/`Db3`/… (la librería usa bemoles).
 - `touch-action: pan-y` en el contenedor para no bloquear el scroll vertical; sin `preventDefault` en `pointerdown`.
 - En touch, el sonido se dispara en `pointerup` y se cancela si el dedo se mueve más de 10px (`TOUCH_SLOP`), para que un scroll que empieza sobre una tecla no suene.
@@ -100,8 +102,9 @@ El dibujo tiene **16 teclas blancas (C3–D5) y 11 negras**, no 15/10. La grilla
 ### 3.8 Verificación
 
 - Manual en navegador (sin Playwright ni capturas, regla del repo).
-- Hover sobre cada tecla blanca/negra: el highlight cae sobre la tecla dibujada, sin quedar pegado ni desalineado, y suena una nota suave después del primer click que desbloquea el audio.
-- Click/mousedown/up: press/release; una nota por click, sin doble disparo.
+- Hover sobre cada tecla blanca/negra: el zoom/contorno cae sobre la tecla dibujada, sin quedar pegado ni desalineado, y suena una nota suave después del primer click que desbloquea el audio.
+- Click/mousedown/up: press/release; la tecla baja a 0.98 y el contorno se marca; una nota por click, sin doble disparo.
+- Con `prefers-reduced-motion: reduce` no hay pulso ni transición, pero el zoom/contorno final sigue visible.
 - Touch: tap en mobile, scroll vertical sigue funcionando; sin notas al hacer scroll.
 - Redimensionar 320/375/480/672/840/1040/1440: N cambia entre 7/10/14/16, la imagen y la capa mantienen el mismo calce y el corte derecho termina en una blanca completa (B3/E4/B4/D5), sin media negra ni fade.
 - Alinear el highlight con las teclas dibujadas: el error esperado es ≤1,5 px de imagen (≤1 VB) según `specs/piano-tracing-eval.md`.
@@ -136,20 +139,22 @@ Los anchos dibujados varían ±13% alrededor del promedio (A3 es la más ancha, 
 |---|---|
 | Render | Imagen a mano + overlay SVG transparente de PianoKeys. |
 | Geometría | Tabla calibrada `DRAWN_KEYS` de 16 blancas (C3–D5) y 11 negras, medida de `img/piano-keys.jpg`; sin paths. |
-| Look | El dibujo se mantiene; la capa aporta highlights vectoriales limpios y el grain sigue sobre el conjunto. |
+| Look | El dibujo se mantiene; la capa aporta zoom/pulso/contorno y el grain sigue sobre el conjunto. |
+| Efecto | Zoom 1.025 + pulso único de 700ms + press 0.98, con contorno ink en blancas y crema en negras; sin relleno rojo. |
 | Sonido | Visual + nota sintetizada suave al click y al hover de mouse (más suave, con throttle). |
 | Touch | Mouse + touch con pointer events. |
 | Responsive | Fit con objetivo de 48px, N limpios 7/10/14/16; la imagen y la capa se escalan por el borde de la N-ésima blanca (`1040 / boundary`). |
 | Borde | Corte limpio en el borde de la N-ésima blanca (B3/E4/B4/D5), sin fade ni media tecla negra. |
-| PR | Mismo PR #8 (`piano-hero-interactive`), porque sigue abierto. |
+| PR | PR nuevo desde `main` en la rama `piano-key-effects`, porque el #8 ya se mergeó. |
 
 ## 5. Decisiones abiertas
 
-1. **Opacidad del highlight**: 0.32 hover / 0.5 pressed (punto de partida) vs. más sutil o más marcado. Se ajusta en la revisión visual.
+1. **Contraste del contorno**: ink/crema y `stroke-width` 2.5–3 (punto de partida) vs. más sutil o más marcado. Se ajusta en la revisión visual.
 2. **Accesibilidad**: dejar `aria-hidden` en v1 (recomendado) vs. agregar roles/tabindex por tecla desde el principio.
 3. **Glissando**: no en v1 (recomendado) vs. arrastrar entre teclas.
 4. **Ajuste del fit**: 48px de objetivo, N limpios 7/10/14/16 y escala por borde de tecla; el salto de ancho promedio en los umbrales (~65 → 46px al pasar de 7 a 10) es el trade-off del corte limpio. Se puede volver al fit continuo + fade si molesta.
 5. **Hover sound**: nivel 0.08 y throttle 60ms son el punto de partida; se pueden subir/bajar o apagar sin tocar el render.
+6. **Efecto**: escala 1.025/1.04/0.98, `stroke-width` 2.5–3 y pulso de 700ms son el punto de partida; se ajustan en la revisión visual.
 
 ## 6. Fuera de alcance
 
@@ -167,3 +172,4 @@ Los anchos dibujados varían ±13% alrededor del promedio (A3 es la más ancha, 
 - **v0.4** (2026-12-02): responsive con fit continuo (48px, 7–15 teclas), recorte de la imagen y la capa por la derecha y fade angosto. Harness 40/40 (incluye reconstrucción a 7 teclas y reenganche de pointer events).
 - **v0.5** (2026-12-02): el hover de mouse suena (nivel 0.08, throttle 60ms); el primer `pointerdown` en cualquier parte desbloquea el `AudioContext`. Harness 41/41 con el check de hover sound.
 - **v0.6** (2026-12-03): geometría calibrada de 16 blancas (C3–D5) y 11 negras (`DRAWN_KEYS`), escala `1040 / boundary` y N limpios 7/10/14/16; se elimina el fade y el corte termina en una blanca completa. Harness 40/40 (27 rects a 16 teclas, 12 a 7, borde 1040).
+- **v0.7** (2026-12-03): efecto de tecla con clases `is-hover`/`is-pressed`: zoom 1.025, pulso único de 700ms y press 0.98, con contorno ink/crema; se elimina el relleno rojo. Harness 40/40 (clases en hover/press/touch, sin fills).
