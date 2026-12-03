@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | v2.0 — implementado; pendiente revisión visual del usuario |
+| Estado | v2.3 — implementado; pendiente revisión visual del usuario |
 | Fecha | 2026-12-03 |
 | Base | `specs/piano-hero-interactive.md` (histórica, superseded), `specs/piano-tracing-eval.md` (geometría del raster, histórica) y v1.0 de esta spec (raster como textura) |
 | Archivos | `piano.js`, `styles.css`, `index.html`, `vendor/three/`, `vendor/piano/`, `vercel.json`, `THIRD_PARTY_NOTICES.md`, `AGENTS.md` |
@@ -172,6 +172,47 @@ inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
 - `#cover-keys` sigue `aria-hidden="true"`; el teclado es decorativo.
 - `touch-action: pan-y`: el scroll vertical sigue funcionando.
 
+### 4.9 Teclado de la computadora
+
+- **Mapa**: el layout **MAX de Virtual Piano / ScreenPiano**, el estándar de las
+  letter sheets. Las blancas corren `1–0`, `Q–P`, `A–L`, `Z–M` de C2 a C7 y
+  `Shift` toca la negra de arriba (E y B no tienen sostenido). El keybed termina
+  en B5, así que usa las primeras 28 blancas:
+
+  | teclas | `1 2 3 4 5 6 7` | `8 9 0 Q W E R` | `T Y U I O P A` | `S D F G H J K` |
+  |---|---|---|---|---|
+  | notas | C2–B2 | C3–B3 | C4–B4 | C5–B5 |
+
+  Las negras se etiquetan con `⇧` + la tecla de la blanca de abajo (`⇧1` = C#2,
+  `⇧Q` = C#3, `⇧T` = C#4). Se usa `event.code` (posición física), no
+  `event.key`: en LatAm la puntuación cambia (`;` es `ñ`), así que el mapa usa
+  solo letras y dígitos, que están en la misma posición. Referencia:
+  <https://screenpiano.com/> y <https://piano.org/tools/virtual-piano/> (MAX).
+- **Cobertura**: todas las teclas renderizadas tienen etiqueta: 36 a 1440 (21
+  blancas C2–B4 + 15 negras), 48 en el máximo de 28 blancas (C2–B5), 15 a 390
+  (9 blancas C2–D3 + 6 negras). Las teclas mapeadas que caen fuera del keybed
+  (C6–C7) se ignoran.
+- **Activación**: `window` `keydown`/`keyup` mientras el keybed esté en pantalla
+  o hasta medio viewport por debajo (`IntersectionObserver` con
+  `rootMargin: "0px 0px 50% 0px"`, así el teclado funciona al cargar en ventanas
+  bajas y se apaga al scrollear a Contents). Se ignora si `event.repeat`, si hay
+  `meta/ctrl/alt`, si `document.activeElement` es un campo de texto o
+  `[contenteditable]`, o si hay un `<dialog open>` (el visor). `preventDefault()`
+  solo en las teclas mapeadas.
+- **Release**: `keyup` llama a `unpress`; `blur` y `visibilitychange` liberan
+  todo para no dejar notas colgadas. `resetInteraction` (resize) limpia el mapa.
+- **Feedback**: `keydown`/`keyup` llaman a `press`/`unpress`, el mismo camino que
+  el mouse. Una nota sostenida mantiene el **color de hover** además del giro,
+  porque 1.37° solo no se ve sin el hover del mouse.
+- **Letras**: cada tecla lleva un decal (`PlaneGeometry` + `CanvasTexture` de
+  64×64) hijo de su `Group`, apoyado 0.002 sobre la tapa. Sigue la perspectiva,
+  el dip de la pulsación y la oclusión de la escena; el plano se estira en z por
+  `1/sin(elevación)` para compensar el escorzo de 28°. El "grabado" es una sombra
+  clara/oscura horneada en el canvas (no hay luces). Las texturas se cachean por
+  etiqueta y el hover hace fade de `material.opacity`. Blancas: `1`, `Q`, …;
+  negras: `⇧` + la tecla base. Aparecen al entrar al keybed o 2.6s después de la
+  última nota.
+
 ## 5. Verificación
 
 - `node --check piano.js` y `node --check script.js`.
@@ -181,6 +222,13 @@ inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
   - El keybed se sale del cover a los lados y por abajo, sin tapar la página de
     Contents.
   - Press, glissando, release fuera, hover, touch tap y scroll.
+  - Teclado de la computadora: blancas `1–0`, `Q–P`, `A–L`, `Z–M`; negras con
+    Shift (E y B dan la natural); acordes de 3–4 notas; mantener una tecla y
+    soltarla fuera de la ventana; escribir en `#query-form` no suena; con el
+    visor abierto las flechas siguen siendo del visor y las letras no suenan; al
+    scrollear a Contents el teclado deja de responder; Firefox no abre el
+    quick-find; las letras aparecen al hover y se van al salir; todas las teclas
+    renderizadas tienen etiqueta.
   - Sin JS (o sin WebGL): se ve el raster completo y el cover no cambia de layout.
   - ES/EN, visor y formulario intactos; consola sin errores.
 
@@ -211,3 +259,8 @@ inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
 - 2026-12-03: v2.2 — keybed de 1160 contra un cover de 1040 (no full-bleed: a
   `100vw` se lee como una banda gigante), rango a C2–B5 y 21 teclas de 53 px, y
   tapas de caja fuera del keybed en vez de encima de la primera tecla.
+- 2026-12-03: v2.3 — teclado de la computadora con el layout MAX de Virtual
+  Piano / ScreenPiano: blancas `1–0`, `Q–P`, `A–L`, `Z–M` de C2 a C7 y `Shift`
+  para las negras (`event.code`), activo mientras el keybed esté en pantalla,
+  letras como decals con textura de canvas sobre la tapa y color de hover
+  mientras la nota está sostenida.

@@ -6,7 +6,10 @@
 // frustum gives the keystone (narrower at the back, wider at the front); the
 // keybed is wider than the cover and drops below it, so the canto rests on the
 // dark page background. Notes come from a sampled piano (vendor/piano, CC BY
-// 4.0) with a Web Audio synth fallback and hover sound. See specs/piano-3d.md.
+// 4.0) with a Web Audio synth fallback and hover sound. The computer keyboard
+// plays every key of the keybed with the Virtual Piano layout (whites on 1-0,
+// Q-P, A-L, Z-M; Shift for the blacks), and each key carries a canvas decal
+// with its letter. See specs/piano-3d.md.
 
 import * as THREE from "./vendor/three/three.module.min.js";
 
@@ -61,8 +64,37 @@ const HOVER = {
   blackSide: 0x2e241f
 };
 
+// Computer keyboard: the MAX layout of Virtual Piano / ScreenPiano (the one
+// letter sheets are written for). White keys run 1-0, Q-P, A-L, Z-M from C2 to
+// C7; Shift plays the black key above (E and B have no sharp). The keybed stops
+// at B5, so only the first 28 whites are reachable. Physical `code`s are used so
+// the letters stay put on a Latin American keyboard; the mapping avoids
+// punctuation there (`;` is `ñ`).
+const TYPED_WHITE = [
+  ["Digit1", 0], ["Digit2", 2], ["Digit3", 4], ["Digit4", 5],
+  ["Digit5", 7], ["Digit6", 9], ["Digit7", 11],
+  ["Digit8", 12], ["Digit9", 14], ["Digit0", 16], ["KeyQ", 17],
+  ["KeyW", 19], ["KeyE", 21], ["KeyR", 23],
+  ["KeyT", 24], ["KeyY", 26], ["KeyU", 28], ["KeyI", 29],
+  ["KeyO", 31], ["KeyP", 33], ["KeyA", 35],
+  ["KeyS", 36], ["KeyD", 38], ["KeyF", 40], ["KeyG", 41],
+  ["KeyH", 43], ["KeyJ", 45], ["KeyK", 47],
+  ["KeyL", 48], ["KeyZ", 50], ["KeyX", 52], ["KeyC", 53],
+  ["KeyV", 55], ["KeyB", 57], ["KeyN", 59],
+  ["KeyM", 60]
+];
+const TYPED_WHITE_SEMITONE = new Map(TYPED_WHITE);
+const TYPED_SHARP = new Set([0, 2, 5, 7, 9]);
+
 const REDUCE_MOTION =
   window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches || false;
+
+// Key labels are canvas decals on the key tops, in white-key units.
+const LETTER_WIDTH = 0.42;
+
+function isCoarse() {
+  return window.matchMedia?.("(hover: none) and (pointer: coarse)")?.matches || false;
+}
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -71,6 +103,8 @@ function clamp(value, min, max) {
 function midiOf(name) {
   return (Number(name.slice(-1)) + 1) * 12 + PITCH[name.replace(/\d/g, "")];
 }
+
+const TYPED_BASE = midiOf(WHITE_KEYS[0]);
 
 // Rounded rectangle in plan view: y = 0 is the front of the key, y = depth the
 // hinge at the back.
@@ -142,6 +176,7 @@ const HOVER_LEVEL = 0.06;
 const HOVER_LENGTH = 0.55;
 const MIN_VELOCITY = 0.07;
 const MAX_VELOCITY = 0.26;
+const TYPED_VELOCITY = MAX_VELOCITY * 0.8;
 const ATTACK = 0.006;
 const DECAY_TAU = 1.1;
 const RELEASE = 0.35;
@@ -476,6 +511,16 @@ function start() {
   const keyStates = new Map();
   const topMeshes = [];
 
+  const typed = new Map();
+  const byMidi = new Map();
+  const letterMeshes = [];
+  const letterCache = new Map();
+  let lettersOn = false;
+  let lettersAlpha = 0;
+  let lettersTimer = 0;
+  let lettersUntil = 0;
+  let keyboardLive = true;
+
   const held = new Set();
   let currentHover = null;
   let drag = null;
@@ -550,6 +595,7 @@ function start() {
       );
       const state = {
         name: key.name,
+        black: Boolean(key.black),
         group,
         target: 0,
         p: 0,
@@ -591,6 +637,10 @@ function start() {
 
     keybed.add(shadowLayer);
 
+    byMidi.clear();
+    for (const name of keyStates.keys()) byMidi.set(midiOf(name), name);
+    buildLetters();
+
     // Case cheeks at both ends: the keybed ends on a block, not mid-key. Their
     // top edge lands on the keys' back edge so it meets the cover's bottom line.
     const capWidth = 0.45;
@@ -610,6 +660,105 @@ function start() {
     scene.add(keybed);
     currentKeys = count;
     sizeScene();
+  }
+
+  // --- labels (canvas decals on the key tops) ------------------------------
+
+  // Labels are fixed, so one texture per (colour, text) survives the rebuilds.
+  function letterTexture(text, black) {
+    const key = `${black ? "b" : "w"}:${text}`;
+    const cached = letterCache.get(key);
+    if (cached) return cached;
+
+    const size = 64;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    ctx.font = "700 44px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = black ? "#f7ead3" : "rgba(18, 13, 12, 0.62)";
+    ctx.shadowColor = black ? "rgba(0, 0, 0, 0.85)" : "rgba(255, 250, 240, 0.9)";
+    ctx.shadowOffsetX = black ? 3 : -3;
+    ctx.shadowOffsetY = black ? 3 : -3;
+    ctx.fillText(text, size / 2, size / 2);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = renderer.capabilities.getMaxAnisotropy?.() || 4;
+    letterCache.set(key, texture);
+    return texture;
+  }
+
+  // The key top is seen at P.elevation degrees, so a flat square would look
+  // squashed. The plane is stretched along z by 1/sin(elevation) to compensate.
+  function sizeLetter(mesh, black) {
+    const sin = Math.max(0.15, Math.sin((P.elevation * Math.PI) / 180));
+    const maxDepth = black ? P.depth * P.blackDepth * 0.55 : P.depth * 0.32;
+    mesh.scale.set(LETTER_WIDTH, Math.min(LETTER_WIDTH / sin, maxDepth), 1);
+  }
+
+  function sizeLetters() {
+    for (const letter of letterMeshes) sizeLetter(letter.mesh, letter.black);
+  }
+
+  function addLetter(name, text, black) {
+    const state = keyStates.get(name);
+    if (!state) return;
+
+    const material = new THREE.MeshBasicMaterial({
+      map: letterTexture(text, black),
+      transparent: true,
+      opacity: lettersAlpha,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(
+      0,
+      black ? P.blackHeight / 2 + 0.002 : P.thickness / 2 + 0.002,
+      black ? P.depth * P.blackDepth * 0.7 : P.depth * 0.8
+    );
+    mesh.visible = lettersAlpha > 0.01;
+    sizeLetter(mesh, black);
+
+    state.group.add(mesh);
+    letterMeshes.push({ mesh, material, black });
+  }
+
+  // One decal per mapped key that is actually on screen.
+  function buildLetters() {
+    letterMeshes.length = 0;
+
+    for (const [code, semitone] of TYPED_WHITE) {
+      const base = code.startsWith("Key") ? code.slice(3) : code.slice(5);
+      const white = byMidi.get(TYPED_BASE + semitone);
+      if (white) addLetter(white, base, false);
+
+      // Black key: the same physical key with Shift, like the reference chart.
+      if (!TYPED_SHARP.has(semitone % 12)) continue;
+      const black = byMidi.get(TYPED_BASE + semitone + 1);
+      if (black) addLetter(black, `⇧${base}`, true);
+    }
+  }
+
+  function showLetters(hold) {
+    if (isCoarse()) return;
+    lettersOn = true;
+    if (!hold) return;
+    lettersUntil = performance.now() + 2600;
+    clearTimeout(lettersTimer);
+    lettersTimer = setTimeout(() => {
+      if (!container.matches(":hover")) lettersOn = false;
+    }, 2600);
+  }
+
+  function hideLetters() {
+    if (isCoarse() || container.matches(":hover")) return;
+    if (performance.now() < lettersUntil) return;
+    lettersOn = false;
   }
 
   // Projected extents in "tangent" space: u = x / -z, v = y / -z. Fitting the
@@ -700,6 +849,7 @@ function start() {
     );
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 
+    sizeLetters();
     dirty = true;
   }
 
@@ -775,6 +925,7 @@ function start() {
       unpress(name);
     }
     held.clear();
+    typed.clear();
     setHover(null);
     drag = null;
     detachWindow();
@@ -902,12 +1053,82 @@ function start() {
   }
 
   function onLeave() {
+    hideLetters();
     if (drag && drag.armed && drag.name) {
       unpress(drag.name);
       drag.name = null;
       return;
     }
     if (!drag) setHover(null);
+  }
+
+  // --- computer keyboard ---------------------------------------------------
+
+  function typingTarget() {
+    const el = document.activeElement;
+    return Boolean(
+      el && el.closest && el.closest("input, textarea, select, [contenteditable]")
+    );
+  }
+
+  function releaseTyped() {
+    for (const name of typed.values()) unpress(name);
+    typed.clear();
+  }
+
+  function onKeyDown(event) {
+    if (event.repeat || event.isComposing) return;
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (!keyboardLive) return;
+
+    const white = TYPED_WHITE_SEMITONE.get(event.code);
+    if (white === undefined) return;
+    if (document.querySelector("dialog[open]")) return;
+    if (typingTarget()) return;
+
+    // Swallow the mapped keys even when the note is not rendered (a narrow
+    // keybed), so Firefox never opens quick-find on a letter.
+    event.preventDefault();
+
+    const semitone =
+      event.shiftKey && TYPED_SHARP.has(white % 12) ? white + 1 : white;
+    const name = byMidi.get(TYPED_BASE + semitone);
+    if (!name || typed.has(event.code)) return;
+
+    typed.set(event.code, name);
+    showLetters(true);
+    unlockAudio();
+    press(name, TYPED_VELOCITY);
+  }
+
+  function onKeyUp(event) {
+    const name = typed.get(event.code);
+    if (!name) return;
+    typed.delete(event.code);
+    unpress(name);
+  }
+
+  function watchKeyboard() {
+    // Capture phase: preventDefault() must land before Firefox decides to open
+    // its quick-find bar on a bare letter.
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("keyup", onKeyUp, true);
+    window.addEventListener("blur", releaseTyped);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) releaseTyped();
+    });
+
+    // The letters only listen while the keybed is on screen, plus half a
+    // viewport below it: on a short window the keys load just under the fold,
+    // and scrolling past them (Contents, the form) turns the mapping off.
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(
+        ([entry]) => {
+          keyboardLive = entry.isIntersecting;
+        },
+        { rootMargin: "0px 0px 50% 0px" }
+      ).observe(container);
+    }
   }
 
   // --- frame loop ----------------------------------------------------------
@@ -918,7 +1139,9 @@ function start() {
 
     let active = false;
     for (const state of keyStates.values()) {
-      const hoverTarget = state.name === currentHover ? 1 : 0;
+      // Held keys keep the hover colour too: a 1.37° dip is not enough
+      // feedback for a note played from the computer keyboard.
+      const hoverTarget = state.name === currentHover || held.has(state.name) ? 1 : 0;
       const hoverDiff = hoverTarget - state.h;
       if (Math.abs(hoverDiff) > 0.002) {
         state.h = REDUCE_MOTION
@@ -946,6 +1169,18 @@ function start() {
         state.group.rotation.x = state.p * state.angle;
         active = true;
       }
+    }
+
+    const lettersTarget = lettersOn ? 1 : 0;
+    if (Math.abs(lettersAlpha - lettersTarget) > 0.002) {
+      lettersAlpha = REDUCE_MOTION
+        ? lettersTarget
+        : lettersAlpha + (lettersTarget - lettersAlpha) * Math.min(1, dt * 14);
+      for (const letter of letterMeshes) {
+        letter.material.opacity = lettersAlpha;
+        letter.mesh.visible = lettersAlpha > 0.01;
+      }
+      active = true;
     }
 
     if (active || dirty) {
@@ -977,8 +1212,10 @@ function start() {
     container.addEventListener("pointerdown", onDown);
     container.addEventListener("pointermove", onMove);
     container.addEventListener("pointerleave", onLeave);
+    container.addEventListener("pointerenter", () => showLetters(false));
 
     document.addEventListener("pointerdown", unlockAudio, { once: true, capture: true });
+    watchKeyboard();
 
     if ("ResizeObserver" in window) {
       const observer = new ResizeObserver(() => scheduleLayout(false));

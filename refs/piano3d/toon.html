@@ -20,7 +20,9 @@
         Teclas procedurales con contorno de tinta, tonos planos y perspectiva
         ajustable (arriba más angosto, abajo más ancho). El teclado es más ancho
         que el póster y baja por debajo de su borde inferior, con el canto
-        apoyado en el fondo oscuro.
+        apoyado en el fondo oscuro. Las letras de las teclas son decals 3D:
+        aparecen al pasar el mouse y el slider <strong>Letra</strong> ajusta su
+        tamaño.
       </p>
     </header>
 
@@ -86,6 +88,11 @@
         <span>Tinta</span>
         <input id="ink" type="range" min="0" max="0.12" step="0.005" value="0.065">
         <output id="ink-value">0.065</output>
+      </label>
+      <label class="control">
+        <span>Letra</span>
+        <input id="letter" type="range" min="0.2" max="0.5" step="0.01" value="0.42">
+        <output id="letter-value">0.42</output>
       </label>
       <label class="control">
         <span>Salida lateral</span>

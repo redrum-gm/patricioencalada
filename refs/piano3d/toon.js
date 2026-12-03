@@ -12,14 +12,34 @@ import * as THREE from "../../vendor/three/three.module.min.js";
 const PITCH = { C: 0, Db: 1, D: 2, Eb: 3, E: 4, F: 5, Gb: 6, G: 7, Ab: 8, A: 9, Bb: 10, B: 11 };
 
 const WHITE_KEYS = [
-  "C3", "D3", "E3", "F3", "G3", "A3", "B3", "C4",
-  "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5",
-  "E5", "F5", "G5", "A5", "B5"
+  "C2", "D2", "E2", "F2", "G2", "A2", "B2", "C3",
+  "D3", "E3", "F3", "G3", "A3", "B3", "C4", "D4",
+  "E4", "F4", "G4", "A4", "B4", "C5", "D5", "E5",
+  "F5", "G5", "A5", "B5"
 ];
 
 // Black key centre, in white-key units from the left edge of the octave.
 const BLACK_CENTER = { C: 0.9, D: 2.05, F: 3.9, G: 4.95, A: 6.05 };
 const BLACK_NAME = { C: "Db", D: "Eb", F: "Gb", G: "Ab", A: "Bb" };
+
+// Virtual Piano MAX layout: whites on 1-0, Q-P, A-L, Z-M from C2 to C7 and
+// Shift for the black above. This prototype starts at C2 like the site, so its
+// first white key is "1" and the labels match the deployed keybed.
+const TYPED_WHITE = [
+  ["Digit1", 0], ["Digit2", 2], ["Digit3", 4], ["Digit4", 5],
+  ["Digit5", 7], ["Digit6", 9], ["Digit7", 11],
+  ["Digit8", 12], ["Digit9", 14], ["Digit0", 16], ["KeyQ", 17],
+  ["KeyW", 19], ["KeyE", 21], ["KeyR", 23],
+  ["KeyT", 24], ["KeyY", 26], ["KeyU", 28], ["KeyI", 29],
+  ["KeyO", 31], ["KeyP", 33], ["KeyA", 35],
+  ["KeyS", 36], ["KeyD", 38], ["KeyF", 40], ["KeyG", 41],
+  ["KeyH", 43], ["KeyJ", 45], ["KeyK", 47],
+  ["KeyL", 48], ["KeyZ", 50], ["KeyX", 52], ["KeyC", 53],
+  ["KeyV", 55], ["KeyB", 57], ["KeyN", 59],
+  ["KeyM", 60]
+];
+const TYPED_BY_SEMITONE = new Map(TYPED_WHITE.map(([code, semitone]) => [semitone, code]));
+const TYPED_BASE = 36; // C2, the semitone the table is relative to
 
 
 // --- parameters (driven by the sliders) -----------------------------------
@@ -35,6 +55,7 @@ const P = {
   blackWidth: 0.56,
   ink: 0.065,
   bevel: 0.022,
+  letterWidth: 0.42, // label width in white-key units; the slider drives it
   keys: 21,
   spillX: 244,
   spillY: 72
@@ -163,6 +184,18 @@ function midiOf(name) {
   return (Number(name.slice(-1)) + 1) * 12 + PITCH[name.replace(/\d/g, "")];
 }
 
+function codeLabel(code) {
+  return code.startsWith("Key") ? code.slice(3) : code.slice(5);
+}
+
+function labelOf(name, black) {
+  const semitone = midiOf(name) - TYPED_BASE;
+  const code = TYPED_BY_SEMITONE.get(black ? semitone - 1 : semitone);
+  if (!code) return null;
+  const base = codeLabel(code);
+  return black ? `⇧${base}` : base;
+}
+
 function startNote(name) {
   if (!sound.checked) return;
   const midi = midiOf(name);
@@ -205,9 +238,12 @@ let dirty = true;
 
 const keyStates = new Map();
 const topMeshes = [];
+const letterMeshes = [];
 const held = new Set();
 let hover = null;
 let currentKeys = 0;
+let lettersOn = false;
+let lettersAlpha = 0;
 
 function whiteLayout(count) {
   const layout = [];
@@ -229,6 +265,75 @@ function whiteLayout(count) {
   return layout;
 }
 
+// --- labels (canvas decals on the key tops) -------------------------------
+
+// Labels are fixed, so one texture per (colour, text) is enough: the sliders
+// rebuild geometry many times and must not re-render 36 canvases each time.
+const letterCache = new Map();
+
+function letterTexture(text, black) {
+  const key = `${black ? "b" : "w"}:${text}`;
+  const cached = letterCache.get(key);
+  if (cached) return cached;
+
+  const size = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  ctx.font = "700 44px ui-monospace, monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = black ? "#f7ead3" : "rgba(18, 13, 12, 0.62)";
+  ctx.shadowColor = black ? "rgba(0, 0, 0, 0.85)" : "rgba(255, 250, 240, 0.9)";
+  ctx.shadowOffsetX = black ? 3 : -3;
+  ctx.shadowOffsetY = black ? 3 : -3;
+  ctx.fillText(text, size / 2, size / 2);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy?.() || 4;
+  letterCache.set(key, texture);
+  return texture;
+}
+
+// The key top is seen at P.elevation degrees, so a flat square would look
+// squashed. The plane is stretched along z by 1/sin(elevation) to compensate.
+function sizeLetter(mesh, black) {
+  const width = P.letterWidth;
+  const sin = Math.max(0.15, Math.sin((P.elevation * Math.PI) / 180));
+  const maxDepth = black ? P.depth * P.blackDepth * 0.55 : P.depth * 0.32;
+  mesh.scale.set(width, Math.min(width / sin, maxDepth), 1);
+}
+
+function sizeLetters() {
+  for (const letter of letterMeshes) sizeLetter(letter.mesh, letter.black);
+}
+
+function makeLetter(name, black) {
+  const text = labelOf(name, black);
+  if (!text) return null;
+
+  const material = new THREE.MeshBasicMaterial({
+    map: letterTexture(text, black),
+    transparent: true,
+    opacity: lettersAlpha,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(
+    0,
+    black ? P.blackHeight / 2 + 0.002 : P.thickness / 2 + 0.002,
+    black ? P.depth * P.blackDepth * 0.7 : P.depth * 0.8
+  );
+  mesh.visible = lettersAlpha > 0.01;
+  sizeLetter(mesh, black);
+
+  return { mesh, material, black };
+}
+
 function build(count) {
   for (const name of [...held]) {
     held.delete(name);
@@ -237,6 +342,7 @@ function build(count) {
   hover = null;
   keyStates.clear();
   topMeshes.length = 0;
+  letterMeshes.length = 0;
 
   if (keybed) {
     scene.remove(keybed);
@@ -326,6 +432,12 @@ function build(count) {
       top.userData.key = key.name;
       group.add(plate, top);
       topMeshes.push(top);
+    }
+
+    const letter = makeLetter(key.name, Boolean(key.black));
+    if (letter) {
+      group.add(letter.mesh);
+      letterMeshes.push(letter);
     }
 
     keyStates.set(key.name, state);
@@ -448,6 +560,7 @@ function sizeScene() {
   );
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 
+  sizeLetters();
   window.__toon = { camera, P, keys: currentKeys, extents: { uMin, uMax, vMin, vMax } };
   dirty = true;
 }
@@ -531,6 +644,7 @@ function onUp(event) {
 function onLeave() {
   for (const key of [...held]) unpress(key);
   setHover(null);
+  lettersOn = false;
 }
 
 // --- frame ----------------------------------------------------------------
@@ -569,6 +683,18 @@ function animate(now) {
       state.group.rotation.x = state.p * state.angle;
       moving = true;
     }
+  }
+
+  const lettersTarget = lettersOn ? 1 : 0;
+  if (Math.abs(lettersAlpha - lettersTarget) > 0.002) {
+    lettersAlpha = REDUCE_MOTION
+      ? lettersTarget
+      : lettersAlpha + (lettersTarget - lettersAlpha) * Math.min(1, dt * 14);
+    for (const letter of letterMeshes) {
+      letter.material.opacity = lettersAlpha;
+      letter.mesh.visible = lettersAlpha > 0.01;
+    }
+    moving = true;
   }
 
   if (moving || dirty) {
@@ -649,6 +775,11 @@ function start() {
     layout(true);
   }, (v) => v.toFixed(3));
 
+  bindSlider("letter", (v) => {
+    P.letterWidth = v;
+    sizeLetters();
+  }, (v) => v.toFixed(2));
+
   bindSlider("spill-x", (v) => {
     P.spillX = v;
     document.documentElement.style.setProperty("--spill-x", v + "px");
@@ -664,6 +795,9 @@ function start() {
   container.addEventListener("pointermove", onMove);
   container.addEventListener("pointerup", onUp);
   container.addEventListener("pointerleave", onLeave);
+  container.addEventListener("pointerenter", () => {
+    lettersOn = true;
+  });
 
   if ("ResizeObserver" in window) {
     const observer = new ResizeObserver(() => layout(false));
