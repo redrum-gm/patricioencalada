@@ -452,8 +452,66 @@
   }
   var root = document.documentElement;
   root.style.setProperty("--noise", `url(${makeNoise(140, 22)})`);
-  var coil = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="44" height="58" viewBox="0 0 44 58">' + '<ellipse cx="22" cy="29" rx="10" ry="21" fill="#0a0a0a" stroke="#5a5a5a" stroke-width="4"/>' + '<ellipse cx="22" cy="20" rx="6" ry="5" fill="#000" opacity="0.55"/>' + "</svg>");
-  root.style.setProperty("--coil", `url('${coil}')`);
+  var spiralUid = 0;
+  function spiralSvg(width) {
+    var id = "spiral-" + ++spiralUid;
+    var gap = 32;
+    var overlap = 18;
+    var height = gap + overlap * 2;
+    var mid = overlap + gap / 2;
+    var rx = 9;
+    var ry = 30;
+    var t0 = -60 * Math.PI / 180;
+    var tipX = rx * Math.cos(t0);
+    var tipY = ry * Math.sin(t0);
+    var pitch = 34;
+    var startX = rx + 2;
+    var count = Math.ceil(width / pitch) + 2;
+    var holes = "";
+    var shadows = "";
+    var wires = "";
+    var specs = "";
+    for (var i = 0; i < count; i++) {
+      var x = startX + i * pitch + tipX;
+      var top = mid + tipY;
+      var bottom = mid - tipY;
+      var d = "M " + x.toFixed(2) + " " + top.toFixed(2) + " A " + rx + " " + ry + " 0 1 0 " + x.toFixed(2) + " " + bottom.toFixed(2);
+      holes += '<circle cx="' + x.toFixed(2) + '" cy="' + top.toFixed(2) + '" r="3.4" fill="#060606"/>' +
+        '<circle cx="' + x.toFixed(2) + '" cy="' + top.toFixed(2) + '" r="3.4" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".8"/>' +
+        '<circle cx="' + x.toFixed(2) + '" cy="' + bottom.toFixed(2) + '" r="3.4" fill="#060606"/>' +
+        '<circle cx="' + x.toFixed(2) + '" cy="' + bottom.toFixed(2) + '" r="3.4" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".8"/>';
+      shadows += '<path d="' + d + '"/>';
+      wires += '<path d="' + d + '"/>';
+      specs += '<path d="' + d + '"/>';
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true" focusable="false">' +
+      '<defs>' +
+      '<linearGradient id="' + id + '-steel" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#0a0a0a"/><stop offset=".2" stop-color="#333"/><stop offset=".44" stop-color="#a6a6a6"/><stop offset=".56" stop-color="#cfcfcf"/><stop offset=".74" stop-color="#5a5a5a"/><stop offset="1" stop-color="#0e0e0e"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="' + id + '-spec" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".25" stop-color="#fff" stop-opacity=".9"/><stop offset=".5" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>' +
+      '</linearGradient>' +
+      '<filter id="' + id + '-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>' +
+      '</defs>' + holes +
+      '<g fill="none" stroke="#000" stroke-opacity=".55" stroke-width="5.4" transform="translate(2,2.4)" filter="url(#' + id + '-blur)">' + shadows + '</g>' +
+      '<g fill="none" stroke="url(#' + id + '-steel)" stroke-width="4.2">' + wires + '</g>' +
+      '<g fill="none" stroke="url(#' + id + '-spec)" stroke-width="1.1" transform="translate(.7,-.9)">' + specs + '</g>' +
+      '</svg>';
+  }
+  function renderSpirals() {
+    var list = document.querySelectorAll(".spiral");
+    for (var i = 0; i < list.length; i++) {
+      var width = Math.round(list[i].getBoundingClientRect().width);
+      if (width > 0) list[i].innerHTML = spiralSvg(width);
+    }
+  }
+  renderSpirals();
+  var spiralTimer;
+  window.addEventListener("resize", function () {
+    clearTimeout(spiralTimer);
+    spiralTimer = setTimeout(renderSpirals, 150);
+  });
   var pages = document.querySelectorAll(".page");
   if ("IntersectionObserver" in window) {
     var io = new IntersectionObserver(entries => {
