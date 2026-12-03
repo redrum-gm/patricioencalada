@@ -32,6 +32,7 @@
 
 html {
 	scroll-behavior: smooth;
+	overflow-x: hidden;
 }
 
 body {
@@ -359,7 +360,8 @@ button {
 	flex-shrink: 0;
 	aspect-ratio: var(--keys-aspect, 4.07);
 	min-height: 64px;
-	margin: 28px calc(-1 * var(--keys-spill-x)) calc(-1 * var(--keys-spill-y));
+	--keys-bleed-x: min(var(--keys-spill-x), (100vw - 100%) / 2);
+	margin: 28px calc(-1 * var(--keys-bleed-x)) calc(-1 * var(--keys-spill-y));
 	overflow: hidden;
 	background: transparent;
 	touch-action: pan-y;
@@ -510,10 +512,11 @@ button {
 	color: var(--paper);
 }
 
-@media (max-width: 640px) {
+@media (hover: none) and (pointer: coarse) {
 	.lang-opt {
-		padding: 3px 5px;
-		font-size: 0.52rem;
+		min-height: 44px;
+		padding: 0 10px;
+		font-size: 0.62rem;
 	}
 }
 
@@ -1317,6 +1320,17 @@ button {
 	display: block;
 }
 
+@media (hover: none) and (pointer: coarse) {
+	.query input {
+		font-size: 16px;
+	}
+	.q-send {
+		padding: 12px;
+		right: -12px;
+		bottom: -4px;
+	}
+}
+
 .q-note {
 	font-family: ui-monospace, monospace;
 	font-size: 0.62rem;
@@ -1732,7 +1746,7 @@ body.viewer-open {
 
 /* The sheet can be taller than the viewport on a phone; keep the close reachable. */
 .viewer--class .viewer-close {
-	position: fixed;
+	position: absolute;
 }
 
 .class-sheet {
