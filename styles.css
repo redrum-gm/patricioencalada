@@ -189,6 +189,67 @@ button {
 	margin-top: 14px;
 }
 
+/* Two quiet controls at the bottom-right of the cover foot, just above the
+   keyboard. They stay hidden until the 3D scene is ready. */
+.cover-tools {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 4px;
+	min-height: 32px;
+	margin: 4px 0 0;
+}
+
+.cover-tool {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	color: var(--black);
+	background: transparent;
+	border: 0;
+	opacity: 0.4;
+	cursor: pointer;
+	transition: opacity 0.2s ease;
+}
+
+.cover-tool[hidden] {
+	display: none;
+}
+
+.cover-tool:hover {
+	opacity: 0.9;
+}
+
+.cover-tool:focus-visible {
+	opacity: 0.9;
+	outline: 1px solid var(--black);
+	outline-offset: 1px;
+}
+
+.cover-tool[aria-pressed="true"] {
+	opacity: 0.75;
+}
+
+.cover-tool svg {
+	display: block;
+	width: 16px;
+	height: 16px;
+}
+
+.cover-tool .icon-off {
+	display: none;
+}
+
+.cover-tool[aria-pressed="false"] .icon-on {
+	display: none;
+}
+
+.cover-tool[aria-pressed="false"] .icon-off {
+	display: block;
+}
+
 .kicker {
 	font-family: ui-monospace, monospace;
 	font-size: 0.66rem;

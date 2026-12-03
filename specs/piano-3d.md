@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Estado | v2.3 — implementado; pendiente revisión visual del usuario |
+| Estado | v2.4 — implementado; pendiente revisión visual del usuario |
 | Fecha | 2026-12-03 |
 | Base | `specs/piano-hero-interactive.md` (histórica, superseded), `specs/piano-tracing-eval.md` (geometría del raster, histórica) y v1.0 de esta spec (raster como textura) |
-| Archivos | `piano.js`, `styles.css`, `index.html`, `vendor/three/`, `vendor/piano/`, `vercel.json`, `THIRD_PARTY_NOTICES.md`, `AGENTS.md` |
+| Archivos | `piano.js`, `styles.css`, `index.html`, `script.js`, `vendor/three/`, `vendor/piano/`, `vercel.json`, `THIRD_PARTY_NOTICES.md`, `AGENTS.md` |
 | Fuera de deploy | `refs/` (prototipos: CSS 3D, three.js con raster y `toon.html` con el look actual) y `specs/` |
 
 ## 1. Objetivo
@@ -214,8 +214,13 @@ inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
   `1/sin(elevación)` para compensar el escorzo de 28°. El "grabado" es una sombra
   clara/oscura horneada en el canvas (no hay luces). Las texturas se cachean por
   etiqueta y el hover hace fade de `material.opacity`. Blancas: `1`, `Q`, …;
-  negras: `⇧` + la tecla base. Aparecen al entrar al keybed o 2.6s después de la
-  última nota.
+  negras: `⇧` + la tecla base. Se muestran con el botón de letras (apagadas por
+  defecto).
+- **Controles**: dos iconos en `.cover-tools`, en el pie del cover arriba a la
+  derecha del teclado (donde estaba el año). El de sonido (`aria-pressed` =
+  encendido) mutea notas y hover (`muted` en `playNote`/`synthPluck`), silencia
+  lo sostenido y libera las teclas; el de letras (`aria-pressed` = visibles)
+  hace fade de los decals. Se ocultan hasta que la escena 3D arranca.
 
 ## 5. Verificación
 
@@ -268,3 +273,5 @@ inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
   para las negras (`event.code`), activo mientras el keybed esté en pantalla,
   letras como decals con textura de canvas sobre la tapa y color de hover
   mientras la nota está sostenida.
+- 2026-12-03: v2.4 — controles de sonido y letras en el cover; las letras dejan
+  de aparecer al hover y pasan a un toggle apagado por defecto.

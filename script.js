@@ -7,6 +7,8 @@
     "Concepción, Chile": "Concepción, Chile",
     "Classes online": "Clases online",
     "Available for live dates": "Disponible para fechas en vivo",
+    "Piano sound": "Sonido del piano",
+    "Key letters": "Letras de las teclas",
 
     // --- collage labels ---
     "Acoustic duo": "Dúo acústico",
@@ -155,7 +157,7 @@
     });
   });
 
-  var ATTRS = ["aria-label", "alt", "placeholder"];
+  var ATTRS = ["aria-label", "alt", "placeholder", "title"];
 
   function apply(l) {
     // 1. Multi-node headings: swap the whole innerHTML so <br> and <span> survive.
@@ -188,7 +190,7 @@
 
     // 3. Attributes that carry visible or assistive text.
     roots.forEach(root => {
-      root.querySelectorAll("[aria-label],[alt],[placeholder]").forEach(e => {
+      root.querySelectorAll("[aria-label],[alt],[placeholder],[title]").forEach(e => {
         if (e.closest && e.closest("[data-i18n-skip]")) return;
         if (viewerBody && viewerBody.contains(e)) return;
         var o = origA.get(e) || {};

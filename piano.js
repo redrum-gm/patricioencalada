@@ -92,10 +92,6 @@ const REDUCE_MOTION =
 // Key labels are canvas decals on the key tops, in white-key units.
 const LETTER_WIDTH = 0.42;
 
-function isCoarse() {
-  return window.matchMedia?.("(hover: none) and (pointer: coarse)")?.matches || false;
-}
-
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
@@ -189,6 +185,7 @@ const HARMONICS = [0, 1, 0.5, 0.28, 0.16, 0.1, 0.06, 0.04, 0.025, 0.016];
 
 let audio = null;
 let bus = null;
+let muted = false;
 
 function audioContext() {
   const Ctor = window.AudioContext || window.webkitAudioContext;
@@ -373,6 +370,7 @@ function synthNoteOff(midi, release = RELEASE) {
 }
 
 function synthPluck(midi, velocity) {
+  if (muted) return;
   const ctx = audioContext();
   if (!ctx) return;
 
@@ -460,6 +458,10 @@ const noteEngine = new Map();
 const tapTimers = new Map();
 
 function playNote(midi, velocity) {
+  if (muted) {
+    stopNote(midi);
+    return;
+  }
   stopNote(midi);
   if (sample.ready) {
     sampleNoteOn(midi, velocity);
@@ -481,6 +483,11 @@ function stopNote(midi) {
   noteEngine.delete(midi);
   if (engine === "samples") sampleNoteOff(midi);
   else synthNoteOff(midi);
+}
+
+function silence() {
+  for (const midi of [...noteEngine.keys()]) stopNote(midi);
+  for (const midi of [...tapTimers.keys()]) stopNote(midi);
 }
 
 function unlockAudio() {
@@ -515,10 +522,11 @@ function start() {
   const byMidi = new Map();
   const letterMeshes = [];
   const letterCache = new Map();
+  const coverTools = document.getElementById("cover-tools");
+  const soundToggle = document.getElementById("sound-toggle");
+  const lettersToggle = document.getElementById("letters-toggle");
   let lettersOn = false;
   let lettersAlpha = 0;
-  let lettersTimer = 0;
-  let lettersUntil = 0;
   let keyboardLive = true;
 
   const held = new Set();
@@ -744,21 +752,34 @@ function start() {
     }
   }
 
-  function showLetters(hold) {
-    if (isCoarse()) return;
-    lettersOn = true;
-    if (!hold) return;
-    lettersUntil = performance.now() + 2600;
-    clearTimeout(lettersTimer);
-    lettersTimer = setTimeout(() => {
-      if (!container.matches(":hover")) lettersOn = false;
-    }, 2600);
+  function updateTools() {
+    if (soundToggle) soundToggle.setAttribute("aria-pressed", String(!muted));
+    if (lettersToggle) lettersToggle.setAttribute("aria-pressed", String(lettersOn));
   }
 
-  function hideLetters() {
-    if (isCoarse() || container.matches(":hover")) return;
-    if (performance.now() < lettersUntil) return;
-    lettersOn = false;
+  function bindTools() {
+    if (!coverTools) return;
+    if (soundToggle) soundToggle.hidden = false;
+    if (lettersToggle) lettersToggle.hidden = false;
+
+    soundToggle?.addEventListener("click", () => {
+      muted = !muted;
+      if (muted) {
+        silence();
+        releaseTyped();
+        for (const name of [...held]) unpress(name);
+      } else {
+        unlockAudio();
+      }
+      updateTools();
+    });
+
+    lettersToggle?.addEventListener("click", () => {
+      lettersOn = !lettersOn;
+      updateTools();
+    });
+
+    updateTools();
   }
 
   // Projected extents in "tangent" space: u = x / -z, v = y / -z. Fitting the
@@ -1053,7 +1074,6 @@ function start() {
   }
 
   function onLeave() {
-    hideLetters();
     if (drag && drag.armed && drag.name) {
       unpress(drag.name);
       drag.name = null;
@@ -1096,7 +1116,6 @@ function start() {
     if (!name || typed.has(event.code)) return;
 
     typed.set(event.code, name);
-    showLetters(true);
     unlockAudio();
     press(name, TYPED_VELOCITY);
   }
@@ -1212,10 +1231,10 @@ function start() {
     container.addEventListener("pointerdown", onDown);
     container.addEventListener("pointermove", onMove);
     container.addEventListener("pointerleave", onLeave);
-    container.addEventListener("pointerenter", () => showLetters(false));
 
     document.addEventListener("pointerdown", unlockAudio, { once: true, capture: true });
     watchKeyboard();
+    bindTools();
 
     if ("ResizeObserver" in window) {
       const observer = new ResizeObserver(() => scheduleLayout(false));
