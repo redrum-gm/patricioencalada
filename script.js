@@ -55,6 +55,20 @@
     "Playful lessons for primary-school students, with guides and quizzes.": "Clases lúdicas para estudiantes de primaria, con guías y quizzes.",
     "04. Inclusive music": "04. Música inclusiva",
     "Seven years running group music workshops and theory lessons for children with ASD in an inclusive school.": "Siete años haciendo talleres grupales de música y clases de teoría para niños con TEA en una escuela inclusiva.",
+    "Format": "Formato",
+    "Length": "Duración",
+    "Level": "Nivel",
+    "Language": "Idioma",
+    "Ages": "Edades",
+    "Experience": "Experiencia",
+    "Setting": "Contexto",
+    "One-to-one": "Personalizada",
+    "Beginner to intermediate": "Principiante a intermedio",
+    "Open level": "Todos los niveles",
+    "Spanish": "Español",
+    "Groups": "Grupos",
+    "7 years": "7 años",
+    "Inclusive school": "Escuela inclusiva",
 
     // --- live / booking ---
     "I'm booking live dates in Chile: acoustic sets with guitar and voice, jazz piano, and keys with bands. Online classes are $30 USD for 30 minutes — 5% off when you book 5 or more, 10% off from 10.": "Estoy agendando fechas en vivo en Chile: sets acústicos con guitarra y voz, piano de jazz y teclados con bandas. Las clases online son $30 USD por 30 minutos — 5% de descuento desde 5 clases, 10% desde 10.",
@@ -83,8 +97,10 @@
     "Previous": "Anterior",
     "Next": "Siguiente",
     "Watch on YouTube": "Ver en YouTube",
+    "View class": "Ver ficha",
     "Image {n} of {total}": "Imagen {n} de {total}",
     "Video {n} of {total}": "Vídeo {n} de {total}",
+    "Class {n} of {total}": "Clase {n} de {total}",
 
     // --- image alt text ---
     "Three members of Cuerda Floja holding a trophy at night": "Tres integrantes de Cuerda Floja con un trofeo, de noche",
@@ -101,7 +117,10 @@
     "Patricio singing with Neo Sol Jet at the REC festival, the sea behind": "Patricio cantando con Neo Sol Jet en el festival REC, con el mar de fondo",
     "Neo Sol Jet on stage at the REC festival": "Neo Sol Jet en el escenario del festival REC",
     "Patricio at the piano with the big band, live in a theater": "Patricio al piano con la big band, en vivo en un teatro",
-    "Patricio on keyboards in teal stage light": "Patricio en los teclados bajo luz verde azulada"
+    "Patricio on keyboards in teal stage light": "Patricio en los teclados bajo luz verde azulada",
+    "Patricio playing a keyboard on an outdoor stage, seen from behind": "Patricio tocando un teclado en un escenario al aire libre, de espaldas",
+    "Patricio singing and playing guitar, black and white": "Patricio cantando y tocando guitarra, en blanco y negro",
+    "A band playing outdoors for a crowd of families and children": "Una banda tocando al aire libre para una audiencia de familias y niños"
   };
 
   function t(key) {
@@ -122,11 +141,18 @@
   var orig = new Map();
   var origA = new Map();
   var blocks = [];
+  // Templates are inert, so their [data-es] blocks and text nodes live outside
+  // document.body: walk their content too, or the class sheets stay in English.
+  var roots = [document.body].concat(
+    Array.prototype.slice.call(document.querySelectorAll("template")).map(t => t.content)
+  );
 
   // Capture the English markup of every [data-es] block once, before any swap.
-  document.querySelectorAll("[data-es]").forEach(el => {
-    el.setAttribute("data-en", el.innerHTML);
-    blocks.push(el);
+  roots.forEach(root => {
+    root.querySelectorAll("[data-es]").forEach(el => {
+      el.setAttribute("data-en", el.innerHTML);
+      blocks.push(el);
+    });
   });
 
   var ATTRS = ["aria-label", "alt", "placeholder"];
@@ -140,35 +166,39 @@
 
     // 2. Plain text nodes. Skip anything inside a [data-es] block, already handled,
     //    and anything the media viewer owns, which is kept in sync further down.
-    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    var n;
-    while (n = w.nextNode()) {
-      var parent = n.parentNode;
-      if (parent && parent.closest && parent.closest("script,style,[data-es],#viewer-body,#viewer-title,[data-i18n-skip]")) continue;
-      if (!orig.has(n)) {
-        // Keys are whitespace-normalised: the markup wraps sentences across lines,
-        // so a raw text node carries newlines and tabs that a plain key would miss.
-        var raw = n.nodeValue;
-        var key = raw.replace(/\s+/g, " ").trim();
-        if (!key || !Object.prototype.hasOwnProperty.call(ES, key)) continue;
-        orig.set(n, [raw, key]);
+    roots.forEach(root => {
+      var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      var n;
+      while (n = w.nextNode()) {
+        var parent = n.parentNode;
+        if (parent && parent.closest && parent.closest("script,style,[data-es],#viewer-body,#viewer-title,[data-i18n-skip]")) continue;
+        if (!orig.has(n)) {
+          // Keys are whitespace-normalised: the markup wraps sentences across lines,
+          // so a raw text node carries newlines and tabs that a plain key would miss.
+          var raw = n.nodeValue;
+          var key = raw.replace(/\s+/g, " ").trim();
+          if (!key || !Object.prototype.hasOwnProperty.call(ES, key)) continue;
+          orig.set(n, [raw, key]);
+        }
+        var o = orig.get(n);
+        if (!o) continue;
+        n.nodeValue = l === "es" ? o[0].replace(o[0].trim(), ES[o[1]]) : o[0];
       }
-      var o = orig.get(n);
-      if (!o) continue;
-      n.nodeValue = l === "es" ? o[0].replace(o[0].trim(), ES[o[1]]) : o[0];
-    }
+    });
 
     // 3. Attributes that carry visible or assistive text.
-    document.querySelectorAll("[aria-label],[alt],[placeholder]").forEach(e => {
-      if (e.closest && e.closest("[data-i18n-skip]")) return;
-      if (viewerBody && viewerBody.contains(e)) return;
-      var o = origA.get(e) || {};
-      ATTRS.forEach(at => {
-        if (!e.hasAttribute(at)) return;
-        if (!(at in o)) o[at] = e.getAttribute(at);
-        e.setAttribute(at, l === "es" ? t(o[at]) : o[at]);
+    roots.forEach(root => {
+      root.querySelectorAll("[aria-label],[alt],[placeholder]").forEach(e => {
+        if (e.closest && e.closest("[data-i18n-skip]")) return;
+        if (viewerBody && viewerBody.contains(e)) return;
+        var o = origA.get(e) || {};
+        ATTRS.forEach(at => {
+          if (!e.hasAttribute(at)) return;
+          if (!(at in o)) o[at] = e.getAttribute(at);
+          e.setAttribute(at, l === "es" ? t(o[at]) : o[at]);
+        });
+        origA.set(e, o);
       });
-      origA.set(e, o);
     });
 
     // 4. Document-level state.
@@ -206,8 +236,8 @@
   });
 
   // --- media viewer ---------------------------------------------------------
-  // One <dialog> for both images and YouTube videos. Every trigger is a real
-  // link, so the feature degrades to plain navigation when this never runs.
+  // One <dialog> for images, YouTube videos and class sheets. Every trigger is
+  // a real link, so the feature degrades to plain navigation when this never runs.
   var viewer = document.getElementById("viewer");
   var viewerInner = viewer ? viewer.querySelector(".viewer-inner") : null;
   var viewerBody = document.getElementById("viewer-body");
@@ -261,6 +291,11 @@
   // A 300px photo would otherwise get a 600px bar hanging off to the left.
   function syncInnerWidth() {
     if (!viewerInner) return;
+    // A class sheet is sized by its own max-width, not by the photo.
+    if (viewerState && viewerState.type === "class") {
+      viewerInner.style.width = "";
+      return;
+    }
     var media = viewerBody.firstElementChild;
     if (!media) return;
     var w = media.getBoundingClientRect().width;
@@ -274,7 +309,11 @@
     // new media to the old container and a small photo would stick to the next.
     if (viewerInner) viewerInner.style.width = "";
     viewerBody.innerHTML = "";
-    if (viewerState.type === "video") {
+    if (viewerState.type === "class") {
+      // The sheet lives in an inert <template>: its photo is only fetched now.
+      var tpl = document.getElementById(a.getAttribute("data-sheet"));
+      if (tpl && tpl.content) viewerBody.appendChild(tpl.content.cloneNode(true));
+    } else if (viewerState.type === "video") {
       var frame = document.createElement("iframe");
       frame.className = "viewer-frame";
       frame.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
@@ -293,6 +332,8 @@
       viewerBody.appendChild(img);
       if (img.complete) syncInnerWidth();
     }
+    // A long sheet keeps its scroll position when stepping; start each one at the top.
+    if (viewerBody) viewerBody.scrollTop = 0;
     syncInnerWidth();
   }
 
@@ -321,7 +362,9 @@
 
     // One announcement per change, instead of a silent counter.
     if (viewerStatus) {
-      var key = viewerState.type === "video" ? "Video {n} of {total}" : "Image {n} of {total}";
+      var key = viewerState.type === "video" ? "Video {n} of {total}"
+        : viewerState.type === "class" ? "Class {n} of {total}"
+        : "Image {n} of {total}";
       var said = tv(key).replace("{n}", n).replace("{total}", total);
       viewerStatus.textContent = title ? said + ": " + title : said;
     }
@@ -363,7 +406,9 @@
 
   function openViewer(a) {
     if (!viewer || !a) return;
-    var type = a.getAttribute("data-viewer") === "video" ? "video" : "image";
+    var type = a.getAttribute("data-viewer") === "video" ? "video"
+      : a.getAttribute("data-viewer") === "class" ? "class"
+      : "image";
     var list = siblingsOf(type);
     var index = list.indexOf(a);
     viewerState = {
@@ -372,6 +417,7 @@
       index: index < 0 ? 0 : index,
       trigger: a
     };
+    viewer.classList.toggle("viewer--class", type === "class");
     render();
     if (typeof viewer.showModal === "function") viewer.showModal();
     else viewer.setAttribute("open", "");
@@ -383,6 +429,7 @@
     if (viewerBody) viewerBody.innerHTML = "";
     if (viewerInner) viewerInner.style.width = "";
     if (viewerStatus) viewerStatus.textContent = "";
+    if (viewer) viewer.classList.remove("viewer--class");
     document.body.classList.remove("viewer-open");
     var trigger = viewerState && viewerState.trigger;
     viewerState = null;
