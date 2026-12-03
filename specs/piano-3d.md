@@ -54,7 +54,7 @@ geometría procedural y el raster queda solo como fallback.
 |---|---:|---|
 | `elevation` | 28° | ángulo de cámara sobre el plano del keybed |
 | `fov` | 34° | campo de visión horizontal: el abanico (ojo de pez) |
-| `bleed` | 0.6 | teclas recortadas a cada lado del encuadre |
+| `bleed` | 0 | teclas recortadas a cada lado del encuadre |
 | `depth` | 6 | largo de la blanca (el raster medía 5.28) |
 | `thickness` | 0.70 | canto frontal de la blanca |
 | `blackHeight` | 0.55 | cuánto sobresale la negra |
@@ -73,8 +73,11 @@ geometría procedural y el raster queda solo como fallback.
 - **Sombra de contacto**: un `ShapeGeometry` plano (barra de 0.14 de profundidad
   con el frente redondeado) en `thickness / 2 + 0.004`, en `#d2bd9b` sólido, en
   una capa estática por negra.
-- **Tapas de extremo**: `BoxGeometry(0.18, thickness + 0.16, depth + 0.02)` en
-  tinta, en los dos extremos, 0.02 adelantadas en z para no pelear con las teclas.
+- **Tapas de caja**: `BoxGeometry(0.45, thickness + 0.3, depth + 0.02)` en tinta,
+  **fuera** del keybed (en `[-0.45, 0]` y `[keys, keys + 0.45]`), con el borde
+  superior en `thickness / 2 + 0.02` — a la altura del borde inferior del cover —
+  y el inferior 0.28 por debajo de las teclas. Van fuera y no encima de la
+  primera tecla: si no, se comen media tecla del extremo.
 - `ExtrudeGeometry` separa las tapas (grupo 0) de las paredes (grupo 1), así que
   dos materiales planos bastan para el look a dos tonos.
 
@@ -118,24 +121,25 @@ negras, donde un giro de 0.4° no se nota.
 
 - `.cover` (que es `.page`) pasa a `overflow: visible`, `padding-bottom: 0` y
   `margin-bottom: calc(var(--keys-spill-y) + 14px)`.
-- `.cover` define `--keys-spill-y: clamp(44px, 5vw, 72px)`.
-- `.cover-keys` mide **`100vw`** y se recentra con
-  `margin: 28px 0 calc(-1 * var(--keys-spill-y)) calc(-50vw + 50%)` (el cover
-  está centrado en el viewport, así que el margen negativo lo lleva a x = 0); con
-  `.is-3d` suma `overflow: visible`. El `padding-bottom: 0` del cover es
+- `.cover` define `--keys-spill-x: clamp(72px, 11vw, 116px)` y
+  `--keys-spill-y: clamp(44px, 5vw, 72px)`.
+- `.cover-keys` usa `margin: 28px calc(-1 * var(--keys-spill-x)) calc(-1 * var(--keys-spill-y))`
+  y, con `.is-3d`, `overflow: visible`. El `padding-bottom: 0` del cover es
   necesario: con el padding normal (52 px) la salida inferior se comía 52 px.
 - `.cover-keys` ya no tiene fondo rojo (el raster trae el suyo) y el grano
   `::after` se apaga en 3D.
-- Medido: 200 px de salida lateral y 72 px inferior a 1440 (el keybed va de 0 a
-  1440); 10 px y 44 px a 390, donde el cover casi llena el viewport.
-- Las teclas de los extremos las corta el borde de la pantalla (`body` tiene
-  `overflow-x: hidden`), no el canvas: por eso no se ven tapas ni cortes secos.
+- Medido: keybed de 1160 × 199 contra un cover de 1040 a 1440 (**60 px de salida
+  por lado**) y 72 px por debajo; 930 contra 844 a 900; 470 contra 370 a 390.
+- **No es full-bleed**: se probó `100vw` y el teclado se lee como una banda
+  gigante. La salida es deliberadamente corta.
+- Los extremos terminan en tapa de caja, no en un corte: por eso `P.bleed` va en
+  0 y el encuadre incluye las tapas.
 
 ### 4.5 Responsive
 
-- N de teclas: `round(ancho / 73)`, acotado a 7–21 (C3–B5, MIDI 48–83, dentro
-  del rango del sampler). A 1440 son 20 teclas de 72 px; a 900, 12 de 75; a 390,
-  7 de 55.
+- N de teclas: `round(ancho / 55)`, acotado a 7–28 (C2–B5, MIDI 36–83, dentro
+  del rango del sampler). A 1440 son 21 teclas de 53 px sobre 1160; a 900, 17 de
+  53; a 390, 9 de 52.
 - La escena se reconstruye solo cuando cambia N; en resize se recalcula el
   frustum.
 
@@ -186,10 +190,11 @@ inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
    tiene el slider: 19° casi sin abanico, 53° ojo de pez fuerte.
 2. **Tinta**: 0.065 (≈4.7 px a 72 px de tecla). Subir a 0.08 si se quiere más
    cómic.
-3. **Salida**: `100vw` con `bleed` 0.6 y 72 px inferior como máximo. En pantallas
-   angostas el cover casi llena el viewport y la salida lateral baja a 10 px.
-4. **Tapas de extremo**: siguen en la geometría pero el `bleed` las deja fuera
-   del encuadre; se pueden borrar.
+3. **Salida**: `clamp(72px, 11vw, 116px)` lateral y `clamp(44px, 5vw, 72px)`
+   inferior. Subir el lateral si se quiere más bleeding, pero con `100vw` el
+   teclado se lee como una banda gigante.
+4. **Tapas de caja**: 0.45 teclas de ancho. Si se quieren más finas, bajar a 0.3
+   y ajustar el borde del bbox (`±0.45` en `tanExtents`).
 5. **Peso**: three.js completo (194 KB gzip) vs un bundle tree-shaken (~139 KB) si
    el proyecto adopta un build step. Hoy no hay build.
 6. **`vendor/pianokeys/`**: quedó sin uso; se puede borrar en un cambio aparte.
@@ -201,6 +206,8 @@ inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
 - 2026-12-03: v2.0 — teclas procedurales con placa de tinta y materiales planos,
   cámara con frustum asimétrico y keystone ajustable, keybed que se sale del
   cover. Prototipo comparativo en `refs/piano3d/toon.html`.
-- 2026-12-03: v2.1 — keybed full-bleed (`100vw`, 21 teclas, `bleed` 0.6) para que
-  no se vean cortes; cámara centrada (antes estaba en el borde y la perspectiva
+- 2026-12-03: v2.1 — cámara centrada (antes estaba en el borde y la perspectiva
   salía asimétrica); control de ojo de pez por FOV; hover con cambio de color.
+- 2026-12-03: v2.2 — keybed de 1160 contra un cover de 1040 (no full-bleed: a
+  `100vw` se lee como una banda gigante), rango a C2–B5 y 21 teclas de 53 px, y
+  tapas de caja fuera del keybed en vez de encima de la primera tecla.

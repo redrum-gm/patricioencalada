@@ -15,17 +15,18 @@ import * as THREE from "./vendor/three/three.module.min.js";
 const PITCH = { C: 0, Db: 1, D: 2, Eb: 3, E: 4, F: 5, Gb: 6, G: 7, Ab: 8, A: 9, Bb: 10, B: 11 };
 
 const WHITE_KEYS = [
-  "C3", "D3", "E3", "F3", "G3", "A3", "B3", "C4",
-  "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5",
-  "E5", "F5", "G5", "A5", "B5"
+  "C2", "D2", "E2", "F2", "G2", "A2", "B2",
+  "C3", "D3", "E3", "F3", "G3", "A3", "B3",
+  "C4", "D4", "E4", "F4", "G4", "A4", "B4",
+  "C5", "D5", "E5", "F5", "G5", "A5", "B5"
 ];
 
 // Black key centre, in white-key units from the left edge of the octave.
 const BLACK_CENTER = { C: 0.9, D: 2.05, F: 3.9, G: 4.95, A: 6.05 };
 const BLACK_NAME = { C: "Db", D: "Eb", F: "Gb", G: "Ab", A: "Bb" };
 
-const TARGET_KEY_WIDTH = 73;
-const MAX_KEYS = 21;
+const TARGET_KEY_WIDTH = 55;
+const MAX_KEYS = 28;
 const TOUCH_SLOP = 10;
 const HOVER_GAP = 40;
 
@@ -34,7 +35,7 @@ const HOVER_GAP = 40;
 const P = {
   elevation: 28, // degrees above the keybed
   fov: 34, // horizontal field of view: wider fans the keys out (fisheye)
-  bleed: 0.6, // keys cut at each side of the frame
+  bleed: 0, // keys cut at each side of the frame
   depth: 6, // white key length
   thickness: 0.7, // white key body: the canto
   blackHeight: 0.55,
@@ -590,12 +591,19 @@ function start() {
 
     keybed.add(shadowLayer);
 
-    // Black cheeks at both ends: the keybed ends on a case, not mid-key.
-    const capWidth = 0.18;
-    const capGeo = new THREE.BoxGeometry(capWidth, P.thickness + 0.16, P.depth + 0.02);
-    for (const x of [capWidth / 2, count - capWidth / 2]) {
+    // Case cheeks at both ends: the keybed ends on a block, not mid-key. Their
+    // top edge lands on the keys' back edge so it meets the cover's bottom line.
+    const capWidth = 0.45;
+    const capTop = P.thickness / 2 + 0.02;
+    const capBottom = -P.thickness / 2 - 0.28;
+    const capGeo = new THREE.BoxGeometry(
+      capWidth,
+      capTop - capBottom,
+      P.depth + 0.02
+    );
+    for (const x of [-capWidth / 2, count + capWidth / 2]) {
       const cap = new THREE.Mesh(capGeo, inkMaterial);
-      cap.position.set(x, -0.05, -P.depth / 2 + 0.01);
+      cap.position.set(x, (capTop + capBottom) / 2, -P.depth / 2 + 0.01);
       keybed.add(cap);
     }
 
@@ -609,8 +617,8 @@ function start() {
   function tanExtents() {
     const half = P.thickness / 2;
     const box = new THREE.Box3(
-      new THREE.Vector3(P.bleed, -half - 0.17, -P.depth - 0.02),
-      new THREE.Vector3(currentKeys - P.bleed, half + P.blackHeight + 0.05, 0.02)
+      new THREE.Vector3(-0.45 + P.bleed, -half - 0.17, -P.depth - 0.02),
+      new THREE.Vector3(currentKeys + 0.45 - P.bleed, half + P.blackHeight + 0.05, 0.02)
     );
 
     let uMin = Infinity;
