@@ -6,7 +6,8 @@ Contexto del proyecto para agentes que trabajen en este repo.
 
 - Sitio estático de una página para **Patricio Encalada** (pianista, compositor y profesor de música, Concepción, Chile).
 - **Sin build, sin package manager, sin tests.** El sitio usa `index.html` + `styles.css` + `script.js` (template Crimson Press Kit, vanilla HTML/CSS/JS). No hay dependencias npm.
-- Inglés por defecto; el botón `#lang` (en la sección Contents) alterna a español con el diccionario `ES` de `script.js` y atributos `data-es` para headings partidos.
+- Inglés por defecto; el switch EN/ES está en el cover, arriba a la derecha, y alterna con el diccionario `ES` de `script.js` y atributos `data-es` para headings partidos. Los botones usan `data-lang` y el switch se excluye del motor i18n con `data-i18n-skip`.
+- El visor de medios es un único `<dialog id="viewer">`: abre imágenes (`data-viewer="image"`) y videos de YouTube (`data-viewer="video"` + `data-video`), con prev/next y ←/→, wrap-around dentro del mismo tipo, contador y `aria-live`; cierra con botón, Escape o backdrop y devuelve el foco al trigger.
 - Assets del sitio en `img/`. Todo el material de archivo/referencia vive en `refs/` (sitio viejo, `Fotos Músico/`, snapshot de Lessonface, `design/hero.jpeg`, `design/piano.jpeg`, `pianokeys/`).
 - `refs/` está excluido del deploy por `.vercelignore`; no se sirve públicamente.
 - Las specs de cambios de diseño viven en `specs/` (también excluido del deploy); las del teclado del hero son `specs/piano-hero.md` y `specs/piano-hero-interactive.md`.
