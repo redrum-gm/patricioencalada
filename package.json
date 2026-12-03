@@ -4,6 +4,9 @@
   "engines": {
     "node": "22.x"
   },
+  "scripts": {
+    "dev": "node tools/dev-server.js"
+  },
   "dependencies": {
     "nodemailer": "10.6.1"
   }
