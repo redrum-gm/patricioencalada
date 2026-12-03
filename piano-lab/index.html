@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Ajustar el piano — Patricio Encalada</title>
+  <link rel="stylesheet" href="piano-lab.css">
+  <script src="../vendor/piano/piano.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <p class="kicker">Laboratorio · teclado del hero</p>
+      <h1>Ajusta el piano</h1>
+      <p class="switch"><a href="/">← Volver al sitio</a></p>
+      <p class="lede">
+        Mueve los controles y el teclado se actualiza. Los valores iniciales son
+        los del sitio. Cuando te guste, usa <strong>Copiar ajustes</strong> y
+        mándame el objeto: con eso ajusto el piano real. Para el look más
+        cartoon, prueba subir <strong>Bisel</strong>, <strong>Redondeo</strong> y
+        <strong>Ancho de negra</strong>.
+      </p>
+    </header>
+
+    <section class="poster" id="poster">
+      <div class="poster-body">
+        <p class="poster-kicker">Pianist · Songwriter · Teacher</p>
+        <h2 class="poster-title">Patricio<br>Encalada</h2>
+        <p class="poster-sub">Live shows in Chile &amp; online classes</p>
+        <p class="poster-foot">Concepción, Chile · Classes online</p>
+      </div>
+      <div class="keys" id="keys">
+        <img src="../img/piano-keys.jpg" alt="" width="1600" height="393">
+      </div>
+    </section>
+
+    <section class="next">
+      Contents
+    </section>
+
+    <div class="panel">
+      <fieldset class="group">
+        <legend>Cámara</legend>
+        <label class="control">
+          <span>Elevación</span>
+          <output id="elevation-value">28°</output>
+          <input id="elevation" type="range" min="14" max="58" step="1" value="28">
+        </label>
+        <label class="control">
+          <span>Campo de visión</span>
+          <output id="fov-value">34° · 73%</output>
+          <input id="fov" type="range" min="12" max="80" step="1" value="34">
+        </label>
+        <label class="control">
+          <span>Corte lateral</span>
+          <output id="bleed-value">0.00</output>
+          <input id="bleed" type="range" min="0" max="2" step="0.05" value="0">
+        </label>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Teclas</legend>
+        <label class="control">
+          <span>Teclas</span>
+          <output id="count-value">21</output>
+          <input id="count" type="range" min="7" max="28" step="1" value="21">
+        </label>
+        <label class="control">
+          <span>Profundidad</span>
+          <output id="depth-value">6.0</output>
+          <input id="depth" type="range" min="1.6" max="8" step="0.1" value="6">
+        </label>
+        <label class="control">
+          <span>Canto</span>
+          <output id="thickness-value">0.70</output>
+          <input id="thickness" type="range" min="0.3" max="1.4" step="0.01" value="0.7">
+        </label>
+        <label class="control">
+          <span>Alto de negra</span>
+          <output id="black-height-value">0.55</output>
+          <input id="black-height" type="range" min="0.25" max="0.75" step="0.01" value="0.55">
+        </label>
+        <label class="control">
+          <span>Ancho de negra</span>
+          <output id="black-width-value">0.56</output>
+          <input id="black-width" type="range" min="0.4" max="0.72" step="0.01" value="0.56">
+        </label>
+        <label class="control">
+          <span>Largo de negra</span>
+          <output id="black-depth-value">0.58</output>
+          <input id="black-depth" type="range" min="0.4" max="0.82" step="0.01" value="0.58">
+        </label>
+        <label class="control">
+          <span>Tinta</span>
+          <output id="ink-value">0.065</output>
+          <input id="ink" type="range" min="0" max="0.12" step="0.005" value="0.065">
+        </label>
+        <label class="control">
+          <span>Bisel</span>
+          <output id="bevel-value">0.022</output>
+          <input id="bevel" type="range" min="0" max="0.08" step="0.002" value="0.022">
+        </label>
+        <label class="control">
+          <span>Redondeo</span>
+          <output id="radius-value">0.050</output>
+          <input id="radius" type="range" min="0" max="0.12" step="0.005" value="0.05">
+        </label>
+        <label class="control">
+          <span>Presión</span>
+          <output id="press-value">1.37°</output>
+          <input id="press" type="range" min="0" max="3" step="0.01" value="1.37">
+        </label>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Color</legend>
+        <label class="control control--color">
+          <span>Tapa blanca</span>
+          <input id="color-white-top" type="color" value="#f7ead3">
+        </label>
+        <label class="control control--color">
+          <span>Canto blanco</span>
+          <input id="color-white-side" type="color" value="#dcc49c">
+        </label>
+        <label class="control control--color">
+          <span>Tapa negra</span>
+          <input id="color-black-top" type="color" value="#352b26">
+        </label>
+        <label class="control control--color">
+          <span>Frente negro</span>
+          <input id="color-black-side" type="color" value="#16100f">
+        </label>
+        <label class="control control--color">
+          <span>Tinta</span>
+          <input id="color-ink" type="color" value="#120d0c">
+        </label>
+        <label class="control control--color">
+          <span>Sombra</span>
+          <input id="color-shadow" type="color" value="#d2bd9b">
+        </label>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Letras y sombra</legend>
+        <label class="control">
+          <span>Tamaño de letra</span>
+          <output id="letter-value">0.42</output>
+          <input id="letter" type="range" min="0.2" max="0.5" step="0.01" value="0.42">
+        </label>
+        <label class="check"><input id="letters" type="checkbox"> Letras siempre visibles</label>
+        <label class="check"><input id="shadow" type="checkbox" checked> Sombra de contacto</label>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Layout</legend>
+        <label class="control">
+          <span>Salida lateral</span>
+          <output id="spill-x-value">116 px</output>
+          <input id="spill-x" type="range" min="0" max="320" step="4" value="116">
+        </label>
+        <label class="control">
+          <span>Salida inferior</span>
+          <output id="spill-y-value">72 px</output>
+          <input id="spill-y" type="range" min="0" max="160" step="4" value="72">
+        </label>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Audio</legend>
+        <label class="check"><input id="sound" type="checkbox" checked> Audio</label>
+        <span class="hint" id="status">Cargando samples…</span>
+      </fieldset>
+
+      <div class="actions">
+        <button id="reset" type="button" class="btn-secondary">Restablecer</button>
+        <button id="copy" type="button" class="btn-primary">Copiar ajustes</button>
+        <span class="copy-status" id="copy-status" role="status"></span>
+      </div>
+
+      <pre id="settings-output" hidden></pre>
+    </div>
+
+    <p class="credit">
+      three.js r186 (MIT) · samples de
+      <a href="https://github.com/musictheory/piano.js">musictheory/piano.js</a>
+      (MIT) / grabaciones de Mats Helgesson (CC BY 4.0)
+    </p>
+  </main>
+
+  <script type="module" src="piano-lab.js"></script>
+</body>
+</html>

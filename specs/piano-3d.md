@@ -5,8 +5,8 @@
 | Estado | v2.4 — implementado; pendiente revisión visual del usuario |
 | Fecha | 2026-12-03 |
 | Base | `specs/piano-hero-interactive.md` (histórica, superseded), `specs/piano-tracing-eval.md` (geometría del raster, histórica) y v1.0 de esta spec (raster como textura) |
-| Archivos | `piano.js`, `styles.css`, `index.html`, `script.js`, `vendor/three/`, `vendor/piano/`, `vercel.json`, `THIRD_PARTY_NOTICES.md`, `AGENTS.md` |
-| Fuera de deploy | `refs/` (prototipos: CSS 3D, three.js con raster y `toon.html` con el look actual) y `specs/` |
+| Archivos | `piano.js`, `styles.css`, `index.html`, `script.js`, `vendor/three/`, `vendor/piano/`, `piano-lab/`, `vercel.json`, `THIRD_PARTY_NOTICES.md`, `AGENTS.md` |
+| Fuera de deploy | `refs/` (prototipos históricos: CSS 3D, three.js con raster y `toon.html`) y `specs/`; el laboratorio vivo es `piano-lab/` (publicado en `/piano-lab/`, noindex) |
 
 ## 1. Objetivo
 
@@ -222,6 +222,16 @@ inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
   lo sostenido y libera las teclas; el de letras (`aria-pressed` = visibles)
   hace fade de los decals. Se ocultan hasta que la escena 3D arranca.
 
+### 4.10 Laboratorio de ajustes
+
+`piano-lab/` publica el playground en `/piano-lab/` (noindex): sliders de cámara
+(elevación, FOV, corte), teclas (cantidad 7–28, profundidad, canto, alto/ancho/largo
+de negra, tinta, bisel, redondeo, presión), colores, sombra, letras fijas, spills y
+audio. **Restablecer** vuelve a los valores del sitio; **Copiar ajustes** copia
+`const PIANO_LAB = {…}` con todas las settings para pegarlo en el chat. El
+prototipo original queda en `refs/piano3d/toon.html` y `vercel.json` redirige esa
+URL a `/piano-lab/`.
+
 ## 5. Verificación
 
 - `node --check piano.js` y `node --check script.js`.
@@ -243,8 +253,9 @@ inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
 
 ## 6. Decisiones abiertas
 
-1. **FOV**: 34° elegido por el usuario. El prototipo `refs/piano3d/toon.html`
-   tiene el slider: 19° casi sin abanico, 53° ojo de pez fuerte.
+1. **FOV**: 34° elegido por el usuario. El laboratorio `piano-lab/` tiene el
+   slider: 19° casi sin abanico, 53° ojo de pez fuerte; el prototipo histórico
+   queda en `refs/piano3d/toon.html`.
 2. **Tinta**: 0.065 (≈4.7 px a 72 px de tecla). Subir a 0.08 si se quiere más
    cómic.
 3. **Salida**: `clamp(72px, 11vw, 116px)` lateral y `clamp(44px, 5vw, 72px)`

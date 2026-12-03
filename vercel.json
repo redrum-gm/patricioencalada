@@ -1,5 +1,17 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/refs/piano3d/toon.html",
+      "destination": "/piano-lab/",
+      "permanent": false
+    },
+    {
+      "source": "/refs/piano3d/toon",
+      "destination": "/piano-lab/",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/img/(.*)",
