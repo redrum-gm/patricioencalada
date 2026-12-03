@@ -80,7 +80,11 @@
 
     // --- media viewer ---
     "Close": "Cerrar",
+    "Previous": "Anterior",
+    "Next": "Siguiente",
     "Watch on YouTube": "Ver en YouTube",
+    "Image {n} of {total}": "Imagen {n} de {total}",
+    "Video {n} of {total}": "Vídeo {n} de {total}",
 
     // --- image alt text ---
     "Three members of Cuerda Floja holding a trophy at night": "Tres integrantes de Cuerda Floja con un trofeo, de noche",
@@ -103,6 +107,12 @@
 
   function t(key) {
     return Object.prototype.hasOwnProperty.call(ES, key) ? ES[key] : key;
+  }
+
+  // t() always returns Spanish; tv() respects the active language, for strings
+  // the viewer writes itself instead of reading from the DOM.
+  function tv(key) {
+    return cur === "es" ? t(key) : key;
   }
 
   var langButtons = document.querySelectorAll("[data-lang]");
@@ -193,10 +203,15 @@
   // One <dialog> for both images and YouTube videos. Every trigger is a real
   // link, so the feature degrades to plain navigation when this never runs.
   var viewer = document.getElementById("viewer");
+  var viewerInner = viewer ? viewer.querySelector(".viewer-inner") : null;
   var viewerBody = document.getElementById("viewer-body");
   var viewerTitle = document.getElementById("viewer-title");
   var viewerClose = document.getElementById("viewer-close");
   var viewerExternal = document.getElementById("viewer-external");
+  var viewerPrev = document.getElementById("viewer-prev");
+  var viewerNext = document.getElementById("viewer-next");
+  var viewerCount = document.getElementById("viewer-count");
+  var viewerStatus = document.getElementById("viewer-status");
   var viewerState = null;
 
   function viewerIsOpen() {
@@ -227,50 +242,131 @@
     return m ? m[1] : "";
   }
 
-  function refreshViewerLabels() {
-    if (!viewerState || !viewerIsOpen()) return;
-    var title = triggerTitle(viewerState.trigger);
-    if (viewerTitle) viewerTitle.textContent = title;
-    var frame = viewerBody.querySelector(".viewer-frame");
-    if (frame) frame.setAttribute("title", title);
-    var img = viewerBody.querySelector(".viewer-img");
-    if (img) img.setAttribute("alt", triggerAlt(viewerState.trigger));
+  // Same-type siblings in DOM order: images browse images, videos browse videos.
+  function siblingsOf(type) {
+    return Array.prototype.slice.call(document.querySelectorAll('[data-viewer="' + type + '"]'));
   }
 
-  function openViewer(opts) {
-    if (!viewer) return;
-    viewerState = opts;
-    var title = opts.title || "";
-    if (viewerTitle) viewerTitle.textContent = title;
+  function currentTrigger() {
+    return viewerState ? viewerState.list[viewerState.index] : null;
+  }
 
+  // The caption bar must line up with the media, not with the widest caption.
+  // A 300px photo would otherwise get a 600px bar hanging off to the left.
+  function syncInnerWidth() {
+    if (!viewerInner) return;
+    var media = viewerBody.firstElementChild;
+    if (!media) return;
+    var w = media.getBoundingClientRect().width;
+    if (w > 0) viewerInner.style.width = Math.ceil(w) + "px";
+  }
+
+  function renderMedia() {
+    var a = currentTrigger();
+    if (!a) return;
+    // Release the previous width first: max-width:100% would otherwise clamp the
+    // new media to the old container and a small photo would stick to the next.
+    if (viewerInner) viewerInner.style.width = "";
     viewerBody.innerHTML = "";
-
-    if (opts.type === "video") {
+    if (viewerState.type === "video") {
       var frame = document.createElement("iframe");
       frame.className = "viewer-frame";
       frame.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
       frame.setAttribute("allowfullscreen", "");
       frame.setAttribute("frameborder", "0");
-      frame.setAttribute("title", title);
+      frame.setAttribute("title", triggerTitle(a));
       // Set src last: nothing is requested until the dialog is actually opening.
-      frame.setAttribute("src", "https://www.youtube-nocookie.com/embed/" + opts.src + "?autoplay=1&rel=0");
+      frame.setAttribute("src", "https://www.youtube-nocookie.com/embed/" + videoId(a) + "?autoplay=1&rel=0");
       viewerBody.appendChild(frame);
-      if (viewerExternal) {
-        viewerExternal.hidden = false;
-        viewerExternal.setAttribute("href", "https://www.youtube.com/watch?v=" + opts.src);
-      }
     } else {
       var img = document.createElement("img");
       img.className = "viewer-img";
-      img.setAttribute("alt", opts.alt || "");
-      img.setAttribute("src", opts.src);
+      img.setAttribute("alt", triggerAlt(a));
+      img.setAttribute("src", a.getAttribute("href"));
+      img.addEventListener("load", syncInnerWidth);
       viewerBody.appendChild(img);
-      if (viewerExternal) {
+      if (img.complete) syncInnerWidth();
+    }
+    syncInnerWidth();
+  }
+
+  function renderBar() {
+    var a = currentTrigger();
+    if (!a) return;
+    var total = viewerState.list.length;
+    var n = viewerState.index + 1;
+    var title = triggerTitle(a);
+    var single = total < 2;
+
+    if (viewerTitle) viewerTitle.textContent = title;
+    if (viewerCount) {
+      viewerCount.textContent = n + " / " + total;
+      viewerCount.hidden = single;
+    }
+    if (viewerPrev) {
+      viewerPrev.hidden = single;
+      viewerPrev.setAttribute("aria-label", tv("Previous"));
+    }
+    if (viewerNext) {
+      viewerNext.hidden = single;
+      viewerNext.setAttribute("aria-label", tv("Next"));
+    }
+    if (viewerClose) viewerClose.setAttribute("aria-label", tv("Close"));
+
+    // One announcement per change, instead of a silent counter.
+    if (viewerStatus) {
+      var key = viewerState.type === "video" ? "Video {n} of {total}" : "Image {n} of {total}";
+      var said = tv(key).replace("{n}", n).replace("{total}", total);
+      viewerStatus.textContent = title ? said + ": " + title : said;
+    }
+
+    var frame = viewerBody.querySelector(".viewer-frame");
+    if (frame) frame.setAttribute("title", title);
+
+    if (viewerExternal) {
+      if (viewerState.type === "video") {
+        viewerExternal.hidden = false;
+        viewerExternal.textContent = tv("Watch on YouTube");
+        viewerExternal.setAttribute("href", "https://www.youtube.com/watch?v=" + videoId(a));
+      } else {
         viewerExternal.hidden = true;
         viewerExternal.removeAttribute("href");
       }
     }
+  }
 
+  function render() {
+    renderMedia();
+    renderBar();
+  }
+
+  function refreshViewerLabels() {
+    if (!viewerState || !viewerIsOpen()) return;
+    renderBar();
+  }
+
+  function step(delta) {
+    if (!viewerState) return;
+    var total = viewerState.list.length;
+    if (total < 2) return;
+    // Wrap-around: the counter always shows where you are, and no arrow is ever
+    // a dead end on a set this small.
+    viewerState.index = (viewerState.index + delta + total) % total;
+    render();
+  }
+
+  function openViewer(a) {
+    if (!viewer || !a) return;
+    var type = a.getAttribute("data-viewer") === "video" ? "video" : "image";
+    var list = siblingsOf(type);
+    var index = list.indexOf(a);
+    viewerState = {
+      type: type,
+      list: list,
+      index: index < 0 ? 0 : index,
+      trigger: a
+    };
+    render();
     if (typeof viewer.showModal === "function") viewer.showModal();
     else viewer.setAttribute("open", "");
     document.body.classList.add("viewer-open");
@@ -279,6 +375,8 @@
 
   function finishClose() {
     if (viewerBody) viewerBody.innerHTML = "";
+    if (viewerInner) viewerInner.style.width = "";
+    if (viewerStatus) viewerStatus.textContent = "";
     document.body.classList.remove("viewer-open");
     var trigger = viewerState && viewerState.trigger;
     viewerState = null;
@@ -298,17 +396,28 @@
     // A native <dialog> fires "close" for the button, for Escape and for close().
     viewer.addEventListener("close", finishClose);
     if (viewerClose) viewerClose.addEventListener("click", closeViewer);
+    if (viewerPrev) viewerPrev.addEventListener("click", () => step(-1));
+    if (viewerNext) viewerNext.addEventListener("click", () => step(1));
     viewer.addEventListener("keydown", e => {
-      // Escape is handled here so it also works when showModal() is unavailable;
-      // preventDefault keeps the native cancel from closing a second time.
       if (e.key === "Escape") {
+        // Handled here so it also works when showModal() is unavailable;
+        // preventDefault keeps the native cancel from closing a second time.
         e.preventDefault();
         closeViewer();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        step(1);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        step(-1);
       }
     });
     viewer.addEventListener("click", e => {
       // With showModal() the backdrop reports the dialog itself as the target.
       if (e.target === viewer) closeViewer();
+    });
+    window.addEventListener("resize", () => {
+      if (viewerIsOpen()) syncInnerWidth();
     });
   }
 
@@ -319,22 +428,7 @@
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (typeof e.button === "number" && e.button !== 0) return;
     e.preventDefault();
-    if (a.getAttribute("data-viewer") === "video") {
-      openViewer({
-        type: "video",
-        src: videoId(a),
-        title: triggerTitle(a),
-        trigger: a
-      });
-    } else {
-      openViewer({
-        type: "image",
-        src: a.getAttribute("href"),
-        title: triggerTitle(a),
-        alt: triggerAlt(a),
-        trigger: a
-      });
-    }
+    openViewer(a);
   });
 
   function makeNoise(size, alpha) {
