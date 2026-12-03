@@ -1,0 +1,31 @@
+# AGENTS.md
+
+Contexto del proyecto para agentes que trabajen en este repo.
+
+## Proyecto
+
+- Sitio estático de una página para **Patricio Encalada** (pianista, compositor y profesor de música, Concepción, Chile).
+- **Sin build, sin package manager, sin tests.** El sitio usa `index.html` + `styles.css` + `script.js` (template Crimson Press Kit, vanilla HTML/CSS/JS). No hay dependencias npm.
+- Inglés por defecto; el botón `#lang` (en la sección Contents) alterna a español con el diccionario `ES` de `script.js` y atributos `data-es` para headings partidos.
+- Assets del sitio en `img/`. Todo el material de archivo/referencia vive en `refs/` (sitio viejo, `Fotos Músico/`, snapshot de Lessonface, `design/hero.jpeg`, `design/piano.jpeg`, `pianokeys/`).
+- `refs/` está excluido del deploy por `.vercelignore`; no se sirve públicamente.
+
+## Git y cuentas
+
+- Remote: `git@github.com:redrum-gm/patricioencalada.git` (público), branch por defecto `main`.
+- Dueño del repo: cuenta `redrum-gm` (Patricio). El clon local vive en `~/jnazar/patricioencalada`, así que aplica la identidad personal: `JP Nazar <jp.nazar@gmail.com>` y `~/.ssh/id_ed25519_personal` (no la de ICE).
+- No commitear ni pushear sin que el usuario lo pida.
+
+## Secretos y env
+
+- `.env` (ignorado por git) contiene el placeholder `GITHUB_PAT` para el PAT de la cuenta `redrum-gm`. Se rellena solo en local y **nunca se versiona**.
+- `.env.example` es la plantilla versionable de esa variable.
+- Git **no** lee `.env` automáticamente: cualquier script que lo use debe cargarlo explícito (p. ej. `set -a; . ./.env; set +a`) o pasarlo vía credential helper / `GIT_ASKPASS`. No incrustar el token en la URL del remote.
+- `.gitignore` ignora `.DS_Store`; ya no hay `.DS_Store` trackeados en el sitio (el de `refs/Fotos Músico/` queda dentro de `refs/`).
+
+## Edición y verificación
+
+- Al agregar o cambiar texto visible en inglés, agregar también su clave en `ES` (`script.js`) o su `data-es` si es un heading con `<br>`/`<span>`; si falta, la versión en español queda en inglés. Lo mismo para `alt`/`aria-label`/`placeholder`.
+- Preview: `python3 -m http.server` desde la raíz del repo.
+- No hay lint/typecheck/tests. La verificación visual la hace el usuario en un navegador real; no correr Playwright ni capturas salvo que se pida explícitamente.
+- Deploy: Vercel zero-config (preset Other, sin build), proyecto en la cuenta de Pato. `vercel.json` solo define `cleanUrls` y cache de `/img/`.
