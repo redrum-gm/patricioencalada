@@ -5,7 +5,9 @@ Contexto del proyecto para agentes que trabajen en este repo.
 ## Proyecto
 
 - Sitio estático de una página para **Patricio Encalada** (pianista, compositor y profesor de música, Concepción, Chile).
-- **Sin build, sin package manager, sin tests.** El sitio usa `index.html` + `styles.css` + `script.js` (template Crimson Press Kit, vanilla HTML/CSS/JS). No hay dependencias npm.
+- **Sin build ni tests.** El sitio usa `index.html` + `styles.css` + `script.js` (template Crimson Press Kit, vanilla HTML/CSS/JS). La única dependencia npm es `nodemailer`, usada por la función `api/contact.js` que envía el formulario; `package.json`/`package-lock.json` existen solo para eso.
+- El formulario de reserva (`#query-form`) hace `POST /api/contact` y, si falla, cae a `mailto:patricioencaladar@gmail.com`. La función valida nombre/email/mensaje, descarta el honeypot `company` y envía por Gmail SMTP a `CONTACT_TO` (por defecto `GMAIL_USER`).
+- Todas las direcciones visibles y los `mailto:` del sitio usan `patricioencaladar@gmail.com`; la única referencia vieja a `patosnw@gmail.com` queda en `refs/` (material de archivo, fuera del deploy).
 - Inglés por defecto; el switch EN/ES está en el cover, arriba a la derecha, y alterna con el diccionario `ES` de `script.js` y atributos `data-es` para headings partidos. Los botones usan `data-lang` y el switch se excluye del motor i18n con `data-i18n-skip`.
 - El visor de medios es un único `<dialog id="viewer">`: abre imágenes (`data-viewer="image"`) y videos de YouTube (`data-viewer="video"` + `data-video`), con prev/next y ←/→, wrap-around dentro del mismo tipo, contador y `aria-live`; cierra con botón, Escape o backdrop y devuelve el foco al trigger.
 - Assets del sitio en `img/`. Todo el material de archivo/referencia vive en `refs/` (sitio viejo, `Fotos Músico/`, snapshot de Lessonface, `design/hero.jpeg`, `design/piano.jpeg`, `pianokeys/`).
@@ -26,13 +28,16 @@ Contexto del proyecto para agentes que trabajen en este repo.
 ## Secretos y env
 
 - `.env` (ignorado por git) contiene el placeholder `GITHUB_PAT` para el PAT de la cuenta `redrum-gm`. Se rellena solo en local y **nunca se versiona**.
-- `.env.example` es la plantilla versionable de esa variable.
+- `.env.example` es la plantilla versionable de `GITHUB_PAT` y de las variables del formulario.
+- El formulario usa `GMAIL_USER` (la cuenta de Pato) y `GMAIL_APP_PASSWORD` (App Password de 16 caracteres, no la contraseña normal) como env vars del proyecto Vercel de Pato. `CONTACT_TO` es opcional. Se cargan en Vercel → Settings → Environment Variables y requieren redeploy; nunca se commitean.
+- El App Password se genera en https://myaccount.google.com/apppasswords y requiere 2FA activa en la cuenta. Si se filtra, se revoca en la misma página.
+- Para probar el formulario en local hace falta `vercel dev` con `.env.local` (ignorado por git) o las variables exportadas en la shell. Sin `GMAIL_APP_PASSWORD`, la función responde 500 y el cliente abre el `mailto` como fallback.
 - Git **no** lee `.env` automáticamente: cualquier script que lo use debe cargarlo explícito (p. ej. `set -a; . ./.env; set +a`) o pasarlo vía credential helper / `GIT_ASKPASS`. No incrustar el token en la URL del remote.
-- `.gitignore` ignora `.DS_Store`; ya no hay `.DS_Store` trackeados en el sitio (el de `refs/Fotos Músico/` queda dentro de `refs/`).
+- `.gitignore` ignora `.DS_Store`, `node_modules/` y `.vercel/`; ya no hay `.DS_Store` trackeados en el sitio (el de `refs/Fotos Músico/` queda dentro de `refs/`).
 
 ## Edición y verificación
 
 - Al agregar o cambiar texto visible en inglés, agregar también su clave en `ES` (`script.js`) o su `data-es` si es un heading con `<br>`/`<span>`; si falta, la versión en español queda en inglés. Lo mismo para `alt`/`aria-label`/`placeholder`.
-- Preview: `python3 -m http.server` desde la raíz del repo.
-- No hay lint/typecheck/tests. La verificación visual la hace el usuario en un navegador real; no correr Playwright ni capturas salvo que se pida explícitamente.
-- Deploy: Vercel zero-config (preset Other, sin build), proyecto en la cuenta de Pato. `vercel.json` solo define `cleanUrls` y cache de `/img/`.
+- Preview estático: `python3 -m http.server` desde la raíz del repo (no sirve `/api/contact`). Para probar el envío: `vercel dev` con `.env.local`.
+- No hay lint/typecheck/tests. Verificación rápida: `node --check api/contact.js` y `node --check script.js`. La verificación visual la hace el usuario en un navegador real; no correr Playwright ni capturas salvo que se pida explícitamente.
+- Deploy: Vercel zero-config (preset Other, sin build), proyecto en la cuenta de Pato. Vercel detecta `api/contact.js` y lo compila como función Node. `vercel.json` define `cleanUrls` y cache de `/img/`.

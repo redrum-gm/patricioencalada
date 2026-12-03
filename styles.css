@@ -1143,6 +1143,23 @@ button {
 	min-height: 1em;
 }
 
+.q-note.is-ok {
+	color: var(--ink);
+}
+
+.q-send:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
+.q-hp {
+	position: absolute;
+	left: -9999px;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+}
+
 .contact-links {
 	display: flex;
 	flex-direction: column;
@@ -1164,6 +1181,7 @@ button {
 	font-weight: 700;
 	text-transform: uppercase;
 	font-size: 0.9rem;
+	overflow-wrap: anywhere;
 	transition: color 0.25s ease;
 }
 

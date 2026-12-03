@@ -76,7 +76,9 @@
     "Back to contents": "Volver al índice",
     "Please add a name & email.": "Agrega un nombre y un correo.",
     "That email looks off.": "Ese correo no parece válido.",
-    "Opening your email app…": "Abriendo tu app de correo…",
+    "Sending…": "Enviando…",
+    "Thanks! I'll get back to you soon.": "¡Gracias! Te responderé pronto.",
+    "Couldn't send. Opening your email app…": "No se pudo enviar. Abriendo tu app de correo…",
 
     // --- media viewer ---
     "Close": "Cerrar",
@@ -502,22 +504,55 @@
       var el = form.querySelector('[name="' + n + '"]');
       return el ? el.value.trim() : "";
     };
+    var send = form.querySelector(".q-send");
+    var sending = false;
+    var setNote = function (key, ok) {
+      note.textContent = tv(key);
+      note.classList.toggle("is-ok", !!ok);
+    };
+    var mailto = function (name, email, message) {
+      var body = "Name: " + name + "\nEmail: " + email + "\n\n" + message;
+      location.href = "mailto:patricioencaladar@gmail.com" + "?subject=" + encodeURIComponent("Class booking – " + name) + "&body=" + encodeURIComponent(body);
+    };
     form.addEventListener("submit", e => {
       e.preventDefault();
+      if (sending) return;
       var name = field("name");
       var email = field("email");
       var message = field("message");
       if (!name || !email) {
-        note.textContent = t("Please add a name & email.");
+        setNote("Please add a name & email.");
         return;
       }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        note.textContent = t("That email looks off.");
+      if (!/^[^\s@,;<>()"\[\]\\]+@[^\s@,;<>()"\[\]\\]+\.[^\s@,;<>()"\[\]\\]+$/.test(email)) {
+        setNote("That email looks off.");
         return;
       }
-      note.textContent = t("Opening your email app…");
-      var body = "Name: " + name + "\nEmail: " + email + "\n\n" + message;
-      location.href = "mailto:patosnw@gmail.com" + "?subject=" + encodeURIComponent("Class booking – " + name) + "&body=" + encodeURIComponent(body);
+      setNote("Sending…");
+      sending = true;
+      if (send) send.disabled = true;
+      fetch("/api/contact", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          name: name,
+          email: email,
+          message: message,
+          company: field("company")
+        })
+      }).then(res => {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        form.reset();
+        setNote("Thanks! I'll get back to you soon.", true);
+      }).catch(() => {
+        setNote("Couldn't send. Opening your email app…");
+        mailto(name, email, message);
+      }).finally(() => {
+        sending = false;
+        if (send) send.disabled = false;
+      });
     });
   }
 })();
