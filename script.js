@@ -105,7 +105,7 @@
     return Object.prototype.hasOwnProperty.call(ES, key) ? ES[key] : key;
   }
 
-  var btn = document.getElementById("lang");
+  var langButtons = document.querySelectorAll("[data-lang]");
   var T0 = document.title;
   var orig = new Map();
   var origA = new Map();
@@ -132,7 +132,7 @@
     var n;
     while (n = w.nextNode()) {
       var parent = n.parentNode;
-      if (parent && parent.closest && parent.closest("script,style,[data-es],#viewer-body,#viewer-title")) continue;
+      if (parent && parent.closest && parent.closest("script,style,[data-es],#viewer-body,#viewer-title,[data-i18n-skip]")) continue;
       if (!orig.has(n)) {
         // Keys are whitespace-normalised: the markup wraps sentences across lines,
         // so a raw text node carries newlines and tabs that a plain key would miss.
@@ -148,7 +148,7 @@
 
     // 3. Attributes that carry visible or assistive text.
     document.querySelectorAll("[aria-label],[alt],[placeholder]").forEach(e => {
-      if (e === btn) return;
+      if (e.closest && e.closest("[data-i18n-skip]")) return;
       if (viewerBody && viewerBody.contains(e)) return;
       var o = origA.get(e) || {};
       ATTRS.forEach(at => {
@@ -162,7 +162,11 @@
     // 4. Document-level state.
     document.title = l === "es" ? t(T0) : T0;
     document.documentElement.lang = l;
-    if (btn) btn.textContent = l === "es" ? "EN" : "ES";
+    langButtons.forEach(b => {
+      var active = b.getAttribute("data-lang") === l;
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-pressed", active ? "true" : "false");
+    });
     try {
       localStorage.setItem("lang", l);
     } catch (e) {}
@@ -177,12 +181,12 @@
   } catch (e) {}
   if (cur !== "es") cur = "en";
 
-  if (btn) {
-    btn.addEventListener("click", () => {
-      cur = cur === "es" ? "en" : "es";
+  langButtons.forEach(b => {
+    b.addEventListener("click", () => {
+      cur = b.getAttribute("data-lang");
       apply(cur);
     });
-  }
+  });
   apply(cur);
 
   // --- media viewer ---------------------------------------------------------
