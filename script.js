@@ -433,9 +433,14 @@
     if (viewerStatus) viewerStatus.textContent = "";
     if (viewer) viewer.classList.remove("viewer--class");
     document.body.classList.remove("viewer-open");
-    var trigger = viewerState && viewerState.trigger;
+    var state = viewerState;
+    var book = state && state.toBook ? document.getElementById("book") : null;
     viewerState = null;
-    if (trigger && trigger.focus) trigger.focus();
+    if (state && state.trigger && state.trigger.focus) {
+      if (book) state.trigger.focus({ preventScroll: true });
+      else state.trigger.focus();
+    }
+    if (book) book.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function closeViewer() {
@@ -471,6 +476,15 @@
       // With showModal() the backdrop reports the dialog itself as the target.
       if (e.target === viewer) closeViewer();
     });
+    if (viewerBody) {
+      viewerBody.addEventListener("click", e => {
+        var cta = e.target && e.target.closest ? e.target.closest(".class-cta") : null;
+        if (!cta || !viewerState) return;
+        e.preventDefault();
+        viewerState.toBook = true;
+        closeViewer();
+      });
+    }
     window.addEventListener("resize", () => {
       if (viewerIsOpen()) syncInnerWidth();
     });
