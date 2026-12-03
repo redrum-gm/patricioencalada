@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | v0.5 — responsive + hover sound implementados, pendiente revisión visual |
+| Estado | v0.6 — geometría calibrada + corte limpio + hover sound, pendiente revisión visual |
 | Fecha | 2026-12-02 |
 | Base | `specs/piano-hero.md` v0.2, implementada en el PR #6 |
 | Librería | `refs/pianokeys/` — `@jesperdj/pianokeys` 1.0.7, MIT, ES module, ~11 KB, sin dependencias |
@@ -42,20 +42,15 @@ Mantener el teclado dibujado a mano del pie del cover (`img/piano-keys.jpg`) y s
 - El contenedor pasa a `position: relative`; la imagen queda estática y el SVG se posiciona con `position: absolute; top: 0; left: 0; width: 100%; height: auto;`.
 - El grano del cover no llega a la capa si el contenedor se posiciona; se agrega un grano local con `.cover-keys::after` (`var(--noise)`, `mix-blend-mode: multiply`, `opacity: 0.28`, `pointer-events: none`, `z-index: 2`) para que la imagen y el highlight mantengan la textura del póster.
 
-### 3.2 Geometría alineada a la imagen
+### 3.2 Geometría calibrada sobre la imagen
 
-La capa tiene que usar la misma escala que la imagen, no la del contenedor recortado:
+El dibujo tiene **16 teclas blancas (C3–D5) y 11 negras**, no 15/10. La grilla uniforme anterior dejaba el límite de una blanca a ~38% de tecla de promedio (hasta 76% en D5) y las negras 17% más angostas; ver `specs/piano-tracing-eval.md`.
 
-- La imagen mide 1600×393 y se muestra a `width: 100%` (1040px en desktop), o sea 1040×255. El contenedor la recorta a 200px de alto (`aspect-ratio: 5.2/1`).
-- El SVG de la capa usa `viewBox` 1040×255, también recortado por el contenedor. Así las teclas de la capa y las del dibujo comparten posición y escala.
-- Opciones de PianoKeys:
-  - `lowest: 'C3'`, `highest: 'C5'` → 15 teclas blancas.
-  - `keyStrokeWidth: 0`, `keyHeight: 255`, `keyWidth: 69.3333` → `viewBox` 1040×255.
-  - `blackKeyWidth: 40`, `blackKeyHeightRatio: 0.59`, `spacing: 0`.
-  - `keyStroke: 'transparent'`, `whiteKeyFill: 'transparent'`, `blackKeyFill: 'transparent'`.
-  - `keysAreRounded: true`; después de montar, `rx/ry = 5`.
-- La primera tecla empieza en `x=0` y la última termina en `x=1040`; las negras caen en los límites de las blancas, igual que el dibujo. La librería reserva 1px para el stroke aunque `keyStrokeWidth` sea 0, así que `piano.js` resta 1 al `x` de cada `rect` para que la capa cubra 0..1040 y calce con el dibujo. El pequeño desfase vertical del trazo a mano (la capa empieza en `y=0` y el dibujo deja unos píxeles de rojo arriba) queda sobre el fondo crimson y no se nota con el highlight translúcido.
-- El círculo C4 se elimina después de montar.
+- `DRAWN_KEYS` guarda los 27 pares `[x, ancho]` medidos en unidades del `viewBox` de 16 teclas, y `KEY_BOTTOM`/`BLACK_KEY_BOTTOM` las alturas. Los `rect` de PianoKeys se sobreescriben después de construir; no hay paths.
+- Para mostrar N teclas, el borde derecho es el de la N-ésima blanca (`boundary = x + ancho`). La escala es `1040 / boundary`: la imagen se dibuja a `scale × 100%`, el contenedor usa `aspect-ratio: 5.2 × boundary / 1040` y el overlay `keyHeight = 255 × scale`; el `viewBox` sigue midiendo 1040 de ancho.
+- N se limita a los valores limpios **7/10/14/16** (B3/E4/B4/D5): esos límites no tienen tecla negra, así el corte derecho termina en una blanca completa, sin media negra y sin fade.
+- `keyWidth: 1040 / keys` se mantiene solo para fijar el ancho del `viewBox`; `x`/`width`/`height` de cada `rect` salen de la tabla. Se eliminó el ajuste `x - 1`.
+- El círculo C4 se elimina después de montar; `rx`/`ry = 5`.
 
 ### 3.3 Colores y highlight
 
@@ -108,38 +103,44 @@ La capa tiene que usar la misma escala que la imagen, no la del contenedor recor
 - Hover sobre cada tecla blanca/negra: el highlight cae sobre la tecla dibujada, sin quedar pegado ni desalineado, y suena una nota suave después del primer click que desbloquea el audio.
 - Click/mousedown/up: press/release; una nota por click, sin doble disparo.
 - Touch: tap en mobile, scroll vertical sigue funcionando; sin notas al hacer scroll.
-- Redimensionar 320/375/480/767/768/1040/1440: la cantidad de teclas cambia con el ancho, la imagen y la capa mantienen el mismo calce y el fade del borde derecho se ve parejo.
-- Sin JS: se ve la imagen completa y nada más.
+- Redimensionar 320/375/480/672/840/1040/1440: N cambia entre 7/10/14/16, la imagen y la capa mantienen el mismo calce y el corte derecho termina en una blanca completa (B3/E4/B4/D5), sin media negra ni fade.
+- Alinear el highlight con las teclas dibujadas: el error esperado es ≤1,5 px de imagen (≤1 VB) según `specs/piano-tracing-eval.md`.
+- Sin JS: se ve la imagen completa de 16 teclas y nada más.
 - ES/EN intacto; consola sin errores; los otros cuatro spirals siguen.
 - Si el sonido no convence, se puede quitar sin tocar el render.
 
-### 3.9 Responsive (fit continuo)
+### 3.9 Responsive (fit con corte limpio)
 
-- La cantidad de teclas visibles se calcula con `N = clamp(round(ancho / 48), 7, 15)`: se muestran solo las primeras N teclas desde C3 y el resto queda fuera de cuadro.
+- `target = clamp(round(ancho / 48), 7, 16)`; N se baja al mayor valor limpio ≤ target: **7, 10, 14 o 16**.
 - `piano.js` recalcula N con `ResizeObserver` (fallback `window.resize`) y reconstruye la capa SVG solo cuando N cambia. Los pointer events se vuelven a enganchar en cada reconstrucción.
-- La imagen se escala a `15/N × 100%` y el contenedor la recorta por la derecha; el `aspect-ratio` del contenedor pasa a `5.2 × N/15`.
-- La capa usa `keyWidth = 1040/N`, `keyHeight = 255 × 15/N`, `blackKeyWidth = 40 × 15/N` y `highest` = la N-ésima tecla blanca desde C3. El `viewBox` sigue midiendo 1040 de ancho.
-- Un `mask-image` con `--keys-fade = 30/N %` desvanece ~0.3 tecla en el borde derecho; así la media tecla negra que queda en el corte no se ve dura.
-- Sin JS, los defaults de CSS muestran la imagen completa de 15 teclas sin fade.
+- Para cada N, `boundary` = borde derecho de la N-ésima blanca en `DRAWN_KEYS`; `scale = 1040 / boundary`. La imagen se dibuja a `scale × 100%`, el contenedor usa `aspect-ratio: 5.2 × boundary / 1040`, y el overlay escala `x`/ancho/alto por `scale`.
+- El corte derecho es el borde de la N-ésima blanca: **sin `mask`, sin fade y sin media tecla negra**. La esquina redondeada del cover cierra el borde.
+- Sin JS, los defaults de CSS muestran la imagen completa de 16 teclas.
+- Trade-off: los N limpios son 7/10/14/16; el ancho promedio de la blanca salta en los umbrales (p. ej. ~65 → 46px al pasar de 7 a 10 teclas). Es el precio del corte limpio; si molesta, se puede volver al fit continuo + fade.
 
-| Ancho del contenedor | N | Tecla blanca | Rango visible |
+| Ancho del contenedor | N | Rango visible | Promedio de blanca |
 |---|---|---|---|
-| 300px | 7 | 42.9px | C3–B3 |
-| 355px | 7 | 50.7px | C3–B3 |
-| 460px | 10 | 46.0px | C3–E4 |
-| 480px | 10 | 48.0px | C3–E4 |
-| 712px | 15 | 47.5px | C3–C5 |
-| 1040px | 15 | 69.3px | C3–C5 |
+| 300px | 7 | C3–B3 | 42.9px |
+| 355px | 7 | C3–B3 | 50.7px |
+| 460px | 10 | C3–E4 | 46.0px |
+| 480px | 10 | C3–E4 | 48.0px |
+| 672px | 14 | C3–B4 | 48.0px |
+| 840px | 16 | C3–D5 | 52.5px |
+| 1040px | 16 | C3–D5 | 65.0px |
+
+Los anchos dibujados varían ±13% alrededor del promedio (A3 es la más ancha, D5 la más angosta); la tabla muestra el promedio `ancho / N`.
 
 ## 4. Decisiones tomadas (2026-12-02)
 
 | Tema | Decisión |
 |---|---|
 | Render | Imagen a mano + overlay SVG transparente de PianoKeys. |
+| Geometría | Tabla calibrada `DRAWN_KEYS` de 16 blancas (C3–D5) y 11 negras, medida de `img/piano-keys.jpg`; sin paths. |
 | Look | El dibujo se mantiene; la capa aporta highlights vectoriales limpios y el grain sigue sobre el conjunto. |
 | Sonido | Visual + nota sintetizada suave al click y al hover de mouse (más suave, con throttle). |
 | Touch | Mouse + touch con pointer events. |
-| Responsive | Fit continuo con objetivo de 48px por tecla blanca, entre 7 y 15 teclas; la imagen y la capa se recortan por la derecha con un fade angosto. |
+| Responsive | Fit con objetivo de 48px, N limpios 7/10/14/16; la imagen y la capa se escalan por el borde de la N-ésima blanca (`1040 / boundary`). |
+| Borde | Corte limpio en el borde de la N-ésima blanca (B3/E4/B4/D5), sin fade ni media tecla negra. |
 | PR | Mismo PR #8 (`piano-hero-interactive`), porque sigue abierto. |
 
 ## 5. Decisiones abiertas
@@ -147,7 +148,7 @@ La capa tiene que usar la misma escala que la imagen, no la del contenedor recor
 1. **Opacidad del highlight**: 0.32 hover / 0.5 pressed (punto de partida) vs. más sutil o más marcado. Se ajusta en la revisión visual.
 2. **Accesibilidad**: dejar `aria-hidden` en v1 (recomendado) vs. agregar roles/tabindex por tecla desde el principio.
 3. **Glissando**: no en v1 (recomendado) vs. arrastrar entre teclas.
-4. **Ajuste del fit**: 48px de objetivo, rango 7–15 y fade de ~0.3 tecla son el punto de partida; se pueden mover después de la revisión visual.
+4. **Ajuste del fit**: 48px de objetivo, N limpios 7/10/14/16 y escala por borde de tecla; el salto de ancho promedio en los umbrales (~65 → 46px al pasar de 7 a 10) es el trade-off del corte limpio. Se puede volver al fit continuo + fade si molesta.
 5. **Hover sound**: nivel 0.08 y throttle 60ms son el punto de partida; se pueden subir/bajar o apagar sin tocar el render.
 
 ## 6. Fuera de alcance
@@ -165,3 +166,4 @@ La capa tiene que usar la misma escala que la imagen, no la del contenedor recor
 - **v0.3** (2026-12-02): implementado en `piano-hero-interactive`: vendor MIT, `piano.js` (overlay, pointer events, Web Audio), HTML/CSS, `THIRD_PARTY_NOTICES.md` y `AGENTS.md`. Harness headless 32/32; `piano.js` y el vendor se sirven 200 como módulos. Pendiente revisión visual en navegador.
 - **v0.4** (2026-12-02): responsive con fit continuo (48px, 7–15 teclas), recorte de la imagen y la capa por la derecha y fade angosto. Harness 40/40 (incluye reconstrucción a 7 teclas y reenganche de pointer events).
 - **v0.5** (2026-12-02): el hover de mouse suena (nivel 0.08, throttle 60ms); el primer `pointerdown` en cualquier parte desbloquea el `AudioContext`. Harness 41/41 con el check de hover sound.
+- **v0.6** (2026-12-03): geometría calibrada de 16 blancas (C3–D5) y 11 negras (`DRAWN_KEYS`), escala `1040 / boundary` y N limpios 7/10/14/16; se elimina el fade y el corte termina en una blanca completa. Harness 40/40 (27 rects a 16 teclas, 12 a 7, borde 1040).
