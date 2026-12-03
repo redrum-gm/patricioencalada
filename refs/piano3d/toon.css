@@ -128,7 +128,10 @@ h1 {
   margin: 0 calc(-1 * var(--spill-x)) calc(-1 * var(--spill-y));
   overflow: visible;
   touch-action: pan-y;
+  -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   isolation: isolate;
 }
 
@@ -151,6 +154,10 @@ h1 {
   height: 100%;
   cursor: pointer;
   touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* --- controls ---------------------------------------------------------- */

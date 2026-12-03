@@ -171,6 +171,10 @@ inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
   `overflow: hidden` y `aspect-ratio: 4.07` (el del raster). El grano se mantiene.
 - `#cover-keys` sigue `aria-hidden="true"`; el teclado es decorativo.
 - `touch-action: pan-y`: el scroll vertical sigue funcionando.
+- `user-select: none` (+ `-webkit-user-select`, `-webkit-touch-callout` y
+  `-webkit-tap-highlight-color: transparent`) en `.cover`, `.cover-keys` y el
+  canvas: un touch sobre las teclas no selecciona el texto del cover ni deja el
+  highlight del tap.
 
 ### 4.9 Teclado de la computadora
 
