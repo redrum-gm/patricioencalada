@@ -283,18 +283,20 @@ button {
 .cover-keys {
 	position: relative;
 	flex-shrink: 0;
-	aspect-ratio: 5.2 / 1;
+	aspect-ratio: var(--keys-aspect, 5.2);
 	min-height: 64px;
 	margin: 28px -22px -28px;
 	overflow: hidden;
 	background: var(--crimson);
 	touch-action: pan-y;
 	user-select: none;
+	-webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--keys-fade, 0%)), transparent 100%);
+	mask-image: linear-gradient(to right, #000 calc(100% - var(--keys-fade, 0%)), transparent 100%);
 }
 
 .cover-keys img {
 	display: block;
-	width: 100%;
+	width: var(--keys-image-width, 100%);
 	height: auto;
 }
 

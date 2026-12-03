@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | v0.3 — implementado, pendiente revisión visual |
+| Estado | v0.4 — responsive implementado, pendiente revisión visual |
 | Fecha | 2026-12-02 |
 | Base | `specs/piano-hero.md` v0.2, implementada en el PR #6 |
 | Librería | `refs/pianokeys/` — `@jesperdj/pianokeys` 1.0.7, MIT, ES module, ~11 KB, sin dependencias |
@@ -107,10 +107,28 @@ La capa tiene que usar la misma escala que la imagen, no la del contenedor recor
 - Hover sobre cada tecla blanca/negra: el highlight cae sobre la tecla dibujada, sin quedar pegado ni desalineado.
 - Click/mousedown/up: press/release; una nota por click, sin doble disparo.
 - Touch: tap en mobile, scroll vertical sigue funcionando; sin notas al hacer scroll.
-- Redimensionar 320/375/768/1040/1440: la imagen y la capa mantienen el mismo calce; el corte inferior es consistente.
-- Sin JS: se ve la imagen y nada más.
+- Redimensionar 320/375/480/767/768/1040/1440: la cantidad de teclas cambia con el ancho, la imagen y la capa mantienen el mismo calce y el fade del borde derecho se ve parejo.
+- Sin JS: se ve la imagen completa y nada más.
 - ES/EN intacto; consola sin errores; los otros cuatro spirals siguen.
 - Si el sonido no convence, se puede quitar sin tocar el render.
+
+### 3.9 Responsive (fit continuo)
+
+- La cantidad de teclas visibles se calcula con `N = clamp(round(ancho / 48), 7, 15)`: se muestran solo las primeras N teclas desde C3 y el resto queda fuera de cuadro.
+- `piano.js` recalcula N con `ResizeObserver` (fallback `window.resize`) y reconstruye la capa SVG solo cuando N cambia. Los pointer events se vuelven a enganchar en cada reconstrucción.
+- La imagen se escala a `15/N × 100%` y el contenedor la recorta por la derecha; el `aspect-ratio` del contenedor pasa a `5.2 × N/15`.
+- La capa usa `keyWidth = 1040/N`, `keyHeight = 255 × 15/N`, `blackKeyWidth = 40 × 15/N` y `highest` = la N-ésima tecla blanca desde C3. El `viewBox` sigue midiendo 1040 de ancho.
+- Un `mask-image` con `--keys-fade = 30/N %` desvanece ~0.3 tecla en el borde derecho; así la media tecla negra que queda en el corte no se ve dura.
+- Sin JS, los defaults de CSS muestran la imagen completa de 15 teclas sin fade.
+
+| Ancho del contenedor | N | Tecla blanca | Rango visible |
+|---|---|---|---|
+| 300px | 7 | 42.9px | C3–B3 |
+| 355px | 7 | 50.7px | C3–B3 |
+| 460px | 10 | 46.0px | C3–E4 |
+| 480px | 10 | 48.0px | C3–E4 |
+| 712px | 15 | 47.5px | C3–C5 |
+| 1040px | 15 | 69.3px | C3–C5 |
 
 ## 4. Decisiones tomadas (2026-12-02)
 
@@ -120,14 +138,15 @@ La capa tiene que usar la misma escala que la imagen, no la del contenedor recor
 | Look | El dibujo se mantiene; la capa aporta highlights vectoriales limpios y el grain sigue sobre el conjunto. |
 | Sonido | Visual + nota sintetizada suave al click. |
 | Touch | Mouse + touch con pointer events. |
-| PR | PR nuevo desde `main` en la rama `piano-hero-interactive`, porque el #6 ya se mergeó. |
+| Responsive | Fit continuo con objetivo de 48px por tecla blanca, entre 7 y 15 teclas; la imagen y la capa se recortan por la derecha con un fade angosto. |
+| PR | Mismo PR #8 (`piano-hero-interactive`), porque sigue abierto. |
 
 ## 5. Decisiones abiertas
 
 1. **Opacidad del highlight**: 0.32 hover / 0.5 pressed (punto de partida) vs. más sutil o más marcado. Se ajusta en la revisión visual.
 2. **Accesibilidad**: dejar `aria-hidden` en v1 (recomendado) vs. agregar roles/tabindex por tecla desde el principio.
 3. **Glissando**: no en v1 (recomendado) vs. arrastrar entre teclas.
-4. **Alto mobile**: mantener `min-height: 64px` (la imagen y la capa se recortan igual) vs. bajarlo a 56px.
+4. **Ajuste del fit**: 48px de objetivo, rango 7–15 y fade de ~0.3 tecla son el punto de partida; se pueden mover después de la revisión visual.
 
 ## 6. Fuera de alcance
 
@@ -142,3 +161,4 @@ La capa tiene que usar la misma escala que la imagen, no la del contenedor recor
 - **v0.1** (2026-12-02): plan inicial con reemplazo del raster por el SVG de la librería.
 - **v0.2** (2026-12-02): se elige imagen + overlay SVG transparente; geometría recalculada a 1040×255 para calzar con el dibujo; sonido y touch incluidos.
 - **v0.3** (2026-12-02): implementado en `piano-hero-interactive`: vendor MIT, `piano.js` (overlay, pointer events, Web Audio), HTML/CSS, `THIRD_PARTY_NOTICES.md` y `AGENTS.md`. Harness headless 32/32; `piano.js` y el vendor se sirven 200 como módulos. Pendiente revisión visual en navegador.
+- **v0.4** (2026-12-02): responsive con fit continuo (48px, 7–15 teclas), recorte de la imagen y la capa por la derecha y fade angosto. Harness 40/40 (incluye reconstrucción a 7 teclas y reenganche de pointer events).

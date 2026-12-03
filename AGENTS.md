@@ -11,6 +11,7 @@ Contexto del proyecto para agentes que trabajen en este repo.
 - `refs/` está excluido del deploy por `.vercelignore`; no se sirve públicamente.
 - Las specs de cambios de diseño viven en `specs/` (también excluido del deploy); las del teclado del hero son `specs/piano-hero.md` y `specs/piano-hero-interactive.md`.
 - El teclado interactivo del hero usa `@jesperdj/pianokeys` (MIT) copiado en `vendor/pianokeys/`; `piano.js` monta una capa SVG transparente sobre `img/piano-keys.jpg`, que sigue siendo la visual y el fallback sin JS.
+- La cantidad de teclas visibles del hero se adapta al ancho (7–15, objetivo 48px por blanca): la imagen y la capa se recortan por la derecha con un fade angosto, y `piano.js` reconstruye el SVG cuando cambia la cantidad.
 
 ## Git y cuentas
 
