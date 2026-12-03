@@ -1,276 +1,457 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Patricio Encalada: pianist, songwriter and music teacher. Live shows in Chile and online classes.">
-<title>Patricio Encalada – Musician & Music Teacher</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
-<style>
-:root{--bg:#E2EAEC;--surface:#F7FAFA;--ink:#17252D;--mute:#4D6470;--accent:#C9741A;--glacier:#2F6682;--line:#B7C8CE;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111A20;--surface:#1A2730;--ink:#E8EFF1;--mute:#9DB1BA;--accent:#F0A64A;--glacier:#7FB4CF;--line:#2D3F4A}}
-:root[data-theme="dark"]{--bg:#111A20;--surface:#1A2730;--ink:#E8EFF1;--mute:#9DB1BA;--accent:#F0A64A;--glacier:#7FB4CF;--line:#2D3F4A}
-html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 1.125rem/1.65 "Newsreader",Georgia,serif}
-h1,h2,h3,.btn,nav a,label{font-family:"Bricolage Grotesque",system-ui,sans-serif}
-a{color:inherit}
-:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-.wrap{max-width:1040px;margin:0 auto;padding:0 1.5rem}
-nav{display:flex;justify-content:space-between;align-items:center;padding:1.25rem 0;gap:1rem;flex-wrap:wrap}
-nav b{font-weight:800;font-size:1.05rem}
-nav div{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.2rem;font-size:.95rem;font-weight:500}
-nav a{text-decoration:none}nav a:hover{color:var(--accent)}
-.hero{position:relative;overflow:hidden;padding:4rem 0 7rem}
-.hero h1{font-size:clamp(2.6rem,8.5vw,6rem);line-height:.92;letter-spacing:-.04em;font-weight:800;margin:0 0 1.5rem}
-.hero p{max-width:34rem;font-size:1.3rem;color:var(--mute);margin:0 0 2rem}
-.peaks{position:absolute;right:-2%;bottom:0;width:min(62%,640px);height:auto;z-index:0;opacity:.9}
-.hero .wrap{position:relative;z-index:1}
-.btn{display:inline-block;padding:.85rem 1.4rem;border-radius:999px;font-weight:800;text-decoration:none;font-size:1rem;border:2px solid var(--ink);margin:0 .6rem .6rem 0;cursor:pointer;background:none;color:var(--ink)}
-.btn.main{background:var(--accent);border-color:var(--accent);color:#17120A}
-.btn:hover{transform:translateY(-2px)}
-section{padding:4.5rem 0;border-top:1px solid var(--line)}
-h2{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.03em;line-height:1;margin:0 0 1.5rem;font-weight:800}
-.about{display:grid;gap:2.5rem;grid-template-columns:1fr}
-@media(min-width:800px){.about{grid-template-columns:1.2fr 1fr}}
-.photo{aspect-ratio:4/5;background:linear-gradient(160deg,var(--glacier),var(--accent));border-radius:200px 200px 12px 12px;display:grid;place-items:center;color:#fff;font:500 1rem "Bricolage Grotesque",sans-serif;text-align:center;padding:2rem}
-img.photo{display:block;width:100%;height:auto;padding:0;object-fit:cover;object-position:35% 25%;background:var(--surface)}
-.infl{color:var(--mute);font-style:italic}
-.grid{display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
-.card{background:var(--surface);border-radius:20px;padding:1.6rem}
-.card h3{margin:0 0 .5rem;font-size:1.3rem}
-.card p{margin:0;color:var(--mute);font-size:1.02rem}
-.vid{display:block;text-decoration:none;background:var(--surface);border-radius:20px;overflow:hidden}
-.thumb{position:relative;overflow:hidden;aspect-ratio:16/9;background:var(--glacier);display:grid;place-items:center}
-.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.vid.soon{background:var(--surface);opacity:.8}
-.vid.soon .thumb{background:#40505A}
-.play{position:relative;width:62px;height:62px;border-radius:50%;background:#fff;display:grid;place-items:center}
-.play::after{content:"";border-left:18px solid #17252D;border-top:11px solid transparent;border-bottom:11px solid transparent;margin-left:5px}
-.txt{padding:1rem 1.3rem}.vid small{display:block;margin-top:.25rem}
-.vid h3{margin:0;font-size:1.1rem}.vid small{color:var(--mute);font-size:.95rem}
-.live p{max-width:38rem;color:var(--mute)}
-.intro{max-width:38rem;color:var(--mute);margin:0 0 1rem}
-.stage .g{display:grid;gap:1.5rem;grid-template-columns:1fr;padding:2.5rem 0;border-top:1px solid var(--line)}
-.gt small{font:800 .8rem "Bricolage Grotesque",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
-.gt h3{font-size:clamp(1.7rem,4vw,2.3rem);letter-spacing:-.02em;line-height:1.05;margin:.35rem 0 .7rem}
-.gt p{margin:0;color:var(--mute)}
-.mosaic{display:grid;gap:.75rem;grid-template-columns:1fr 1fr}
-.mosaic img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:16px;background:var(--surface)}
-.mosaic img:first-child:nth-last-child(odd){grid-column:1/-1;aspect-ratio:3/2}
-@media(min-width:800px){.stage .g{grid-template-columns:1fr 1.8fr;gap:2.5rem;align-items:start}.stage .g:nth-of-type(even){grid-template-columns:1.8fr 1fr}.stage .g:nth-of-type(even) .gt{order:2}.gt{position:sticky;top:1.5rem}}
-form{display:grid;gap:1rem;max-width:620px}
-.row{display:grid;gap:1rem;grid-template-columns:1fr 1fr}
-@media(max-width:560px){.row{grid-template-columns:1fr}}
-label{display:grid;gap:.35rem;font-weight:500;font-size:.95rem}
-input,select,textarea{font:inherit;font-family:"Newsreader",serif;font-size:1.05rem;padding:.75rem .9rem;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);width:100%}
-footer{padding:2.5rem 0 3rem;border-top:1px solid var(--line);color:var(--mute);font-size:.95rem}
-.lang{font:800 .85rem "Bricolage Grotesque",sans-serif;padding:.3rem .8rem;border-radius:999px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn:hover{transform:none}}
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<title>Patricio Encalada – Musician &amp; Music Teacher</title>
+		<meta
+			name="description"
+			content="Patricio Encalada: pianist, songwriter and music teacher. Live shows in Chile and online classes."
+		>
+		<link rel="stylesheet" href="./styles.css">
+	<style>
+.procedural-visual { display: block; aspect-ratio: 4 / 3; min-height: 1px; background: linear-gradient(125deg, #291d34, #904586); background-size: cover; background-position: center; }
 </style>
+<link rel="icon" href="data:,">
 </head>
-<body>
-<header class="wrap">
-<nav><b>Patricio Encalada</b><div><a href="#about">About</a><a href="#classes">Classes</a><a href="#videos">Videos</a><a href="#stage">Photos</a><a href="#live">Live</a><a href="#book">Book</a><button id="lang" class="lang" type="button" aria-label="Cambiar idioma / Change language">ES</button></div></nav>
-</header>
+	<body>
+		<div class="grain"></div>
 
-<div class="hero">
-<svg class="peaks" viewBox="0 0 640 320" aria-hidden="true"><path d="M0 320 L120 120 L200 200 L320 30 L450 190 L520 110 L640 320Z" fill="var(--glacier)" opacity=".35"/><path d="M80 320 L230 150 L330 250 L430 120 L560 320Z" fill="var(--glacier)" opacity=".6"/><circle cx="520" cy="60" r="34" fill="var(--accent)"/></svg>
-<div class="wrap">
-<h1>Patricio<br>Encalada</h1>
-<p>Pianist, songwriter and music teacher. Live shows in Chile and one-to-one online classes.</p>
-<a class="btn main" href="#book">Book a class</a><a class="btn" href="#videos">Watch performances</a>
-</div>
-</div>
+		<div class="binder">
+			<main>
+				<section id="cover" class="page cover">
+					<div class="page-grain"></div>
+					<div class="page-content cover-head">
+						<p class="kicker">Pianist · Songwriter · Teacher</p>
+						<h1 class="wordmark">Patricio<br>Encalada</h1>
+						<div class="rule"></div>
+						<p class="tagline">
+							Live shows in Chile &amp; online classes
+						</p>
+					</div>
 
-<section id="about"><div class="wrap about">
-<div>
-<h2>Hi, I’m Patricio.</h2>
-<p>I write and perform my own songs, play piano and keys in jazz and band settings, and teach music to children and adults. Playing and teaching feed each other: every student teaches me how to explain an idea more clearly, and every song teaches me what is worth explaining.</p>
-<p>I grew up on folk, jazz and 90s hip hop, and I still return to them. My classes are patient, practical and built around the music you actually want to play.</p>
-<p class="infl">Listening to: Bob Dylan, Mac DeMarco, Tom Misch, Khruangbin.</p>
-</div>
-<img class="photo" src="img/big-band.jpg" alt="Patricio Encalada at the piano with the big band, live in a theater" width="843" height="843">
-</div></section>
+					<div class="page-content collage" id="collage">
+						<div class="fig"><img class="procedural-visual" src="img/15.jpg" alt="Three members of Cuerda Floja holding a trophy at night" width="768" height="1024" style="object-position:50% 50%"><span>Cuerda Floja</span></div>
+						<div class="fig"><img class="procedural-visual" src="img/big-band.jpg" alt="Patricio at the piano with the big band, live in a theater" width="843" height="843" style="object-position:50% 45%"><span>Big Band Concepción</span></div>
+						<div class="fig"><img class="procedural-visual" src="img/trio-casa-de-salud.jpg" alt="Patricio at the keyboard with his trio at Casa de Salud" width="300" height="300" style="object-position:35% 50%"><span>Big Band Concepción</span></div>
+						<div class="fig"><img class="procedural-visual" src="img/4.jpg" alt="Portrait of the duo with guitar and trumpet" width="1600" height="1366" style="object-position:50% 40%"><span>Acoustic duo</span></div>
+						<div class="fig"><img class="procedural-visual" src="img/3.jpg" alt="Patricio with guitar and Michael Araneda with trumpet, back to back" width="1600" height="1200" style="object-position:55% 40%"><span>Acoustic duo</span></div>
+						<div class="fig"><img class="procedural-visual" src="img/5.jpg" alt="Patricio at the piano and Michael Araneda on trumpet" width="1600" height="1200" style="object-position:45% 50%"><span>Acoustic duo</span></div>
+						<div class="fig"><img class="procedural-visual" src="img/9.jpg" alt="Patricio playing a grand piano at the conservatory" width="1032" height="774" style="object-position:35% 55%"><span>Classical piano</span></div>
+						<div class="fig"><img class="procedural-visual" src="img/10.jpg" alt="Cuerda Floja live on a venue stage" width="1280" height="960" loading="lazy" style="object-position:35% 50%"><span>Cuerda Floja</span></div>
+						<div class="fig"><img class="procedural-visual" src="img/0.jpg" alt="The five members of Calle Autista outdoors" width="1080" height="720" loading="lazy" style="object-position:50% 45%"><span>Calle Autista</span></div>
+						<div class="fig"><img class="procedural-visual" src="img/1.jpg" alt="Hands playing a xylophone with mallets" width="1080" height="720" loading="lazy" style="object-position:55% 50%"><span>Calle Autista</span></div>
+						<div class="fig"><img class="procedural-visual" src="img/2.jpg" alt="Fábula playing in a bar with colored lights" width="1600" height="1063" loading="lazy" style="object-position:75% 50%"><span>Fábula</span></div>
+						<div class="fig"><img class="procedural-visual" src="img/6.jpg" alt="Patricio singing and playing keyboards, black and white" width="1600" height="1066" loading="lazy" style="object-position:50% 50%"><span>Fábula</span></div>
+						<div class="fig"><img class="procedural-visual" src="img/12.jpg" alt="Patricio singing with Neo Sol Jet at the REC festival, the sea behind" width="1280" height="853" loading="lazy" style="object-position:30% 50%"><span>Neo Sol Jet</span></div>
+						<div class="fig"><img class="procedural-visual" src="img/14.jpg" alt="Neo Sol Jet on stage at the REC festival" width="1280" height="853" loading="lazy" style="object-position:55% 45%"><span>Neo Sol Jet</span></div>
+					</div>
 
-<section id="classes"><div class="wrap">
-<h2>Online classes</h2>
-<div class="grid">
-<div class="card"><h3>Instrument lessons</h3><p>One-to-one, 45 minutes over video call. Piano, guitar and voice, beginner to intermediate, in Spanish or English.</p></div>
-<div class="card"><h3>Songwriting</h3><p>Turn ideas into finished songs: chords, melody, lyrics and recording at home.</p></div>
-<div class="card"><h3>Music for kids</h3><p>Playful lessons for primary-school students, with guides and quizzes in Spanish.</p></div>
-</div>
-</div></section>
+					<div class="page-content cover-foot">
+						<div>Concepción, Chile<br>Classes online</div>
+						<div class="right">Available for live dates<br>2025</div>
+					</div>
+				</section>
 
-<section id="videos"><div class="wrap">
-<h2>Performances</h2>
-<div class="grid">
-<a class="vid" href="https://www.youtube.com/watch?v=BVpChuTALRk" target="_blank" rel="noopener" aria-label="Watch: Sunset acoustic session"><div class="thumb"><img src="https://img.youtube.com/vi/BVpChuTALRk/hqdefault.jpg" alt="" loading="lazy"><div class="play"></div></div><div class="txt"><h3>Sunset acoustic session</h3><small>Guitar and voice, with Michael Araneda on trumpet. Three originals.</small></div></a>
-<a class="vid" href="https://www.youtube.com/watch?v=-LJb8rKNplU" target="_blank" rel="noopener" aria-label="Watch: Cuerda Floja, live"><div class="thumb"><img src="https://img.youtube.com/vi/-LJb8rKNplU/hqdefault.jpg" alt="" loading="lazy"><div class="play"></div></div><div class="txt"><h3>Cuerda Floja, live</h3><small>Jazz standards and originals, with me on piano. Downtown Concepción.</small></div></a>
-<a class="vid" href="https://www.youtube.com/watch?v=7AAXXZAqIAY" target="_blank" rel="noopener" aria-label="Watch: With Calle Autista"><div class="thumb"><img src="https://img.youtube.com/vi/7AAXXZAqIAY/hqdefault.jpg" alt="" loading="lazy"><div class="play"></div></div><div class="txt"><h3>With Calle Autista</h3><small>Original songs by Ivan Verdugo, with me on xylophone.</small></div></a>
-</div>
-</div></section>
+				<div class="spiral"></div>
 
-<section id="stage" class="stage"><div class="wrap">
-<h2>On stage</h2>
-<p class="intro">Theaters, festivals, plazas and bars: a look at the bands and formats I have played in.</p>
-<div class="g"><div class="gt"><small>2021–2025</small><h3>Big Band Concepción</h3><p>Pianist of the big band, including a night at the Teatro Universidad de Concepción sharing the stage with Claudia Acuña. Also pictured: my trio at Casa de Salud.</p></div><div class="mosaic">
-<img src="img/big-band.jpg" alt="Patricio at the piano with the big band, live in a theater" width="843" height="843" loading="lazy" style="object-position:30% 30%">
-<img src="img/trio-casa-de-salud.jpg" alt="Patricio at the keyboard with his trio at Casa de Salud" width="300" height="300" loading="lazy" style="object-position:35% 50%">
-</div></div>
-<div class="g"><div class="gt"><small>2021–2023</small><h3>Cuerda Floja</h3><p>Jazz quartet with piano, bass, drums and trumpet. I played piano, guitar and voice, on standards and originals, and shared the stage with Ángel Parra.</p></div><div class="mosaic">
-<img src="img/8.jpg" alt="Cuerda Floja playing outdoors in a plaza" width="1280" height="853" loading="lazy" style="object-position:40% 50%">
-<img src="img/10.jpg" alt="Cuerda Floja live on a venue stage" width="1280" height="960" loading="lazy" style="object-position:35% 50%">
-<img src="img/15.jpg" alt="Three members of Cuerda Floja holding a trophy at night" width="768" height="1024" loading="lazy" style="object-position:50% 35%">
-</div></div>
-<div class="g"><div class="gt"><small>With Michael Araneda</small><h3>Acoustic duo</h3><p>Guitar and voice with Michael Araneda on trumpet, playing original songs.</p></div><div class="mosaic">
-<img src="img/5.jpg" alt="Patricio at the piano and Michael Araneda on trumpet" width="1500" height="1125" loading="lazy" style="object-position:45% 50%">
-<img src="img/3.jpg" alt="Patricio with guitar and Michael Araneda with trumpet, back to back" width="1500" height="1125" loading="lazy" style="object-position:55% 40%">
-<img src="img/4.jpg" alt="Portrait of the duo with guitar and trumpet" width="1500" height="1280" loading="lazy" style="object-position:50% 40%">
-</div></div>
-<div class="g"><div class="gt"><small>2019–2021</small><h3>Neo Sol Jet</h3><p>Indie rock band. I sang and played keyboards at live shows, festivals and independent events, including the REC festival.</p></div><div class="mosaic">
-<img src="img/12.jpg" alt="Patricio singing with Neo Sol Jet at the REC festival, the sea behind" width="1280" height="853" loading="lazy" style="object-position:30% 50%">
-<img src="img/14.jpg" alt="Neo Sol Jet on stage at the REC festival" width="1280" height="853" loading="lazy" style="object-position:55% 45%">
-<img src="img/13.jpg" alt="Patricio from behind, playing keyboards outdoors" width="1280" height="853" loading="lazy" style="object-position:45% 45%">
-<img src="img/11.jpg" alt="Neo Sol Jet in black and white, with projections behind" width="1280" height="744" loading="lazy" style="object-position:45% 45%">
-<img src="img/neo-sol-jet.png" alt="Patricio on keyboards in teal stage light" width="424" height="638" loading="lazy" style="object-position:50% 30%">
-</div></div>
-<div class="g"><div class="gt"><small>Songs by Ivan Verdugo</small><h3>Calle Autista</h3><p>Keyboards with the band, and xylophone on a couple of occasions.</p></div><div class="mosaic">
-<img src="img/0.jpg" alt="The five members of Calle Autista outdoors" width="1080" height="720" loading="lazy" style="object-position:50% 45%">
-<img src="img/1.jpg" alt="Hands playing a xylophone with mallets" width="1080" height="720" loading="lazy" style="object-position:55% 50%">
-</div></div>
-<div class="g"><div class="gt"><small>2015–2017</small><h3>Fábula</h3><p>My first band playing my own songs: guitar, piano, voice and composition, including “Aviones de Papel”.</p></div><div class="mosaic">
-<img src="img/2.jpg" alt="Fábula playing in a bar with colored lights" width="1500" height="996" loading="lazy" style="object-position:75% 50%">
-<img src="img/6.jpg" alt="Patricio singing and playing keyboards, black and white" width="1500" height="1000" loading="lazy" style="object-position:50% 50%">
-<img src="img/7.jpg" alt="Patricio singing and playing guitar, black and white" width="824" height="1280" loading="lazy" style="object-position:45% 35%">
-</div></div>
-<div class="g"><div class="gt"><small>Conservatorio Laurencia Contreras</small><h3>Classical piano</h3><p>Solo classical piano on a grand piano, at a final recital of the Conservatorio Laurencia Contreras (Universidad del Bío-Bío).</p></div><div class="mosaic">
-<img src="img/9.jpg" alt="Patricio playing a grand piano at the conservatory" width="1032" height="774" loading="lazy" style="object-position:35% 55%">
-</div></div>
-</div></section>
+				<section id="contents" class="page contents">
+					<div class="page-content contents-head">
+						<div>
+							<span class="eyebrow">Patricio Encalada</span>
+							<h2>Contents</h2>
+						</div>
+						<span class="year">2025</span>
+					</div>
 
-<section id="live" class="live"><div class="wrap">
-<h2>Live shows in Chile</h2>
-<p>I’m booking live dates in Chile: acoustic sets with guitar and voice, jazz piano, and keys with bands. Watch the videos and photos above, then write to me with your venue, date and format.</p>
-<a class="btn main" href="mailto:patosnw@gmail.com?subject=Live%20dates%20%2F%20Fechas%20en%20vivo">Ask about live dates</a>
-</div></section>
+					<div class="page-content contents-body">
+						<div class="contents-portrait">
+							<img class="procedural-visual" src="img/7.jpg" alt="Patricio singing and playing guitar, black and white" width="824" height="1280" style="object-position:50% 35%">
+							<span class="name-tag">Patricio Encalada</span>
+						</div>
 
-<section id="book"><div class="wrap">
-<h2>Book a class</h2>
-<p>Fill in the form to open your email app, or write directly to <a href="mailto:patosnw@gmail.com">patosnw@gmail.com</a>.</p>
-<form id="f">
-<div class="row"><label>Your name<input name="n" required autocomplete="name"></label><label>Email<input name="e" type="email" required autocomplete="email"></label></div>
-<div class="row"><label>Class<select name="c"><option>Instrument lesson</option><option>Songwriting</option><option>Music for kids</option></select></label><label>Language<select name="l"><option>Español</option><option>English</option></select></label></div>
-<div class="row"><label>Preferred day<input name="d" type="date"></label><label>Preferred time<input name="t" type="time"></label></div>
-<label>Anything I should know?<textarea name="m" rows="3"></textarea></label>
-<div><button class="btn main" type="submit">Send booking request</button></div>
-</form>
-</div></section>
+						<nav class="toc">
+							<button class="toc-row" data-target="about">
+								<span class="toc-inner">
+									<span class="toc-index">01.</span>
+									<span>
+										<span class="toc-title">About</span>
+										<span class="toc-sub">Start Here</span>
+									</span>
+								</span>
+							</button>
+							<button class="toc-row" data-target="classes">
+								<span class="toc-inner">
+									<span class="toc-index">02.</span>
+									<span>
+										<span class="toc-title">Classes</span>
+										<span class="toc-sub">What I Teach</span>
+									</span>
+								</span>
+							</button>
+							<button class="toc-row" data-target="videos">
+								<span class="toc-inner">
+									<span class="toc-index">03.</span>
+									<span>
+										<span class="toc-title">Performances</span>
+										<span class="toc-sub">Videos</span>
+									</span>
+								</span>
+							</button>
+							<button class="toc-row" data-target="cover">
+								<span class="toc-inner">
+									<span class="toc-index">04.</span>
+									<span>
+										<span class="toc-title">On Stage</span>
+										<span class="toc-sub">Photos</span>
+									</span>
+								</span>
+							</button>
+							<button class="toc-row" data-target="live">
+								<span class="toc-inner">
+									<span class="toc-index">05.</span>
+									<span>
+										<span class="toc-title">Live Dates</span>
+										<span class="toc-sub">Booking</span>
+									</span>
+								</span>
+							</button>
+							<button class="toc-row" data-target="book">
+								<span class="toc-inner">
+									<span class="toc-index">06.</span>
+									<span>
+										<span class="toc-title">Book a Class</span>
+										<span class="toc-sub">Contact</span>
+									</span>
+								</span>
+							</button>
+						</nav>
+					</div>
+				</section>
 
-<footer><div class="wrap">© Patricio Encalada. Concepción, Chile · Classes online worldwide. <a href="mailto:patosnw@gmail.com">patosnw@gmail.com</a></div></footer>
+				<div class="spiral"></div>
 
-<script>
-(function(){
-var ES={"On stage":"En escena",
-"Theaters, festivals, plazas and bars: a look at the bands and formats I have played in.":"Teatros, festivales, plazas y bares: un recorrido por las bandas y los formatos en los que he tocado.",
-"Patricio at the piano with the big band, live in a theater":"Patricio al piano con la big band, en vivo en un teatro",
-"Patricio at the keyboard with his trio at Casa de Salud":"Patricio en el teclado con su trío en Casa de Salud",
-"Pianist of the big band, including a night at the Teatro Universidad de Concepción sharing the stage with Claudia Acuña. Also pictured: my trio at Casa de Salud.":"Pianista de la big band, incluida una noche en el Teatro Universidad de Concepción compartiendo escenario con Claudia Acuña. También aparece mi trío en Casa de Salud.",
-"Cuerda Floja playing outdoors in a plaza":"Cuerda Floja tocando al aire libre en una plaza",
-"Cuerda Floja live on a venue stage":"Cuerda Floja en vivo en el escenario de un local",
-"Three members of Cuerda Floja holding a trophy at night":"Tres integrantes de Cuerda Floja con un trofeo, de noche",
-"Jazz quartet with piano, bass, drums and trumpet. I played piano, guitar and voice, on standards and originals, and shared the stage with Ángel Parra.":"Cuarteto de jazz con piano, bajo, batería y trompeta. Toqué piano, guitarra y voz, en standards y temas originales, y compartí escenario con Ángel Parra.",
-"Patricio at the piano and Michael Araneda on trumpet":"Patricio al piano y Michael Araneda en trompeta",
-"Patricio with guitar and Michael Araneda with trumpet, back to back":"Patricio con guitarra y Michael Araneda con trompeta, espalda con espalda",
-"Portrait of the duo with guitar and trumpet":"Retrato del dúo con guitarra y trompeta",
-"Guitar and voice with Michael Araneda on trumpet, playing original songs.":"Guitarra y voz con Michael Araneda en trompeta, tocando temas originales.",
-"With Michael Araneda":"Con Michael Araneda",
-"Acoustic duo":"Dúo acústico",
-"Patricio singing with Neo Sol Jet at the REC festival, the sea behind":"Patricio cantando con Neo Sol Jet en el festival REC, con el mar de fondo",
-"Neo Sol Jet on stage at the REC festival":"Neo Sol Jet en el escenario del festival REC",
-"Patricio from behind, playing keyboards outdoors":"Patricio de espaldas, tocando teclados al aire libre",
-"Neo Sol Jet in black and white, with projections behind":"Neo Sol Jet en blanco y negro, con proyecciones de fondo",
-"Patricio on keyboards in teal stage light":"Patricio en los teclados bajo luz verde azulada",
-"Indie rock band. I sang and played keyboards at live shows, festivals and independent events, including the REC festival.":"Banda de indie rock. Canté y toqué teclados en shows en vivo, festivales y eventos independientes, entre ellos el festival REC.",
-"The five members of Calle Autista outdoors":"Los cinco integrantes de Calle Autista al aire libre",
-"Hands playing a xylophone with mallets":"Manos tocando un xilófono con baquetas",
-"Keyboards with the band, and xylophone on a couple of occasions.":"Teclados con la banda, y xilófono en un par de ocasiones.",
-"Songs by Ivan Verdugo":"Temas de Ivan Verdugo",
-"Fábula playing in a bar with colored lights":"Fábula tocando en un bar con luces de colores",
-"Patricio singing and playing keyboards, black and white":"Patricio cantando y tocando teclados, en blanco y negro",
-"Patricio singing and playing guitar, black and white":"Patricio cantando y tocando guitarra, en blanco y negro",
-"My first band playing my own songs: guitar, piano, voice and composition, including “Aviones de Papel”.":"Mi primera banda tocando mis canciones: guitarra, piano, voz y composición, incluida «Aviones de Papel».",
-"Patricio playing a grand piano at the conservatory":"Patricio tocando un piano de cola en el conservatorio",
-"Solo classical piano on a grand piano, at a final recital of the Conservatorio Laurencia Contreras (Universidad del Bío-Bío).":"Piano clásico solo en un piano de cola, en una presentación final del Conservatorio Laurencia Contreras (Universidad del Bío-Bío).",
-"Classical piano":"Piano clásico",
-"About":"Sobre mí","Classes":"Clases","Videos":"Videos","Photos":"Fotos","Book":"Reservar",
-"Live":"En vivo",
-"Pianist, songwriter and music teacher. Live shows in Chile and one-to-one online classes.":"Pianista, cantautor y profesor de música. Shows en vivo en Chile y clases online personalizadas.",
-"Book a class":"Reserva una clase","Watch performances":"Ver presentaciones",
-"Hi, I’m Patricio.":"Hola, soy Patricio.",
-"I write and perform my own songs, play piano and keys in jazz and band settings, and teach music to children and adults. Playing and teaching feed each other: every student teaches me how to explain an idea more clearly, and every song teaches me what is worth explaining.":"Escribo e interpreto mis propias canciones, toco piano y teclados en formatos de jazz y de banda, y enseño música a niños y adultos. Tocar y enseñar se alimentan entre sí: cada estudiante me enseña a explicar una idea con más claridad, y cada canción me enseña qué vale la pena explicar.",
-"I grew up on folk, jazz and 90s hip hop, and I still return to them. My classes are patient, practical and built around the music you actually want to play.":"Crecí con folk, jazz y hip hop de los 90, y sigo volviendo a ellos. Mis clases son pacientes, prácticas y se construyen alrededor de la música que de verdad quieres tocar.",
-"Listening to: Bob Dylan, Mac DeMarco, Tom Misch, Khruangbin.":"Escuchando: Bob Dylan, Mac DeMarco, Tom Misch, Khruangbin.",
-"Replace with your portrait":"Reemplaza con tu retrato",
-"Online classes":"Clases online","Instrument lessons":"Clases de instrumento",
-"One-to-one, 45 minutes over video call. Piano, guitar and voice, beginner to intermediate, in Spanish or English.":"Personalizadas, 45 minutos por videollamada. Piano, guitarra y canto, nivel principiante a intermedio, en español o inglés.",
-"Songwriting":"Composición de canciones",
-"Turn ideas into finished songs: chords, melody, lyrics and recording at home.":"Convierte ideas en canciones terminadas: acordes, melodía, letra y grabación en casa.",
-"Music for kids":"Música para niños",
-"Playful lessons for primary-school students, with guides and quizzes in Spanish.":"Clases lúdicas para estudiantes de primaria, con guías y quizzes en español.",
-"Performances":"Presentaciones",
-"Sunset acoustic session":"Sesión acústica al atardecer","Guitar and voice, with Michael Araneda on trumpet. Three originals.":"Guitarra y voz, con Michael Araneda en trompeta. Tres temas originales.",
-"Cuerda Floja, live":"Cuerda Floja en vivo","Jazz standards and originals, with me on piano. Downtown Concepción.":"Standards de jazz y temas originales, yo en piano. Centro de Concepción.",
-"With Calle Autista":"Con Calle Autista","Original songs by Ivan Verdugo, with me on xylophone.":"Temas originales de Ivan Verdugo, yo en xilófono.",
-"Watch: With Calle Autista":"Ver: Con Calle Autista",
-"Live shows in Chile":"Shows en vivo en Chile",
-"I’m booking live dates in Chile: acoustic sets with guitar and voice, jazz piano, and keys with bands. Watch the videos and photos above, then write to me with your venue, date and format.":"Estoy agendando fechas en vivo en Chile: sets acústicos con guitarra y voz, piano de jazz y teclados con bandas. Mira los videos y fotos de arriba y escríbeme con tu local, fecha y formato.",
-"Ask about live dates":"Consultar por fechas en vivo",
-"With my trio at Casa de Salud":"Con mi trío en Casa de Salud","Keys with Neo Sol Jet, live in a theater":"Teclados con Neo Sol Jet, en vivo en un teatro",
-"Patricio Encalada at the piano with the big band, live in a theater":"Patricio Encalada al piano con la big band, en vivo en un teatro",
-"Black and white photo of Patricio Encalada playing keys with his trio at Casa de Salud":"Foto en blanco y negro de Patricio Encalada tocando teclados con su trío en Casa de Salud",
-"Patricio Encalada playing keyboards with Neo Sol Jet on a theater stage":"Patricio Encalada tocando teclados con Neo Sol Jet en el escenario de un teatro",
-"Fill in the form to open your email app, or write directly to":"Completa el formulario para abrir tu app de correo, o escríbeme directo a",
-"Patricio Encalada – Musician & Music Teacher":"Patricio Encalada – Músico y profesor de música",
-"Your name":"Tu nombre","Class":"Clase","Language":"Idioma","Preferred day":"Día preferido","Preferred time":"Hora preferida","Anything I should know?":"¿Algo que deba saber?","Instrument lesson":"Clase de instrumento","Send booking request":"Enviar solicitud de reserva",
-"© Patricio Encalada. Concepción, Chile · Classes online worldwide.":"© Patricio Encalada. Concepción, Chile · Clases online para todo el mundo.",
-"Watch: Sunset acoustic session":"Ver: Sesión acústica al atardecer","Watch: Cuerda Floja, live":"Ver: Cuerda Floja en vivo","Photo placeholder":"Marcador de foto"};
-var T0=document.title,orig=new Map(),origA=new Map(),btn=document.getElementById('lang');
-function apply(l){
-var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;
-while(n=w.nextNode()){
-if(n.parentNode.closest('script,style'))continue;
-if(!orig.has(n)){var t=n.nodeValue.trim();if(!t||!ES[t])continue;orig.set(n,[n.nodeValue,t]);}
-var o=orig.get(n);if(!o)continue;
-n.nodeValue=l==='es'?o[0].replace(o[1],ES[o[1]]):o[0];
-}
-document.querySelectorAll('[aria-label],[alt]').forEach(function(e){
-if(e===btn)return;
-var o=origA.get(e)||{};
-['aria-label','alt'].forEach(function(at){
-if(!e.hasAttribute(at))return;
-if(!(at in o))o[at]=e.getAttribute(at);
-e.setAttribute(at,l==='es'&&ES[o[at]]?ES[o[at]]:o[at]);
-});
-origA.set(e,o);
-});
-document.title=l==='es'&&ES[T0]?ES[T0]:T0;
-document.documentElement.lang=l;
-btn.textContent=l==='es'?'EN':'ES';
-try{localStorage.setItem('lang',l)}catch(e){}
-}
-var cur='en';
-try{cur=localStorage.getItem('lang')||((navigator.language||'').slice(0,2)==='es'?'es':'en')}catch(e){}
-btn.addEventListener('click',function(){cur=cur==='es'?'en':'es';apply(cur)});
-if(cur==='es')apply('es');else btn.textContent='ES';
-})();
-document.getElementById('f').addEventListener('submit',function(ev){
-ev.preventDefault();
-var f=new FormData(ev.target),g=function(k){return f.get(k)||'-'};
-var body='Name: '+g('n')+'\nEmail: '+g('e')+'\nClass: '+g('c')+'\nLanguage: '+g('l')+'\nDay: '+g('d')+'\nTime: '+g('t')+'\n\n'+(f.get('m')||'');
-location.href='mailto:patosnw@gmail.com?subject='+encodeURIComponent('Class booking – '+g('c'))+'&body='+encodeURIComponent(body);
-});
-</script>
-</body>
+				<section id="about" class="page intro">
+					<div class="page-content intro-wrap">
+						<h2>
+							Music isn't only about playing the right
+							<span class="accent">notes</span>.<br>
+							It's about understanding them.
+						</h2>
+						<div class="intro-cols">
+							<p>
+								I'm a musician and music teacher from Concepción, Chile, with
+								over 10 years of teaching and live performance. I play piano,
+								guitar and sing, and I spent more than 5 years as the pianist
+								of a jazz big band. In 2018 I studied at the Berklee Latin
+								Music summer camp in Santiago, and I trained in classical
+								piano at the Conservatorio Laurencia Contreras.
+							</p>
+							<p>
+								My teaching is flexible, supportive and built around your
+								goals. I'd rather you understand what you're playing than
+								memorise it: ear, rhythm, harmony and your own expression. I
+								usually play along with you — if you're on piano, I'll
+								accompany on guitar so you feel the rhythm next to someone
+								else.
+							</p>
+						</div>
+					</div>
+				</section>
+
+				<div class="spiral"></div>
+
+				<section id="videos" class="page works">
+					<div class="page-content works-head">
+						<h2>Live<br>Shows</h2>
+						<div class="glow-orb"></div>
+					</div>
+
+					<div class="page-content works-grid">
+						<a class="work" href="https://www.youtube.com/watch?v=BVpChuTALRk" target="_blank" rel="noopener" aria-label="Watch: Sunset acoustic session">
+							<div class="work-media">
+								<div class="work-wash"></div>
+								<span class="work-year">VIDEO</span>
+								<img class="procedural-visual" src="https://img.youtube.com/vi/BVpChuTALRk/maxresdefault.jpg" alt="" loading="lazy" width="1280" height="720">
+							</div>
+							<div class="work-foot">
+								<div>
+									<h3>Sunset acoustic session</h3>
+									<p>Guitar &amp; voice / Michael Araneda on trumpet</p>
+								</div>
+								<svg
+									class="work-arrow"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<line x1="7" y1="17" x2="17" y2="7"></line>
+									<polyline points="7 7 17 7 17 17"></polyline>
+								</svg>
+							</div>
+						</a>
+
+						<a class="work stagger" href="https://www.youtube.com/watch?v=-LJb8rKNplU" target="_blank" rel="noopener" aria-label="Watch: Cuerda Floja, live">
+							<div class="work-media">
+								<div class="work-wash"></div>
+								<span class="work-year">VIDEO</span>
+								<img class="procedural-visual" src="https://img.youtube.com/vi/-LJb8rKNplU/maxresdefault.jpg" alt="" loading="lazy" width="1280" height="720">
+							</div>
+							<div class="work-foot">
+								<div>
+									<h3>Cuerda Floja, live</h3>
+									<p>Jazz standards &amp; originals / piano</p>
+								</div>
+								<svg
+									class="work-arrow"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<line x1="7" y1="17" x2="17" y2="7"></line>
+									<polyline points="7 7 17 7 17 17"></polyline>
+								</svg>
+							</div>
+						</a>
+
+						<a class="work" href="https://www.youtube.com/watch?v=7AAXXZAqIAY" target="_blank" rel="noopener" aria-label="Watch: With Calle Autista">
+							<div class="work-media square">
+								<div class="work-wash"></div>
+								<span class="work-year">VIDEO</span>
+								<img class="procedural-visual" src="https://img.youtube.com/vi/7AAXXZAqIAY/maxresdefault.jpg" alt="" loading="lazy" width="1280" height="720">
+							</div>
+							<div class="work-foot">
+								<div>
+									<h3>With Calle Autista</h3>
+									<p>Songs by Ivan Verdugo / xylophone</p>
+								</div>
+								<svg
+									class="work-arrow"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<line x1="7" y1="17" x2="17" y2="7"></line>
+									<polyline points="7 7 17 7 17 17"></polyline>
+								</svg>
+							</div>
+						</a>
+
+						<!-- TODO: replace with the YouTube channel URL once available. -->
+						<article class="work stagger work-archive">
+							<div>
+								<h3>More<br>Videos</h3>
+								<p>
+									A deeper look at live sets, sessions and collaborations from
+									over the years.
+								</p>
+							</div>
+							<svg
+								class="archive-arrow"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.6"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<line x1="5" y1="12" x2="19" y2="12"></line>
+								<polyline points="12 5 19 12 12 19"></polyline>
+							</svg>
+						</article>
+					</div>
+				</section>
+
+				<div class="spiral"></div>
+
+				<section id="classes" class="page method">
+					<div class="page-grain"></div>
+					<div class="page-content method-grid">
+						<div class="method-lead">
+							<h2>Online<br>Classes</h2>
+							<p>A flexible method: Thompson, Bastien, Bartók and Czerny for reading and technique, with repertoire from Bach to Chopin, Satie and Scott Joplin.</p>
+						</div>
+
+						<div class="method-steps">
+							<div class="method-card">
+								<h3>01. Instrument lessons</h3>
+								<p>One-to-one, 45 minutes over video call. Piano, guitar and voice, beginner to intermediate.</p>
+							</div>
+							<div class="method-card">
+								<h3>02. Songwriting</h3>
+								<p>Turn ideas into finished songs: chords, melody, lyrics and recording at home.</p>
+							</div>
+							<div class="method-card">
+								<h3>03. Music for kids</h3>
+								<p>Playful lessons for primary-school students, with guides and quizzes.</p>
+							</div>
+							<div class="method-card">
+								<h3>04. Inclusive music</h3>
+								<p>Seven years running group music workshops and theory lessons for children with ASD in an inclusive school.</p>
+							</div>
+						</div>
+					</div>
+				</section>
+
+				<div class="spiral"></div>
+
+				<section id="live" class="page contact">
+					<div class="page-content contact-grid">
+						<div class="contact-left">
+							<div>
+								<img class="contact-portrait procedural-visual" src="img/neo-sol-jet.png" alt="Patricio on keyboards in teal stage light" width="424" height="638">
+								<h2>Let's<br>Play</h2>
+								<p class="blurb">
+									I'm booking live dates in Chile: acoustic sets with guitar and
+									voice, jazz piano, and keys with bands. Online classes are
+									$30 USD for 30 minutes — 5% off when you book 5 or more, 10%
+									off from 10.
+								</p>
+							</div>
+							<div class="contact-btns">
+								<a class="btn btn-solid" href="mailto:patosnw@gmail.com?subject=Class%20booking">Book a class</a>
+								<a class="btn btn-outline" href="mailto:patosnw@gmail.com"
+									>Email me</a
+								>
+							</div>
+						</div>
+
+						<div class="contact-right" id="book">
+							<form class="query" id="query-form" novalidate>
+								<p class="q-label">Book a class · $30 / 30 min</p>
+								<div class="q-fields">
+									<div class="q-row">
+										<input
+											type="text"
+											name="name"
+											placeholder="NAME"
+											autocomplete="name"
+										>
+										<input
+											type="email"
+											name="email"
+											placeholder="EMAIL"
+											autocomplete="email"
+										>
+									</div>
+									<div class="q-msg">
+										<input
+											type="text"
+											name="message"
+											placeholder="CLASS, DAY &amp; TIME?"
+										>
+										<button
+											class="q-send"
+											type="submit"
+											aria-label="Send query"
+										>
+											<svg
+												viewBox="0 0 24 24"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="2"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+											>
+												<line x1="22" y1="2" x2="11" y2="13"></line>
+												<polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+											</svg>
+										</button>
+									</div>
+									<p class="q-note" id="q-note" role="status"></p>
+								</div>
+							</form>
+
+							<div class="contact-links">
+								<div class="socials">
+									<a href="https://www.lessonface.com/instructors/patricio-encalada" target="_blank" rel="noopener" aria-label="Lessonface profile">
+										<span>Lessonface</span>
+										<svg
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="1.8"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+										>
+											<path
+												d="M7 17L17 7M7 7H17V17"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="1.8"
+											/>
+										</svg>
+									</a>
+									<!-- TODO: replace with the Instagram URL once available. -->
+									<a href="#" aria-label="Instagram">
+										<span>Instagram</span>
+										<svg
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="1.8"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+										>
+											<path
+												d="M7 17L17 7M7 7H17V17"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="1.8"
+											/>
+										</svg>
+									</a>
+									<a href="mailto:patosnw@gmail.com" aria-label="Email">
+										<span>patosnw@gmail.com</span>
+										<svg
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+										>
+											<rect x="2" y="4" width="20" height="16" rx="2"></rect>
+											<polyline points="22,6 12,13 2,6"></polyline>
+										</svg>
+									</a>
+								</div>
+
+								<p class="copyright">
+									© Patricio Encalada. Concepción, Chile.<br>
+									Classes online worldwide.<br>
+									patosnw@gmail.com
+								</p>
+							</div>
+						</div>
+					</div>
+				</section>
+			</main>
+		</div>
+
+		<button class="fab" id="fab" aria-label="Back to contents">
+			<svg
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
+				<line x1="12" y1="19" x2="12" y2="5"></line>
+				<polyline points="5 12 12 5 19 12"></polyline>
+			</svg>
+		</button>
+
+		<script src="./script.js"></script>
+	</body>
 </html>

@@ -1,0 +1,5 @@
+old/
+.DS_Store
+.env
+.env.*
+AGENTS.md
