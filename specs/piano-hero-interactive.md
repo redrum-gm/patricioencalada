@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | v0.7 — geometría calibrada + corte limpio + hover sound + efecto de tecla, pendiente revisión visual |
+| Estado | v0.8 — geometría calibrada + corte limpio + hover sound + efecto de tecla + blancas con muescas, pendiente revisión visual |
 | Fecha | 2026-12-03 |
 | Base | `specs/piano-hero.md` v0.2, implementada en el PR #6 |
 | Librería | `refs/pianokeys/` — `@jesperdj/pianokeys` 1.0.7, MIT, ES module, ~11 KB, sin dependencias |
@@ -46,16 +46,22 @@ Mantener el teclado dibujado a mano del pie del cover (`img/piano-keys.jpg`) y s
 
 El dibujo tiene **16 teclas blancas (C3–D5) y 11 negras**, no 15/10. La grilla uniforme anterior dejaba el límite de una blanca a ~38% de tecla de promedio (hasta 76% en D5) y las negras 17% más angostas; ver `specs/piano-tracing-eval.md`.
 
-- `DRAWN_KEYS` guarda los 27 pares `[x, ancho]` medidos en unidades del `viewBox` de 16 teclas, y `KEY_BOTTOM`/`BLACK_KEY_BOTTOM` las alturas. Los `rect` de PianoKeys se sobreescriben después de construir; no hay paths.
+- `DRAWN_KEYS` guarda los 27 pares `[x, ancho]` medidos en unidades del `viewBox` de 16 teclas, y `KEY_BOTTOM`/`BLACK_KEY_BOTTOM` las alturas. La geometría de los rects de PianoKeys se sobreescribe después de construir: las blancas pasan a `<path>` y las negras siguen como `<rect>`.
+- **Blancas como `<path>` con muescas**: en el dibujo la tecla blanca es un rectángulo completo que sigue por debajo de las negras, pero su forma visible termina en el fondo de cada negra que la cubre. `whiteKeyPath(name, scale)` arma el `d` con una muesca por cada negra que se solapa (`[max(b.x, x), min(b.x + ancho, x1)]`), así las negras "restan" área en vez de taparla. D3, G3, A3, D4, G4 y A4 tienen dos muescas; el resto una.
+  - Si una negra cubre el borde izquierdo de la blanca, el path no sube hasta `y = 0` por ese lado: el borde exterior empieza en el fondo de la negra (`BLACK_KEY_BOTTOM * scale`). Lo mismo cuando la negra llega al borde derecho (ahí el path cierra directo contra `KEY_BOTTOM`).
+  - Las esquinas inferiores interiores de cada muesca se redondean con `Q` de radio `KEY_RADIUS = 5` (unidades del `viewBox`, sin escalar, igual que el `rx`/`ry` de las negras), así el arco de la blanca calza con la esquina redondeada de la negra.
+  - El path cierra en `KEY_BOTTOM * scale` aunque el contenedor recorte el 21,6% inferior del SVG: el borde inferior de la blanca queda fuera de vista y el `bbox` del path (que usa `transform-box: fill-box` para el zoom) sigue siendo el de la tecla completa.
+- **Negras como `<rect>`**: se mantienen, con `x`/`ancho`/`alto` medidos y `rx`/`ry = 5`.
 - Para mostrar N teclas, el borde derecho es el de la N-ésima blanca (`boundary = x + ancho`). La escala es `1040 / boundary`: la imagen se dibuja a `scale × 100%`, el contenedor usa `aspect-ratio: 5.2 × boundary / 1040` y el overlay `keyHeight = 255 × scale`; el `viewBox` sigue midiendo 1040 de ancho.
 - N se limita a los valores limpios **7/10/14/16** (B3/E4/B4/D5): esos límites no tienen tecla negra, así el corte derecho termina en una blanca completa, sin media negra y sin fade.
-- `keyWidth: 1040 / keys` se mantiene solo para fijar el ancho del `viewBox`; `x`/`width`/`height` de cada `rect` salen de la tabla. Se eliminó el ajuste `x - 1`.
-- El círculo C4 se elimina después de montar; `rx`/`ry = 5`.
+- `keyWidth: 1040 / keys` se mantiene solo para fijar el ancho del `viewBox`; `x`/`ancho`/`alto` de cada tecla salen de la tabla. Se eliminó el ajuste `x - 1`.
+- El círculo C4 se elimina después de montar; las negras conservan `rx`/`ry = 5`.
 
 ### 3.3 Colores y efecto de tecla
 
 - La capa base es transparente: no pinta teclas ni rellenos.
-- Hover: el `rect` escala 1.025 y recibe un contorno; pressed: escala 0.98 y un contorno más marcado. Blancas: tinta `rgba(26, 21, 19, …)`; negras: crema `rgba(248, 234, 213, …)`. No hay overlay rojo.
+- Hover: la tecla escala 1.025 y recibe un contorno; pressed: escala 0.98 y un contorno más marcado. Blancas: tinta `rgba(26, 21, 19, …)`; negras: crema `rgba(248, 234, 213, …)`. No hay overlay rojo.
+- El contorno sigue la **forma real** de cada tecla: en las blancas es el path con muescas, así que el trazo baja hasta el fondo de la negra, rodea la muesca y vuelve a subir por el otro lado en vez de cruzar por debajo de la negra. El zoom también parte del `bbox` real de la tecla, así que no arrastra área que no existe.
 - El dibujo, sus contornos negros y el grano siguen visibles; el efecto es de zoom/contorno, no de fill.
 - El fondo del contenedor sigue `var(--crimson)`.
 - Si el efecto se ve muy fuerte o muy suave, se ajustan la escala y el `stroke-width` (2.5–3) en la revisión visual.
@@ -66,11 +72,12 @@ El dibujo tiene **16 teclas blancas (C3–D5) y 11 negras**, no 15/10. La grilla
   - `pointerover` / `pointerout` (solo `pointerType === 'mouse'`): hover con la clase `is-hover` (zoom + contorno + pulso) y sonido suave (`HOVER_LEVEL = 0.08`) con throttle de 60ms.
   - `pointerdown`: press con la clase `is-pressed`, `setPointerCapture` y `play(note)`.
   - `pointerup` / `pointercancel`: release; si sigue hover, vuelve a `is-hover`; si no, limpia las clases.
-  - `pointerleave`: limpia hover/press y las clases de todos los `rect`.
-- Los `rect` de la capa necesitan `pointer-events: all` y `cursor: pointer`; el `<svg>` raíz puede quedar en `pointer-events: none` para no bloquear el resto.
-- `rectsByName` mapea cada nota a su `rect` para togglear `is-hover` / `is-pressed`; las clases `is-white` / `is-black` eligen el color del contorno.
+  - `pointerleave`: limpia hover/press y las clases de todas las teclas.
+- Las teclas de la capa necesitan `pointer-events: all` y `cursor: pointer`; el `<svg>` raíz puede quedar en `pointer-events: none` para no bloquear el resto. Como hay dos tipos de elemento (path en las blancas, rect en las negras), los selectores de `styles.css` son de clase (`.cover-keys svg .key…`), no de tag.
+- `keysByName` mapea cada nota a su elemento (`<path>` en las blancas, `<rect>` en las negras) para togglear `is-hover` / `is-pressed`; las clases `is-white` / `is-black` eligen el color del contorno.
+- `keyOf(event)` resuelve la tecla con `closest("rect, path")` y exige `id`; devuelve `{ el, id, name }`. Los pointer events siguen delegados en el `<svg>`, así que reemplazar los rects blancos por paths no pierde listeners.
 - El pulso es un `animation: key-pulse 700ms` de una sola vez al entrar en hover; con `prefers-reduced-motion: reduce` se desactivan animación y transición.
-- `nameFor(id)` mapea el id interno del `rect` a `C3`/`Db3`/… (la librería usa bemoles).
+- `nameFor(id)` mapea el id interno de la tecla (rect o path) a `C3`/`Db3`/… (la librería usa bemoles).
 - `touch-action: pan-y` en el contenedor para no bloquear el scroll vertical; sin `preventDefault` en `pointerdown`.
 - En touch, el sonido se dispara en `pointerup` y se cancela si el dedo se mueve más de 10px (`TOUCH_SLOP`), para que un scroll que empieza sobre una tecla no suene.
 - Sin glissando (arrastrar entre teclas) en v1; se puede agregar después.
@@ -82,7 +89,7 @@ El dibujo tiene **16 teclas blancas (C3–D5) y 11 negras**, no 15/10. La grilla
 - Click/tap: nivel 0.15. Hover de mouse: nivel 0.08 y throttle de 60ms para que un barrido no dispare una ametralladora de notas.
 - `AudioContext` se crea/reanuda en el primer `pointerdown` (gesto del usuario) en cualquier parte de la página. Antes de ese gesto el hover puede quedar silencioso por la política de autoplay del navegador.
 - Sin toggle de mute en v1; si molesta, se agrega un botón pequeño.
-- Frecuencia: `440 * 2^((midi - 69) / 12)` con `midi = Number(rect.id) + 12` (corregir el offset de octava de la librería).
+- Frecuencia: `440 * 2^((midi - 69) / 12)` con `midi = Number(id) + 12` (corregir el offset de octava de la librería).
 
 ### 3.6 Vendor y licencia
 
@@ -103,6 +110,7 @@ El dibujo tiene **16 teclas blancas (C3–D5) y 11 negras**, no 15/10. La grilla
 
 - Manual en navegador (sin Playwright ni capturas, regla del repo).
 - Hover sobre cada tecla blanca/negra: el zoom/contorno cae sobre la tecla dibujada, sin quedar pegado ni desalineado, y suena una nota suave después del primer click que desbloquea el audio.
+- En una blanca, el contorno baja hasta el fondo de la negra, rodea la muesca y vuelve a subir: ninguna línea del contorno cruza la negra. Revisar sobre todo D3 (dos muescas, Db3 y Eb3), E3, F3 y D5 (borde derecho de la capa).
 - Click/mousedown/up: press/release; la tecla baja a 0.98 y el contorno se marca; una nota por click, sin doble disparo.
 - Con `prefers-reduced-motion: reduce` no hay pulso ni transición, pero el zoom/contorno final sigue visible.
 - Touch: tap en mobile, scroll vertical sigue funcionando; sin notas al hacer scroll.
@@ -138,7 +146,7 @@ Los anchos dibujados varían ±13% alrededor del promedio (A3 es la más ancha, 
 | Tema | Decisión |
 |---|---|
 | Render | Imagen a mano + overlay SVG transparente de PianoKeys. |
-| Geometría | Tabla calibrada `DRAWN_KEYS` de 16 blancas (C3–D5) y 11 negras, medida de `img/piano-keys.jpg`; sin paths. |
+| Geometría | Tabla calibrada `DRAWN_KEYS` de 16 blancas (C3–D5) y 11 negras, medida de `img/piano-keys.jpg`; blancas como `<path>` con muescas bajo cada negra, negras como `<rect>`. |
 | Look | El dibujo se mantiene; la capa aporta zoom/pulso/contorno y el grain sigue sobre el conjunto. |
 | Efecto | Zoom 1.025 + pulso único de 700ms + press 0.98, con contorno ink en blancas y crema en negras; sin relleno rojo. |
 | Sonido | Visual + nota sintetizada suave al click y al hover de mouse (más suave, con throttle). |
@@ -173,3 +181,4 @@ Los anchos dibujados varían ±13% alrededor del promedio (A3 es la más ancha, 
 - **v0.5** (2026-12-02): el hover de mouse suena (nivel 0.08, throttle 60ms); el primer `pointerdown` en cualquier parte desbloquea el `AudioContext`. Harness 41/41 con el check de hover sound.
 - **v0.6** (2026-12-03): geometría calibrada de 16 blancas (C3–D5) y 11 negras (`DRAWN_KEYS`), escala `1040 / boundary` y N limpios 7/10/14/16; se elimina el fade y el corte termina en una blanca completa. Harness 40/40 (27 rects a 16 teclas, 12 a 7, borde 1040).
 - **v0.7** (2026-12-03): efecto de tecla con clases `is-hover`/`is-pressed`: zoom 1.025, pulso único de 700ms y press 0.98, con contorno ink/crema; se elimina el relleno rojo. Harness 40/40 (clases en hover/press/touch, sin fills).
+- **v0.8** (2026-12-03): las blancas pasan de `<rect>` completo a `<path>` con muescas (`whiteKeyPath`), con las esquinas inferiores interiores redondeadas con radio 5 para calzar con el `rx` de las negras; las negras siguen como `<rect>`. Motivo: el rect completo hacía que el contorno del hover/press (y el zoom) dibujara líneas por debajo de las negras, porque la tecla blanca sigue existiendo detrás de ellas. Con la muesca el contorno rodea la forma real y la negra "resta" área. Además `rectsByName` → `keysByName` (guarda path o rect), `keyOf` acepta `closest("rect, path")` y los selectores de `styles.css` pasan de `svg rect` a `svg .key` para cubrir ambos tipos de elemento. Verificación sin navegador: `node --check`, geometría de las 16 blancas validada contra "rect menos negras redondeadas" (grilla de cobertura sin diferencias) y preview SVG compuesto sobre `img/piano-keys.jpg`. Pendiente revisión visual en navegador.

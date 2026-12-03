@@ -309,7 +309,7 @@ button {
 	pointer-events: none;
 }
 
-.cover-keys svg rect {
+.cover-keys svg .key {
 	pointer-events: all;
 	cursor: pointer;
 	touch-action: pan-y;
@@ -321,36 +321,36 @@ button {
 		stroke-width 120ms ease;
 }
 
-.cover-keys svg rect.is-hover {
+.cover-keys svg .key.is-hover {
 	transform: scale(1.025);
 }
 
-.cover-keys svg rect.is-white.is-hover {
+.cover-keys svg .key.is-white.is-hover {
 	stroke: rgba(26, 21, 19, 0.55);
 	stroke-width: 2.5;
 }
 
-.cover-keys svg rect.is-black.is-hover {
+.cover-keys svg .key.is-black.is-hover {
 	stroke: rgba(248, 234, 213, 0.8);
 	stroke-width: 2.5;
 }
 
-.cover-keys svg rect.is-pressed {
+.cover-keys svg .key.is-pressed {
 	transform: scale(0.98);
 }
 
-.cover-keys svg rect.is-white.is-pressed {
+.cover-keys svg .key.is-white.is-pressed {
 	stroke: rgba(26, 21, 19, 0.7);
 	stroke-width: 3;
 }
 
-.cover-keys svg rect.is-black.is-pressed {
+.cover-keys svg .key.is-black.is-pressed {
 	stroke: rgba(248, 234, 213, 0.95);
 	stroke-width: 3;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	.cover-keys svg rect.is-hover {
+	.cover-keys svg .key.is-hover {
 		animation: key-pulse 700ms ease-in-out;
 	}
 }
@@ -366,7 +366,7 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.cover-keys svg rect {
+	.cover-keys svg .key {
 		transition: none;
 		animation: none;
 	}

@@ -1,6 +1,7 @@
 // Interactive piano layer over the hero keyboard drawing.
 // The raster (img/piano-keys.jpg) stays the visible keyboard; PianoKeys draws a
-// transparent SVG with matching key geometry on top, and pointer events on that
+// transparent SVG with matching key geometry on top (white keys as paths with a
+// notch under every black key, black keys as rects), and pointer events on that
 // SVG play synthesised notes through Web Audio. Narrow screens show only the
 // first N keys so a white key never drops below ~48px.
 // See specs/piano-hero-interactive.md.
@@ -55,6 +56,66 @@ const DRAWN_KEYS = {
 
 const KEY_BOTTOM = 253.5; // measured bottom of the white keys
 const BLACK_KEY_BOTTOM = 152.3; // measured bottom of the black keys
+const KEY_RADIUS = 5; // rx/ry of the black rects, in viewBox units
+
+// Black keys sorted by x, used to cut notches out of the white key outlines.
+const BLACK_KEYS = Object.entries(DRAWN_KEYS)
+  .filter(([name]) => name.includes("b"))
+  .map(([, [x, width]]) => ({ x, width }))
+  .sort((a, b) => a.x - b.x);
+
+// The white keys are drawn as full rectangles in the raster, but the visible
+// shape stops at the bottom of every black key that overlaps it. This builds a
+// path with those notches so the hover/press contour follows the real key
+// instead of running under the black keys.
+function whiteKeyPath(name, scale) {
+  const [x, width] = DRAWN_KEYS[name];
+  const x1 = x + width;
+  const notchBottom = BLACK_KEY_BOTTOM * scale;
+  const r = KEY_RADIUS;
+  const px = (v) => (v * scale).toFixed(2);
+  const notches = BLACK_KEYS
+    .filter((b) => b.x < x1 && b.x + b.width > x)
+    .map((b) => ({ left: Math.max(b.x, x), right: Math.min(b.x + b.width, x1) }))
+    .filter((n) => n.right > n.left);
+
+  let d = `M${px(x)} ${px(KEY_BOTTOM)}`;
+  const leftCovered = notches.length > 0 && notches[0].left === x;
+  d += ` L${px(x)} ${leftCovered ? notchBottom.toFixed(2) : "0"}`;
+
+  for (const n of notches) {
+    const leftEdge = n.left === x;
+    const rightEdge = n.right === x1;
+    if (!leftEdge) {
+      d += ` L${px(n.left)} 0`;
+      if (rightEdge) {
+        d += ` L${px(n.left)} ${(notchBottom - r).toFixed(2)}`;
+        d += ` Q${px(n.left)} ${notchBottom.toFixed(2)} ${(n.left * scale + r).toFixed(2)} ${notchBottom.toFixed(2)}`;
+        d += ` L${px(x1)} ${notchBottom.toFixed(2)}`;
+        d += ` L${px(x1)} ${px(KEY_BOTTOM)} Z`;
+        return d;
+      }
+      d += ` L${px(n.left)} ${(notchBottom - r).toFixed(2)}`;
+      d += ` Q${px(n.left)} ${notchBottom.toFixed(2)} ${(n.left * scale + r).toFixed(2)} ${notchBottom.toFixed(2)}`;
+      d += ` L${(n.right * scale - r).toFixed(2)} ${notchBottom.toFixed(2)}`;
+      d += ` Q${px(n.right)} ${notchBottom.toFixed(2)} ${px(n.right)} ${(notchBottom - r).toFixed(2)}`;
+      d += ` L${px(n.right)} 0`;
+    } else {
+      if (rightEdge) {
+        d += ` L${px(x1)} ${notchBottom.toFixed(2)}`;
+        d += ` L${px(x1)} ${px(KEY_BOTTOM)} Z`;
+        return d;
+      }
+      d += ` L${(n.right * scale - r).toFixed(2)} ${notchBottom.toFixed(2)}`;
+      d += ` Q${px(n.right)} ${notchBottom.toFixed(2)} ${px(n.right)} ${(notchBottom - r).toFixed(2)}`;
+      d += ` L${px(n.right)} 0`;
+    }
+  }
+
+  d += ` L${px(x1)} 0`;
+  d += ` L${px(x1)} ${px(KEY_BOTTOM)} Z`;
+  return d;
+}
 
 // --- sound -----------------------------------------------------------------
 
@@ -136,7 +197,7 @@ function start(container) {
 
   let svg = null;
   let currentKeys = 0;
-  let rectsByName = new Map();
+  let keysByName = new Map();
 
   const pressed = new Set();
   const hovered = new Set();
@@ -144,10 +205,10 @@ function start(container) {
   let lastHover = -HOVER_THROTTLE;
 
   function paint(name) {
-    const rect = rectsByName.get(name);
-    if (!rect) return;
-    rect.classList.toggle("is-hover", hovered.has(name) && !pressed.has(name));
-    rect.classList.toggle("is-pressed", pressed.has(name));
+    const key = keysByName.get(name);
+    if (!key) return;
+    key.classList.toggle("is-hover", hovered.has(name) && !pressed.has(name));
+    key.classList.toggle("is-pressed", pressed.has(name));
   }
 
   function release(name) {
@@ -159,15 +220,15 @@ function start(container) {
     touchStart = null;
     pressed.clear();
     hovered.clear();
-    for (const rect of rectsByName.values()) {
-      rect.classList.remove("is-hover", "is-pressed");
+    for (const key of keysByName.values()) {
+      key.classList.remove("is-hover", "is-pressed");
     }
   }
 
   function keyOf(event) {
-    const rect = event.target.closest?.("rect");
-    if (!rect || !rect.id) return null;
-    return { rect, id: Number(rect.id), name: nameFor(rect.id) };
+    const el = event.target.closest?.("rect, path");
+    if (!el || !el.id) return null;
+    return { el, id: Number(el.id), name: nameFor(el.id) };
   }
 
   function bind(svg) {
@@ -198,7 +259,7 @@ function start(container) {
 
       pressed.add(key.name);
       paint(key.name);
-      key.rect.setPointerCapture?.(event.pointerId);
+      key.el.setPointerCapture?.(event.pointerId);
 
       if (event.pointerType === "touch") {
         // Wait for the release: a scroll starting on a key must not sound.
@@ -262,21 +323,37 @@ function start(container) {
     if (!svg) return;
 
     // Stretch the layer to the box the image occupies, drop the library's grey
-    // C4 marker, apply the measured key geometry and soften the corners.
+    // C4 marker, apply the measured key geometry and soften the corners. Black
+    // keys stay rects; white keys become paths with a notch under every black
+    // key, so their contour never runs beneath a black key.
     svg.setAttribute("preserveAspectRatio", "none");
     svg.querySelector("circle")?.remove();
-    rectsByName = new Map();
+    keysByName = new Map();
     for (const rect of svg.querySelectorAll("rect")) {
       const name = nameFor(rect.id);
       const [x, width] = DRAWN_KEYS[name];
       const black = name.includes("b");
-      rect.setAttribute("x", (x * scale).toFixed(2));
-      rect.setAttribute("width", (width * scale).toFixed(2));
-      rect.setAttribute("height", ((black ? BLACK_KEY_BOTTOM : KEY_BOTTOM) * scale).toFixed(2));
-      rect.setAttribute("rx", "5");
-      rect.setAttribute("ry", "5");
-      rect.classList.add(black ? "is-black" : "is-white");
-      rectsByName.set(name, rect);
+
+      if (black) {
+        rect.setAttribute("x", (x * scale).toFixed(2));
+        rect.setAttribute("width", (width * scale).toFixed(2));
+        rect.setAttribute("height", (BLACK_KEY_BOTTOM * scale).toFixed(2));
+        rect.setAttribute("rx", String(KEY_RADIUS));
+        rect.setAttribute("ry", String(KEY_RADIUS));
+        rect.classList.add("key", "is-black");
+        keysByName.set(name, rect);
+        continue;
+      }
+
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("id", rect.id);
+      path.setAttribute("d", whiteKeyPath(name, scale));
+      path.setAttribute("fill", "transparent");
+      path.setAttribute("stroke", "transparent");
+      path.setAttribute("stroke-width", "0");
+      path.classList.add("key", "is-white");
+      rect.replaceWith(path);
+      keysByName.set(name, path);
     }
 
     bind(svg);
