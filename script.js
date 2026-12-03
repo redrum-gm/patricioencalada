@@ -1,4 +1,179 @@
 (() => {
+  var ES = {
+    // --- head / cover ---
+    "Patricio Encalada – Musician & Music Teacher": "Patricio Encalada – Músico y profesor de música",
+    "Pianist · Songwriter · Teacher": "Pianista · Compositor · Profesor",
+    "Live shows in Chile & online classes": "Shows en vivo en Chile y clases online",
+    "Concepción, Chile": "Concepción, Chile",
+    "Classes online": "Clases online",
+    "Available for live dates": "Disponible para fechas en vivo",
+
+    // --- collage labels ---
+    "Acoustic duo": "Dúo acústico",
+    "Classical piano": "Piano clásico",
+
+    // --- contents ---
+    "Contents": "Índice",
+    "About": "Sobre mí",
+    "Start Here": "Empieza aquí",
+    "Classes": "Clases",
+    "What I Teach": "Qué enseño",
+    "Performances": "Presentaciones",
+    "On Stage": "En escena",
+    "Photos": "Fotos",
+    "Live Dates": "Fechas en vivo",
+    "Booking": "Reservas",
+    "Book a Class": "Reserva una clase",
+    "Contact": "Contacto",
+
+    // --- about ---
+    "I'm a musician and music teacher from Concepción, Chile, with over 10 years of teaching and live performance. I play piano, guitar and sing, and I spent more than 5 years as the pianist of a jazz big band. In 2018 I studied at the Berklee Latin Music summer camp in Santiago, and I trained in classical piano at the Conservatorio Laurencia Contreras.": "Soy músico y profesor de música de Concepción, Chile, con más de 10 años enseñando y tocando en vivo. Toco piano, guitarra y canto, y fui pianista de una big band de jazz por más de 5 años. En 2018 estudié en el campamento de verano Berklee Latin Music en Santiago, y me formé en piano clásico en el Conservatorio Laurencia Contreras.",
+    "My teaching is flexible, supportive and built around your goals. I'd rather you understand what you're playing than memorise it: ear, rhythm, harmony and your own expression. I usually play along with you — if you're on piano, I'll accompany on guitar so you feel the rhythm next to someone else.": "Mi enseñanza es flexible, cercana y se arma en torno a tus objetivos. Prefiero que entiendas lo que tocas antes que memorizarlo: oído, ritmo, armonía y tu propia expresión. Normalmente toco contigo: si estás en el piano, te acompaño con guitarra para que sientas el ritmo junto a alguien más.",
+
+    // --- works ---
+    "Sunset acoustic session": "Sesión acústica al atardecer",
+    "Guitar & voice / Michael Araneda on trumpet": "Guitarra y voz / Michael Araneda en trompeta",
+    "Cuerda Floja, live": "Cuerda Floja en vivo",
+    "Jazz standards & originals / piano": "Standards de jazz y temas originales / piano",
+    "With Calle Autista": "Con Calle Autista",
+    "Songs by Ivan Verdugo / xylophone": "Temas de Ivan Verdugo / xilófono",
+    "A deeper look at live sets, sessions and collaborations from over the years.": "Una mirada más profunda a shows en vivo, sesiones y colaboraciones de estos años.",
+    "Watch: Sunset acoustic session": "Ver: Sesión acústica al atardecer",
+    "Watch: Cuerda Floja, live": "Ver: Cuerda Floja en vivo",
+    "Watch: With Calle Autista": "Ver: Con Calle Autista",
+
+    // --- classes ---
+    "A flexible method: Thompson, Bastien, Bartók and Czerny for reading and technique, with repertoire from Bach to Chopin, Satie and Scott Joplin.": "Un método flexible: Thompson, Bastien, Bartók y Czerny para lectura y técnica, con repertorio desde Bach hasta Chopin, Satie y Scott Joplin.",
+    "01. Instrument lessons": "01. Clases de instrumento",
+    "One-to-one, 45 minutes over video call. Piano, guitar and voice, beginner to intermediate.": "Personalizadas, 45 minutos por videollamada. Piano, guitarra y canto, nivel principiante a intermedio.",
+    "02. Songwriting": "02. Composición de canciones",
+    "Turn ideas into finished songs: chords, melody, lyrics and recording at home.": "Convierte ideas en canciones terminadas: acordes, melodía, letra y grabación en casa.",
+    "03. Music for kids": "03. Música para niños",
+    "Playful lessons for primary-school students, with guides and quizzes.": "Clases lúdicas para estudiantes de primaria, con guías y quizzes.",
+    "04. Inclusive music": "04. Música inclusiva",
+    "Seven years running group music workshops and theory lessons for children with ASD in an inclusive school.": "Siete años haciendo talleres grupales de música y clases de teoría para niños con TEA en una escuela inclusiva.",
+
+    // --- live / booking ---
+    "I'm booking live dates in Chile: acoustic sets with guitar and voice, jazz piano, and keys with bands. Online classes are $30 USD for 30 minutes — 5% off when you book 5 or more, 10% off from 10.": "Estoy agendando fechas en vivo en Chile: sets acústicos con guitarra y voz, piano de jazz y teclados con bandas. Las clases online son $30 USD por 30 minutos — 5% de descuento desde 5 clases, 10% desde 10.",
+    "Book a class": "Reserva una clase",
+    "Email me": "Escríbeme",
+    "Book a class · $30 / 30 min": "Reserva una clase · $30 / 30 min",
+    "Lessonface": "Lessonface",
+    "Lessonface profile": "Perfil de Lessonface",
+    "Instagram": "Instagram",
+    "Email": "Email",
+    "© Patricio Encalada. Concepción, Chile.": "© Patricio Encalada. Concepción, Chile.",
+    "Classes online worldwide.": "Clases online para todo el mundo.",
+
+    // --- form ---
+    "NAME": "NOMBRE",
+    "EMAIL": "CORREO",
+    "CLASS, DAY & TIME?": "¿CLASE, DÍA Y HORA?",
+    "Send query": "Enviar consulta",
+    "Back to contents": "Volver al índice",
+    "Please add a name & email.": "Agrega un nombre y un correo.",
+    "That email looks off.": "Ese correo no parece válido.",
+    "Opening your email app…": "Abriendo tu app de correo…",
+
+    // --- image alt text ---
+    "Three members of Cuerda Floja holding a trophy at night": "Tres integrantes de Cuerda Floja con un trofeo, de noche",
+    "Patricio at the piano with the big band, live in a theater": "Patricio al piano con la big band, en vivo en un teatro",
+    "Patricio at the keyboard with his trio at Casa de Salud": "Patricio en el teclado con su trío en Casa de Salud",
+    "Portrait of the duo with guitar and trumpet": "Retrato del dúo con guitarra y trompeta",
+    "Patricio with guitar and Michael Araneda with trumpet, back to back": "Patricio con guitarra y Michael Araneda con trompeta, espalda con espalda",
+    "Patricio at the piano and Michael Araneda on trumpet": "Patricio al piano y Michael Araneda en trompeta",
+    "Patricio playing a grand piano at the conservatory": "Patricio tocando un piano de cola en el conservatorio",
+    "Cuerda Floja live on a venue stage": "Cuerda Floja en vivo en el escenario de un local",
+    "The five members of Calle Autista outdoors": "Los cinco integrantes de Calle Autista al aire libre",
+    "Hands playing a xylophone with mallets": "Manos tocando un xilófono con baquetas",
+    "Fábula playing in a bar with colored lights": "Fábula tocando en un bar con luces de colores",
+    "Patricio singing and playing keyboards, black and white": "Patricio cantando y tocando teclados, en blanco y negro",
+    "Patricio singing with Neo Sol Jet at the REC festival, the sea behind": "Patricio cantando con Neo Sol Jet en el festival REC, con el mar de fondo",
+    "Neo Sol Jet on stage at the REC festival": "Neo Sol Jet en el escenario del festival REC",
+    "Patricio singing and playing guitar, black and white": "Patricio cantando y tocando guitarra, en blanco y negro",
+    "Patricio on keyboards in teal stage light": "Patricio en los teclados bajo luz verde azulada"
+  };
+
+  function t(key) {
+    return Object.prototype.hasOwnProperty.call(ES, key) ? ES[key] : key;
+  }
+
+  var btn = document.getElementById("lang");
+  var T0 = document.title;
+  var orig = new Map();
+  var origA = new Map();
+  var blocks = [];
+
+  // Capture the English markup of every [data-es] block once, before any swap.
+  document.querySelectorAll("[data-es]").forEach(el => {
+    el.setAttribute("data-en", el.innerHTML);
+    blocks.push(el);
+  });
+
+  var ATTRS = ["aria-label", "alt", "placeholder"];
+
+  function apply(l) {
+    // 1. Multi-node headings: swap the whole innerHTML so <br> and <span> survive.
+    blocks.forEach(el => {
+      var es = el.getAttribute("data-es");
+      el.innerHTML = l === "es" && es ? es : el.getAttribute("data-en");
+    });
+
+    // 2. Plain text nodes. Skip anything inside a [data-es] block, already handled.
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    var n;
+    while (n = w.nextNode()) {
+      var parent = n.parentNode;
+      if (parent && parent.closest && parent.closest("script,style,[data-es]")) continue;
+      if (!orig.has(n)) {
+        // Keys are whitespace-normalised: the markup wraps sentences across lines,
+        // so a raw text node carries newlines and tabs that a plain key would miss.
+        var raw = n.nodeValue;
+        var key = raw.replace(/\s+/g, " ").trim();
+        if (!key || !Object.prototype.hasOwnProperty.call(ES, key)) continue;
+        orig.set(n, [raw, key]);
+      }
+      var o = orig.get(n);
+      if (!o) continue;
+      n.nodeValue = l === "es" ? o[0].replace(o[0].trim(), ES[o[1]]) : o[0];
+    }
+
+    // 3. Attributes that carry visible or assistive text.
+    document.querySelectorAll("[aria-label],[alt],[placeholder]").forEach(e => {
+      if (e === btn) return;
+      var o = origA.get(e) || {};
+      ATTRS.forEach(at => {
+        if (!e.hasAttribute(at)) return;
+        if (!(at in o)) o[at] = e.getAttribute(at);
+        e.setAttribute(at, l === "es" ? t(o[at]) : o[at]);
+      });
+      origA.set(e, o);
+    });
+
+    // 4. Document-level state.
+    document.title = l === "es" ? t(T0) : T0;
+    document.documentElement.lang = l;
+    if (btn) btn.textContent = l === "es" ? "EN" : "ES";
+    try {
+      localStorage.setItem("lang", l);
+    } catch (e) {}
+  }
+
+  var cur = "en";
+  try {
+    cur = localStorage.getItem("lang") || ((navigator.language || "").slice(0, 2) === "es" ? "es" : "en");
+  } catch (e) {}
+  if (cur !== "es") cur = "en";
+
+  if (btn) {
+    btn.addEventListener("click", () => {
+      cur = cur === "es" ? "en" : "es";
+      apply(cur);
+    });
+  }
+  apply(cur);
+
+  // --- template behaviour (unchanged) ---
   function makeNoise(size, alpha) {
     var c = document.createElement("canvas");
     c.width = c.height = size;
@@ -67,20 +242,24 @@
   var form = document.getElementById("query-form");
   var note = document.getElementById("q-note");
   if (form) {
+    var field = function (n) {
+      var el = form.querySelector('[name="' + n + '"]');
+      return el ? el.value.trim() : "";
+    };
     form.addEventListener("submit", e => {
       e.preventDefault();
-      var name = form.elements["name"].value.trim();
-      var email = form.elements["email"].value.trim();
-      var message = form.elements["message"].value.trim();
+      var name = field("name");
+      var email = field("email");
+      var message = field("message");
       if (!name || !email) {
-        note.textContent = "Please add a name & email.";
+        note.textContent = t("Please add a name & email.");
         return;
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        note.textContent = "That email looks off.";
+        note.textContent = t("That email looks off.");
         return;
       }
-      note.textContent = "Opening your email app…";
+      note.textContent = t("Opening your email app…");
       var body = "Name: " + name + "\nEmail: " + email + "\n\n" + message;
       location.href = "mailto:patosnw@gmail.com" + "?subject=" + encodeURIComponent("Class booking – " + name) + "&body=" + encodeURIComponent(body);
     });
