@@ -319,6 +319,17 @@ button {
 	margin-top: 8px;
 }
 
+/* Language toggle, same metrics as .year so the head keeps its layout. */
+.lang {
+	font-family: ui-monospace, monospace;
+	font-size: 0.9rem;
+	margin-top: 8px;
+	letter-spacing: 0.04em;
+	color: var(--black);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
 .contents-body {
 	display: flex;
 	flex-direction: column;
