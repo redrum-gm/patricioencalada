@@ -17,6 +17,15 @@ Contexto del proyecto para agentes que trabajen en este repo.
 - El hover de mouse también suena (más suave y con throttle de 60ms); el primer `pointerdown` en cualquier parte desbloquea el `AudioContext`, así que el hover previo a ese gesto puede quedar silencioso.
 - El efecto de tecla usa clases `is-hover`/`is-pressed` y `is-white`/`is-black`: zoom 1.025, pulso único de 700ms, press 0.98 y contorno ink/crema; no hay relleno rojo. `piano.js` mapea cada nota a su `rect` en `rectsByName`.
 
+## SEO y metadata
+
+- `index.html` `<head>`: title/description, canonical (`https://patricioencalada.vercel.app/`), robots, Open Graph y Twitter Card (`summary_large_image`).
+- Imagen social `img/og.jpg` (1200×630): foto B&N de `img/6.jpg` + panel crimson con el wordmark. Favicons: `img/favicon.svg`, `img/favicon-32.png` y `img/apple-touch-icon.png`.
+- JSON-LD (`WebSite`, `Person`, `Service`) embebido en `index.html`; validar con el Rich Results Test después de cada deploy.
+- `robots.txt` y `sitemap.xml` en la raíz; `cleanUrls` no los afecta.
+- Si el sitio pasa a un dominio propio, actualizar canonical, `og:url`, `og:image`, `twitter:image`, `sitemap.xml` y el `Sitemap:` de `robots.txt`.
+- El toggle ES no cambia la URL, así que los metadatos sociales quedan en inglés; solo `<title>` se traduce vía `ES`.
+
 ## Git y cuentas
 
 - Remote: `git@github.com:redrum-gm/patricioencalada.git` (público), branch por defecto `main`.
