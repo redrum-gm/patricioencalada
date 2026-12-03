@@ -41,6 +41,9 @@
     "Watch: Sunset acoustic session": "Ver: Sesión acústica al atardecer",
     "Watch: Cuerda Floja, live": "Ver: Cuerda Floja en vivo",
     "Watch: With Calle Autista": "Ver: Con Calle Autista",
+    "Patricio and Michael Araneda playing guitar and trumpet on a rooftop at sunset": "Patricio y Michael Araneda tocando guitarra y trompeta en una azotea al atardecer",
+    "Patricio playing drums with Cuerda Floja on a street stage": "Patricio tocando batería con Cuerda Floja en un escenario callejero",
+    "Calle Autista band playing xylophone, trumpet and guitar outdoors": "La banda Calle Autista tocando xilófono, trompeta y guitarra al aire libre",
 
     // --- classes ---
     "A flexible method: Thompson, Bastien, Bartók and Czerny for reading and technique, with repertoire from Bach to Chopin, Satie and Scott Joplin.": "Un método flexible: Thompson, Bastien, Bartók y Czerny para lectura y técnica, con repertorio desde Bach hasta Chopin, Satie y Scott Joplin.",
