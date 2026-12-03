@@ -1,5 +1,9 @@
 # Spec — Teclado del hero interactivo (PianoKeys sobre la imagen)
 
+> **Superseded (2026-12-03):** la implementación actual es three.js + samples;
+> ver `specs/piano-3d.md`. Este documento se conserva como historial de la
+> versión con capa SVG.
+
 | | |
 |---|---|
 | Estado | v0.10 — glissando, sustain, velocity, contorno cartoon y blancas con muescas bajo las negras, pendiente revisión visual |

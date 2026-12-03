@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teclado 3D — prototipo</title>
+  <link rel="stylesheet" href="proto.css">
+  <script src="../../vendor/piano/piano.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <p class="kicker">Prototipo aislado · no se despliega</p>
+      <h1>Teclado con perspectiva</h1>
+      <p class="switch"><a href="three.html">Comparar con la versión three.js →</a></p>
+      <p class="lede">
+        La misma ilustración de <code>img/piano-keys.jpg</code>, cortada tecla por tecla
+        y montada en un keybed 3D con CSS. Cada tecla gira sobre su borde trasero,
+        tiene canto frontal, las negras se levantan y proyectan sombra.
+      </p>
+    </header>
+
+    <div class="cover-keys" id="cover-keys" aria-hidden="true">
+      <img src="../../img/piano-keys.jpg" alt="" width="1600" height="393">
+    </div>
+
+    <div class="panel">
+      <label class="control">
+        <span>Perspectiva</span>
+        <input id="tilt" type="range" min="0" max="60" step="1" value="38">
+        <output id="tilt-value">38°</output>
+      </label>
+      <label class="control">
+        <span>Sonido</span>
+        <select id="source">
+          <option value="synth">Sintetizado</option>
+          <option value="samples">Samples (314 KB)</option>
+        </select>
+      </label>
+      <label class="check"><input id="sound" type="checkbox" checked> Audio</label>
+      <label class="check"><input id="hover-sound" type="checkbox" checked> Hover</label>
+      <span class="hint" id="status">Cargando samples…</span>
+    </div>
+
+    <p class="credit">
+      Samples de
+      <a href="https://github.com/musictheory/piano.js">musictheory/piano.js</a>
+      (MIT) / grabaciones de Mats Helgesson (CC BY 4.0)
+    </p>
+  </main>
+
+  <script type="module" src="proto.js"></script>
+</body>
+</html>

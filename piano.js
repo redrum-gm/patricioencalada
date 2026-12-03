@@ -1,51 +1,16 @@
 // Interactive piano layer over the hero keyboard drawing.
-// The raster (img/piano-keys.jpg) stays the visible keyboard; PianoKeys draws a
-// transparent SVG with matching key geometry on top (white keys as paths with a
-// notch under every black key, black keys as rects), and pointer events on that
-// SVG play synthesised notes through Web Audio. Narrow screens show only the
-// first N keys so a white key never drops below ~48px.
-// See specs/piano-hero-interactive.md.
+// The raster (img/piano-keys.jpg) is sliced into one texture per key and laid
+// on real 3D key meshes: a white-key body, a notched top face and a hinged
+// black key raised above it. A perspective camera, ambient + directional light
+// and a shadow map replace the old flat SVG overlay. Notes come from a sampled
+// piano (vendor/piano, CC BY 4.0) with a Web Audio synth fallback and hover
+// sound. See specs/piano-3d.md.
 
-import PianoKeys from "./vendor/pianokeys/index.js";
+import * as THREE from "./vendor/three/three.module.min.js";
 
-// --- constants -------------------------------------------------------------
+// --- geometry (measured from img/piano-keys.jpg) ---------------------------
 
-const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
-const WHITE_PITCHES = [0, 2, 4, 5, 7, 9, 11];
-const HOVER_LEVEL = 0.06; // softer than a press
-const HOVER_LENGTH = 0.55; // seconds a hover note rings
-const HOVER_GAP = 40; // ms between hover notes while sweeping
-const TOUCH_SLOP = 10; // px a touch may drift before the tap counts as a scroll
-const MIN_VELOCITY = 0.07; // struck near the top of a key
-const MAX_VELOCITY = 0.26; // struck near the bottom, where a finger has leverage
-const ATTACK = 0.006; // seconds
-const DECAY_TAU = 1.1; // seconds; a held string keeps fading
-const RELEASE = 0.35; // seconds to fade a released key
-const MAX_VOICES = 12; // a held key plus its release tail counts as one voice
-const REVERB_SECONDS = 1.2;
-const REVERB_DECAY = 2.6;
-const REVERB_MIX = 0.22;
-const MIN_KEYS = 7;
-const TOTAL_KEYS = 16;
-const MAX_KEYS = TOTAL_KEYS;
-const CLEAN_KEYS = [7, 10, 14, 16]; // ends on a white-key boundary with no black key
-const TARGET_KEY_WIDTH = 48; // px per white key before showing fewer keys
-
-// Geometry measured from img/piano-keys.jpg: 16 white keys (C3..D5) and 11
-// black keys. DRAWN_KEYS holds the measured [x, width] for the full 16-key
-// view; the layer shows the first N clean keys scaled by 1040 / boundary so the
-// last visible white key ends at the container edge. Heights come from the same
-// measurement. See specs/piano-tracing-eval.md.
-const KEY_OPTIONS = {
-  lowest: "C3",
-  keyStroke: "transparent",
-  whiteKeyFill: "transparent",
-  blackKeyFill: "transparent",
-  keysAreRounded: true,
-  blackKeyHeightRatio: 0.59,
-  spacing: 0,
-  keyStrokeWidth: 0
-};
+const PITCH = { C: 0, Db: 1, D: 2, Eb: 3, E: 4, F: 5, Gb: 6, G: 7, Ab: 8, A: 9, Bb: 10, B: 11 };
 
 const WHITE_KEYS = [
   "C3", "D3", "E3", "F3", "G3", "A3", "B3", "C4",
@@ -64,70 +29,127 @@ const DRAWN_KEYS = {
   C5: [938.93, 52.33], Db5: [965.9, 47.45], D5: [991.25, 44.2]
 };
 
-const KEY_BOTTOM = 253.5; // measured bottom of the white keys
-const BLACK_KEY_BOTTOM = 152.3; // measured bottom of the black keys
-const KEY_RADIUS = 5; // rx/ry of the black rects, in viewBox units
+const KEY_BOTTOM = 253.5;
+const BLACK_KEY_BOTTOM = 152.3;
+const BLACK_KEY_TOP = 4;
+const KEY_RADIUS = 5;
+const MIN_KEYS = 7;
+const MAX_KEYS = 16;
+const CLEAN_KEYS = [7, 10, 14, 16];
+const TARGET_KEY_WIDTH = 48;
+const TOUCH_SLOP = 10;
+const HOVER_GAP = 40;
 
-// Black keys sorted by x, used to cut notches out of the white key outlines.
+const IMG_SCALE = 1600 / 1040;
+const VB = 0.01; // world units per viewBox unit
+const REDUCE_MOTION =
+  window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches || false;
+const WHITE_THICKNESS = 0.12;
+const BLACK_LIFT = 0.09;
+
 const BLACK_KEYS = Object.entries(DRAWN_KEYS)
   .filter(([name]) => name.includes("b"))
   .map(([, [x, width]]) => ({ x, width }))
   .sort((a, b) => a.x - b.x);
 
-// A white key is a full rectangle in the raster, but its visible shape stops at
-// the bottom of every black key that overlaps it. Building the outline as a
-// path with those notches keeps the hover/press contour on the real key instead
-// of running underneath the black keys.
-function whiteKeyPath(name, scale) {
+function keyBoundary(keys) {
+  const [x, width] = DRAWN_KEYS[WHITE_KEYS[keys - 1]];
+  return x + width;
+}
+
+function midiOf(name) {
+  return (Number(name.slice(-1)) + 1) * 12 + PITCH[name.replace(/\d/g, "")];
+}
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function whiteKeyShape(name, s) {
   const [x, width] = DRAWN_KEYS[name];
   const x1 = x + width;
-  const notchBottom = BLACK_KEY_BOTTOM * scale;
-  const r = KEY_RADIUS;
-  const px = (v) => (v * scale).toFixed(2);
+  const notchBottom = BLACK_KEY_BOTTOM * s;
+  const r = KEY_RADIUS * s;
+  const nx = (v) => (v - x) * s;
+  const ny = (v) => v * s;
+
   const notches = BLACK_KEYS
     .filter((b) => b.x < x1 && b.x + b.width > x)
     .map((b) => ({ left: Math.max(b.x, x), right: Math.min(b.x + b.width, x1) }))
     .filter((n) => n.right > n.left);
 
-  let d = `M${px(x)} ${px(KEY_BOTTOM)}`;
+  const shape = new THREE.Shape();
+  shape.moveTo(0, ny(KEY_BOTTOM));
   const leftCovered = notches.length > 0 && notches[0].left === x;
-  d += ` L${px(x)} ${leftCovered ? notchBottom.toFixed(2) : "0"}`;
+  shape.lineTo(0, leftCovered ? notchBottom : 0);
 
   for (const n of notches) {
     const leftEdge = n.left === x;
     const rightEdge = n.right === x1;
     if (!leftEdge) {
-      d += ` L${px(n.left)} 0`;
+      shape.lineTo(nx(n.left), 0);
       if (rightEdge) {
-        d += ` L${px(n.left)} ${(notchBottom - r).toFixed(2)}`;
-        d += ` Q${px(n.left)} ${notchBottom.toFixed(2)} ${(n.left * scale + r).toFixed(2)} ${notchBottom.toFixed(2)}`;
-        d += ` L${px(x1)} ${notchBottom.toFixed(2)}`;
-        d += ` L${px(x1)} ${px(KEY_BOTTOM)} Z`;
-        return d;
+        shape.lineTo(nx(n.left), notchBottom - r);
+        shape.quadraticCurveTo(nx(n.left), notchBottom, nx(n.left) + r, notchBottom);
+        shape.lineTo(nx(x1), notchBottom);
+        shape.lineTo(nx(x1), ny(KEY_BOTTOM));
+        shape.closePath();
+        return shape;
       }
-      d += ` L${px(n.left)} ${(notchBottom - r).toFixed(2)}`;
-      d += ` Q${px(n.left)} ${notchBottom.toFixed(2)} ${(n.left * scale + r).toFixed(2)} ${notchBottom.toFixed(2)}`;
-      d += ` L${(n.right * scale - r).toFixed(2)} ${notchBottom.toFixed(2)}`;
-      d += ` Q${px(n.right)} ${notchBottom.toFixed(2)} ${px(n.right)} ${(notchBottom - r).toFixed(2)}`;
-      d += ` L${px(n.right)} 0`;
+      shape.lineTo(nx(n.left), notchBottom - r);
+      shape.quadraticCurveTo(nx(n.left), notchBottom, nx(n.left) + r, notchBottom);
+      shape.lineTo(nx(n.right) - r, notchBottom);
+      shape.quadraticCurveTo(nx(n.right), notchBottom, nx(n.right), notchBottom - r);
+      shape.lineTo(nx(n.right), 0);
     } else {
       if (rightEdge) {
-        d += ` L${px(x1)} ${notchBottom.toFixed(2)}`;
-        d += ` L${px(x1)} ${px(KEY_BOTTOM)} Z`;
-        return d;
+        shape.lineTo(nx(x1), notchBottom);
+        shape.lineTo(nx(x1), ny(KEY_BOTTOM));
+        shape.closePath();
+        return shape;
       }
-      d += ` L${(n.right * scale - r).toFixed(2)} ${notchBottom.toFixed(2)}`;
-      d += ` Q${px(n.right)} ${notchBottom.toFixed(2)} ${px(n.right)} ${(notchBottom - r).toFixed(2)}`;
-      d += ` L${px(n.right)} 0`;
+      shape.lineTo(nx(n.right) - r, notchBottom);
+      shape.quadraticCurveTo(nx(n.right), notchBottom, nx(n.right), notchBottom - r);
+      shape.lineTo(nx(n.right), 0);
     }
   }
 
-  d += ` L${px(x1)} 0`;
-  d += ` L${px(x1)} ${px(KEY_BOTTOM)} Z`;
-  return d;
+  shape.lineTo(nx(x1), 0);
+  shape.lineTo(nx(x1), ny(KEY_BOTTOM));
+  shape.closePath();
+  return shape;
 }
 
-// --- sound -----------------------------------------------------------------
+function roundedRectShape(w, h, r) {
+  const shape = new THREE.Shape();
+  shape.moveTo(r, 0);
+  shape.lineTo(w - r, 0);
+  shape.quadraticCurveTo(w, 0, w, r);
+  shape.lineTo(w, h - r);
+  shape.quadraticCurveTo(w, h, w - r, h);
+  shape.lineTo(r, h);
+  shape.quadraticCurveTo(0, h, 0, h - r);
+  shape.lineTo(0, r);
+  shape.quadraticCurveTo(0, 0, r, 0);
+  shape.closePath();
+  return shape;
+}
+
+// --- sound: synthesised ----------------------------------------------------
+
+const HOVER_LEVEL = 0.06;
+const HOVER_LENGTH = 0.55;
+const MIN_VELOCITY = 0.07;
+const MAX_VELOCITY = 0.26;
+const ATTACK = 0.006;
+const DECAY_TAU = 1.1;
+const RELEASE = 0.35;
+const MAX_VOICES = 10;
+const REVERB_SECONDS = 1.2;
+const REVERB_DECAY = 2.6;
+const REVERB_MIX = 0.2;
+
+const HARMONICS = [0, 1, 0.5, 0.28, 0.16, 0.1, 0.06, 0.04, 0.025, 0.016];
 
 let audio = null;
 let bus = null;
@@ -139,7 +161,6 @@ function audioContext() {
     try {
       audio = new Ctor();
     } catch (e) {
-      // Audio is an enhancement; a blocked or unsupported context is not fatal.
       return null;
     }
   }
@@ -147,9 +168,6 @@ function audioContext() {
   return audio;
 }
 
-// A decaying noise burst stands in for a small room. Generating it costs a few
-// milliseconds once; shipping an impulse response would cost more bytes than
-// the whole rest of this file.
 function impulse(ctx) {
   const rate = ctx.sampleRate || 44100;
   const length = Math.max(1, Math.floor(rate * REVERB_SECONDS));
@@ -163,10 +181,14 @@ function impulse(ctx) {
   return buffer;
 }
 
-// A struck string is a fundamental with a fast-falling harmonic series. One
-// PeriodicWave gets there in a single oscillator, where the old triangle plus
-// an octave overtone only approximated it.
-const HARMONICS = [0, 1, 0.45, 0.24, 0.14, 0.09, 0.055, 0.035, 0.02];
+function noiseBuffer(ctx) {
+  const rate = ctx.sampleRate || 44100;
+  const length = Math.floor(rate * 0.3);
+  const buffer = ctx.createBuffer(1, length, rate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+  return buffer;
+}
 
 function mixer(ctx) {
   if (bus) return bus;
@@ -176,18 +198,26 @@ function mixer(ctx) {
     new Float32Array(HARMONICS)
   );
 
+  const master = ctx.createDynamicsCompressor();
+  master.threshold.value = -14;
+  master.knee.value = 24;
+  master.ratio.value = 4;
+  master.attack.value = 0.003;
+  master.release.value = 0.25;
+  master.connect(ctx.destination);
+
   const dry = ctx.createGain();
-  dry.gain.value = 0.9;
-  dry.connect(ctx.destination);
+  dry.gain.value = 0.85;
+  dry.connect(master);
 
   const send = ctx.createConvolver();
   send.buffer = impulse(ctx);
   const wet = ctx.createGain();
   wet.gain.value = REVERB_MIX;
   send.connect(wet);
-  wet.connect(ctx.destination);
+  wet.connect(master);
 
-  bus = { wave, dry, send };
+  bus = { wave, dry, send, noise: noiseBuffer(ctx) };
   return bus;
 }
 
@@ -195,56 +225,96 @@ function frequency(midi) {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
-// Oscillator plus envelope wired into the dry and reverb buses.
-function voice(ctx, midi, now) {
+function synthVoice(ctx, midi, now, velocity) {
   const mix = mixer(ctx);
+  const f = frequency(midi);
+  const level = clamp(velocity / MAX_VELOCITY, 0, 1);
+
   const gain = ctx.createGain();
-  const osc = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.Q.value = 0.4;
+  filter.frequency.setValueAtTime(900 + level * 7000, now);
+  filter.frequency.exponentialRampToValueAtTime(600, now + 1.6);
 
-  osc.setPeriodicWave(mix.wave);
-  osc.frequency.setValueAtTime(frequency(midi), now);
-  osc.connect(gain);
-  gain.connect(mix.dry);
-  gain.connect(mix.send);
-  osc.start(now);
+  filter.connect(gain);
+  let pan = null;
+  if (ctx.createStereoPanner) {
+    pan = ctx.createStereoPanner();
+    pan.pan.value = clamp((midi - 60) / 60, -0.35, 0.35);
+    gain.connect(pan);
+    pan.connect(mix.dry);
+    pan.connect(mix.send);
+  } else {
+    gain.connect(mix.dry);
+    gain.connect(mix.send);
+  }
 
-  return { osc, gain };
+  const osc1 = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
+  osc1.setPeriodicWave(mix.wave);
+  osc2.setPeriodicWave(mix.wave);
+  osc1.frequency.setValueAtTime(f, now);
+  osc2.frequency.setValueAtTime(f * Math.pow(2, 0.9 / 1200), now);
+  const osc2Gain = ctx.createGain();
+  osc2Gain.gain.value = 0.5;
+  osc1.connect(filter);
+  osc2.connect(osc2Gain);
+  osc2Gain.connect(filter);
+  osc1.start(now);
+  osc2.start(now);
+
+  const hammer = ctx.createBufferSource();
+  hammer.buffer = mix.noise;
+  const hammerFilter = ctx.createBiquadFilter();
+  hammerFilter.type = "bandpass";
+  hammerFilter.frequency.value = 2200 + level * 3500;
+  hammerFilter.Q.value = 0.8;
+  const hammerGain = ctx.createGain();
+  hammerGain.gain.setValueAtTime(0.0001, now);
+  hammerGain.gain.exponentialRampToValueAtTime(Math.max(0.004, velocity * 0.12), now + 0.002);
+  hammerGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+  hammer.connect(hammerFilter);
+  hammerFilter.connect(hammerGain);
+  hammerGain.connect(mix.dry);
+  hammerGain.connect(mix.send);
+  hammer.start(now, Math.random() * 0.15);
+  hammer.stop(now + 0.06);
+
+  return { oscs: [osc1, osc2], gain, filter, pan };
 }
 
-// Held notes, keyed by MIDI number, so a release can fade what still sounds.
-const voices = new Map();
+const synthVoices = new Map();
 
-function noteOn(midi, velocity) {
+function synthNoteOn(midi, velocity) {
   const ctx = audioContext();
   if (!ctx) return;
 
   try {
-    noteOff(midi); // a repeat press retriggers instead of stacking
-    while (voices.size >= MAX_VOICES) noteOff(voices.keys().next().value);
+    synthNoteOff(midi);
+    while (synthVoices.size >= MAX_VOICES) synthNoteOff(synthVoices.keys().next().value);
 
     const now = ctx.currentTime;
-    const held = voice(ctx, midi, now);
+    const held = synthVoice(ctx, midi, now, velocity);
 
     held.gain.gain.setValueAtTime(0.0001, now);
-    held.gain.gain.exponentialRampToValueAtTime(velocity, now + ATTACK);
-    // Held keys keep fading, so a note never sits at full level forever.
+    held.gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, velocity), now + ATTACK);
     held.gain.gain.setTargetAtTime(0.0001, now + ATTACK, DECAY_TAU);
 
-    voices.set(midi, held);
+    synthVoices.set(midi, held);
   } catch (e) {
-    // A failed node graph must not break the pointer interaction.
+    // Audio is an enhancement.
   }
 }
 
-function noteOff(midi, release = RELEASE) {
-  const held = voices.get(midi);
+function synthNoteOff(midi, release = RELEASE) {
+  const held = synthVoices.get(midi);
   if (!held || !audio) return;
-  voices.delete(midi);
+  synthVoices.delete(midi);
 
   const now = audio.currentTime;
   const param = held.gain.gain;
   try {
-    // Freezes whatever the decay reached, so the release starts from there.
     param.cancelAndHoldAtTime(now);
   } catch (e) {
     param.cancelScheduledValues(now);
@@ -252,32 +322,40 @@ function noteOff(midi, release = RELEASE) {
   }
   param.exponentialRampToValueAtTime(0.0001, now + release);
 
-  try {
-    held.osc.stop(now + release + 0.05);
-  } catch (e) {
-    // Already stopped.
+  for (const osc of held.oscs) {
+    try {
+      osc.stop(now + release + 0.05);
+    } catch (e) {
+      // Already stopped.
+    }
   }
-  held.osc.onended = () => disconnect(held.gain);
+  held.oscs[0].onended = () => {
+    disconnect(held.gain);
+    disconnect(held.filter);
+    if (held.pan) disconnect(held.pan);
+  };
 }
 
-// Hover notes carry their own envelope: nothing holds them, so they fade out on
-// their own and never enter the voice map.
-function pluck(midi, velocity) {
+function synthPluck(midi, velocity) {
   const ctx = audioContext();
   if (!ctx) return;
 
   try {
     const now = ctx.currentTime;
-    const held = voice(ctx, midi, now);
+    const held = synthVoice(ctx, midi, now, velocity);
 
     held.gain.gain.setValueAtTime(0.0001, now);
     held.gain.gain.exponentialRampToValueAtTime(velocity, now + ATTACK);
     held.gain.gain.exponentialRampToValueAtTime(0.0001, now + HOVER_LENGTH);
 
-    held.osc.stop(now + HOVER_LENGTH + 0.05);
-    held.osc.onended = () => disconnect(held.gain);
+    for (const osc of held.oscs) osc.stop(now + HOVER_LENGTH + 0.05);
+    held.oscs[0].onended = () => {
+      disconnect(held.gain);
+      disconnect(held.filter);
+      if (held.pan) disconnect(held.pan);
+    };
   } catch (e) {
-    // A failed node graph must not break the pointer interaction.
+    // Audio is an enhancement.
   }
 }
 
@@ -289,368 +367,610 @@ function disconnect(node) {
   }
 }
 
-// --- keyboard layer --------------------------------------------------------
+// --- sound: sampled --------------------------------------------------------
 
-// "48" -> "C4": a rect id is a note number and PianoKeys spells sharps as flats.
-function nameFor(id) {
-  const note = Number(id);
-  return NAMES[note % 12] + Math.floor(note / 12);
-}
+const sample = { instrument: null, ready: false, failed: false, loading: false };
 
-// The N-th white key starting at C3, e.g. 7 -> "B3", 8 -> "C4", 16 -> "D5".
-function highestFor(keys) {
-  const index = keys - 1;
-  return NAMES[WHITE_PITCHES[index % 7]] + (3 + Math.floor(index / 7));
-}
-
-// Right edge of the N-th white key in the full 16-key view.
-function keyBoundary(keys) {
-  const [x, width] = DRAWN_KEYS[WHITE_KEYS[keys - 1]];
-  return x + width;
-}
-
-// Paints the rects use. #key-shade is the fill: the shadow a key casts when it
-// goes down, strongest at the top. #key-edge-* are the outlines, and they fade
-// out over the top of the key so the highlight blends into the drawing instead
-// of ruling a line where the keyboard meets the rest of the hero.
-const INK = "#1a1513";
-const CREAM = "#f8ead5";
-const SHADE_ID = "key-shade";
-const SHADE_STOPS = [[0, 0.55], [0.35, 0.16], [1, 0]];
-const EDGE_INK_ID = "key-edge-ink";
-const EDGE_CREAM_ID = "key-edge-cream";
-const EDGE_FADE = 0.18; // fraction of the key height where the outline is solid
-const SVG_NS = "http://www.w3.org/2000/svg";
-
-function verticalGradient(id, stops) {
-  const gradient = document.createElementNS(SVG_NS, "linearGradient");
-  gradient.setAttribute("id", id);
-  gradient.setAttribute("x1", "0");
-  gradient.setAttribute("y1", "0");
-  gradient.setAttribute("x2", "0");
-  gradient.setAttribute("y2", "1");
-  for (const [offset, opacity, color] of stops) {
-    const stop = document.createElementNS(SVG_NS, "stop");
-    stop.setAttribute("offset", String(offset));
-    stop.setAttribute("stop-color", color);
-    stop.setAttribute("stop-opacity", String(opacity));
-    gradient.appendChild(stop);
+function loadSamples() {
+  if (sample.loading || sample.ready || sample.failed) return;
+  if (!window.Piano) {
+    sample.failed = true;
+    return;
   }
-  return gradient;
+
+  sample.loading = true;
+
+  try {
+    const instrument = new window.Piano.Instrument();
+
+    instrument.loadAudioFile("vendor/piano/piano.mp3", () => {
+      fetch("vendor/piano/piano.json")
+        .then((res) => res.json())
+        .then((preset) => {
+          instrument.loadPreset(preset);
+          sample.instrument = instrument;
+          sample.ready = true;
+        })
+        .catch(() => {
+          sample.failed = true;
+        });
+    });
+  } catch (e) {
+    sample.failed = true;
+  }
 }
 
-function edgeStops(color) {
-  return [[0, 0], [EDGE_FADE, 1], [1, 1]].map(([offset, opacity]) => [offset, opacity, color]);
+function sampleNoteOn(midi, velocity) {
+  if (!sample.ready || !sample.instrument) return;
+  try {
+    const ctx = sample.instrument._getContext();
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    sample.instrument.start(midi, Math.round((velocity / MAX_VELOCITY) * 127));
+  } catch (e) {
+    // Audio is an enhancement.
+  }
 }
 
-function addDefs(svg) {
-  const defs = document.createElementNS(SVG_NS, "defs");
-  defs.appendChild(verticalGradient(SHADE_ID, SHADE_STOPS.map(([o, a]) => [o, a, INK])));
-  defs.appendChild(verticalGradient(EDGE_INK_ID, edgeStops(INK)));
-  defs.appendChild(verticalGradient(EDGE_CREAM_ID, edgeStops(CREAM)));
-  svg.insertBefore(defs, svg.firstChild);
+function sampleNoteOff(midi) {
+  if (!sample.ready || !sample.instrument) return;
+  try {
+    sample.instrument.stop(midi);
+  } catch (e) {
+    // Audio is an enhancement.
+  }
 }
 
-function start(container) {
-  if (container.querySelector("svg")) return;
+const noteEngine = new Map();
+const tapTimers = new Map();
 
-  let svg = null;
-  let currentKeys = 0;
-  let keysByName = new Map();
+function playNote(midi, velocity) {
+  stopNote(midi);
+  if (sample.ready) {
+    sampleNoteOn(midi, velocity);
+    noteEngine.set(midi, "samples");
+  } else {
+    synthNoteOn(midi, velocity);
+    noteEngine.set(midi, "synth");
+  }
+}
+
+function stopNote(midi) {
+  const timer = tapTimers.get(midi);
+  if (timer) {
+    clearTimeout(timer);
+    tapTimers.delete(midi);
+  }
+  const engine = noteEngine.get(midi);
+  if (!engine) return;
+  noteEngine.delete(midi);
+  if (engine === "samples") sampleNoteOff(midi);
+  else synthNoteOff(midi);
+}
+
+function unlockAudio() {
+  const ctx = audioContext();
+  if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+  if (sample.instrument) {
+    try {
+      const sampleCtx = sample.instrument._getContext();
+      if (sampleCtx.state === "suspended") sampleCtx.resume().catch(() => {});
+    } catch (e) {
+      // Audio is an enhancement.
+    }
+  }
+}
+
+// --- three.js scene --------------------------------------------------------
+
+const container = document.getElementById("cover-keys");
+
+if (container) start();
+
+function start() {
+  let renderer = null;
+  let scene = null;
+  let camera = null;
+  let sun = null;
+  let keyGroup = null;
+  let cameraTarget = new THREE.Vector3(0, 0, KEY_BOTTOM * VB * 0.5);
+
+  const keyStates = new Map();
+  const topMeshes = [];
+  const textureCache = new Map();
 
   const held = new Set();
-  const hovered = new Set();
+  let currentHover = null;
   let drag = null;
   let lastHover = -HOVER_GAP;
+  let currentKeys = 0;
+  let dirty = true;
+  let lastFrame = performance.now();
+  let frame = 0;
 
-  function paint(name) {
-    const key = keysByName.get(name);
-    if (!key) return;
-    key.classList.toggle("is-hover", hovered.has(name) && !held.has(name));
-    key.classList.toggle("is-pressed", held.has(name));
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+
+  function keyTexture(image, name) {
+    if (textureCache.has(name)) return textureCache.get(name);
+
+    const black = name.includes("b");
+    const [x, w] = DRAWN_KEYS[name];
+    const y = black ? BLACK_KEY_TOP : 0;
+    const h = black ? BLACK_KEY_BOTTOM - BLACK_KEY_TOP : KEY_BOTTOM;
+    const sx = x * IMG_SCALE;
+    const sy = y * IMG_SCALE;
+    const sw = w * IMG_SCALE;
+    const sh = h * IMG_SCALE;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(sw));
+    canvas.height = Math.max(1, Math.round(sh));
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    textureCache.set(name, texture);
+    return texture;
   }
 
-  function midiOf(name) {
-    const key = keysByName.get(name);
-    return key ? Number(key.id) + 12 : null;
+  function topMesh(shape, width, height, texture, topY, cast, name) {
+    const geometry = new THREE.ShapeGeometry(shape, 12);
+    const position = geometry.attributes.position;
+    let uv = geometry.attributes.uv;
+    if (!uv) {
+      geometry.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(position.count * 2), 2));
+      uv = geometry.attributes.uv;
+    }
+    for (let i = 0; i < position.count; i++) {
+      uv.setXY(i, position.getX(i) / width, 1 - position.getY(i) / height);
+    }
+    uv.needsUpdate = true;
+
+    geometry.rotateX(-Math.PI / 2);
+    geometry.translate(-width / 2, 0, 0);
+
+    const material = new THREE.MeshStandardMaterial({
+      map: texture,
+      roughness: 0.95,
+      metalness: 0
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.y = topY;
+    mesh.castShadow = cast;
+    mesh.receiveShadow = true;
+    mesh.userData.key = name;
+    return mesh;
+  }
+
+  function buildKey(image, name, boundary) {
+    const black = name.includes("b");
+    const [x, w] = DRAWN_KEYS[name];
+    const y = black ? BLACK_KEY_TOP : 0;
+    const h = black ? BLACK_KEY_BOTTOM - BLACK_KEY_TOP : KEY_BOTTOM;
+
+    const width = w * VB;
+    const height = h * VB;
+    const thickness = black ? BLACK_LIFT : WHITE_THICKNESS;
+    const topY = black ? BLACK_LIFT + 0.002 : 0.002;
+    const groupZ = black ? (KEY_BOTTOM - BLACK_KEY_TOP) * VB : KEY_BOTTOM * VB;
+    const centerX = (x + w / 2 - boundary / 2) * VB;
+
+    const group = new THREE.Group();
+    group.position.set(centerX, 0, groupZ);
+
+    const shape = black
+      ? roundedRectShape(width, height, KEY_RADIUS * VB)
+      : whiteKeyShape(name, VB);
+    const top = topMesh(shape, width, height, keyTexture(image, name), topY, black, name);
+
+    const bodyMaterial = new THREE.MeshStandardMaterial({
+      color: black ? 0x1a1513 : 0xf8ead5,
+      roughness: 1
+    });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(width, thickness, height), bodyMaterial);
+    body.position.set(0, black ? thickness / 2 : -thickness / 2, -height / 2);
+    body.castShadow = true;
+    body.receiveShadow = true;
+
+    group.add(body, top);
+
+    if (!black) {
+      const inkMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1513, roughness: 1 });
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(width, 0.018, 0.018), inkMaterial);
+      strip.position.set(0, -thickness + 0.009, -height - 0.009);
+      strip.castShadow = false;
+      strip.receiveShadow = false;
+      group.add(strip);
+    }
+
+    const angle = black ? 0.0384 : 0.0454; // 2.2deg / 2.6deg
+    keyStates.set(name, { group, top, p: 0, v: 0, target: 0, angle });
+    topMeshes.push(top);
+    return group;
+  }
+
+  function build(image, keys) {
+    resetInteraction();
+
+    const boundary = keyBoundary(keys);
+    const depth = KEY_BOTTOM * VB;
+
+    container.style.setProperty("--keys-aspect", String((5.2 * boundary) / 1040));
+
+    const visibleWhite = WHITE_KEYS.slice(0, keys);
+    const visibleBlack = Object.keys(DRAWN_KEYS).filter(
+      (name) => name.includes("b") && DRAWN_KEYS[name][0] < boundary
+    );
+
+    if (keyGroup) {
+      scene.remove(keyGroup);
+      keyGroup.traverse((object) => {
+        if (object.geometry) object.geometry.dispose();
+        if (object.material) object.material.dispose();
+      });
+    }
+
+    keyStates.clear();
+    topMeshes.length = 0;
+
+    keyGroup = new THREE.Group();
+
+    const bedWidth = boundary * VB + 0.4;
+    const bedDepth = depth + 0.4;
+    const bedMaterial = new THREE.MeshStandardMaterial({ color: 0x1b0907, roughness: 1 });
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(bedWidth, 0.06, bedDepth), bedMaterial);
+    bed.position.set(0, -WHITE_THICKNESS - 0.03, depth / 2);
+    bed.receiveShadow = true;
+    keyGroup.add(bed);
+
+    for (const name of visibleWhite) keyGroup.add(buildKey(image, name, boundary));
+    for (const name of visibleBlack) keyGroup.add(buildKey(image, name, boundary));
+
+    scene.add(keyGroup);
+
+    cameraTarget.set(0, 0, depth / 2);
+    placeCamera(42);
+    resize();
+    dirty = true;
+  }
+
+  function placeCamera(elevationDeg) {
+    if (!camera) return;
+    const distance = 4.15;
+    const elevation = (elevationDeg * Math.PI) / 180;
+    camera.position.set(
+      0,
+      Math.sin(elevation) * distance,
+      cameraTarget.z - Math.cos(elevation) * distance
+    );
+    camera.lookAt(cameraTarget);
+  }
+
+  function resize() {
+    if (!renderer || !camera) return;
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    dirty = true;
+  }
+
+  function layout(force) {
+    const width = container.clientWidth;
+    if (!width) return;
+    const target = Math.max(MIN_KEYS, Math.min(MAX_KEYS, Math.round(width / TARGET_KEY_WIDTH)));
+    const keys = CLEAN_KEYS.filter((k) => k <= target).pop() || CLEAN_KEYS[0];
+    if (force || keys !== currentKeys) {
+      currentKeys = keys;
+      build(loadedImage, keys);
+    } else {
+      resize();
+    }
+  }
+
+  function scheduleLayout(force) {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => layout(force));
+  }
+
+  // --- pointer -------------------------------------------------------------
+
+  function keyAtPoint(event) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(topMeshes, false);
+    if (!hits.length) return null;
+
+    const hit = hits[0];
+    const depth = hit.uv ? clamp(1 - hit.uv.y, 0, 1) : 0.5;
+    return {
+      name: hit.object.userData.key,
+      velocity: MIN_VELOCITY + depth * (MAX_VELOCITY - MIN_VELOCITY)
+    };
+  }
+
+  function setTarget(name) {
+    const state = keyStates.get(name);
+    if (!state) return;
+    state.target = held.has(name) ? 1 : currentHover === name ? 0.14 : 0;
+  }
+
+  function setHover(name) {
+    if (currentHover === name) return false;
+    const old = currentHover;
+    currentHover = name;
+    if (old) setTarget(old);
+    if (name) setTarget(name);
+    return true;
   }
 
   function press(name, velocity) {
     if (held.has(name)) return;
     held.add(name);
-    paint(name);
-    noteOn(midiOf(name), velocity);
+    setTarget(name);
+    playNote(midiOf(name), velocity);
   }
 
   function unpress(name) {
     if (!held.delete(name)) return;
-    paint(name);
-    noteOff(midiOf(name));
+    setTarget(name);
+    stopNote(midiOf(name));
   }
 
-  function clearHeld() {
-    for (const name of [...held]) unpress(name);
-  }
-
-  function clearHover() {
-    for (const name of [...hovered]) {
-      hovered.delete(name);
-      paint(name);
+  function resetInteraction() {
+    for (const name of [...held]) {
+      unpress(name);
     }
-  }
-
-  function detach() {
-    window.removeEventListener("pointerup", onUp, true);
-    window.removeEventListener("pointercancel", onCancel, true);
-  }
-
-  function reset() {
-    clearHeld();
-    clearHover();
+    held.clear();
+    setHover(null);
     drag = null;
-    detach();
+    detachWindow();
   }
 
-  // Only keys this keyboard drew count; anything else bubbling up is ignored.
-  // White keys are paths and black keys are rects, so both tags resolve here.
-  function keyAt(target) {
-    const el = target?.closest?.("rect, path");
-    if (!el || !el.id) return null;
-    const name = nameFor(el.id);
-    if (!keysByName.has(name)) return null;
-    return { el, name, midi: Number(el.id) + 12 };
+  function detachWindow() {
+    window.removeEventListener("pointermove", onWindowMove, true);
+    window.removeEventListener("pointerup", onWindowUp, true);
+    window.removeEventListener("pointercancel", onWindowCancel, true);
   }
 
-  // Where the key was struck vertically: near the top it is a light touch, near
-  // the bottom the finger has leverage and the note is loud.
-  function velocityFor(event, el) {
-    const box = el.getBoundingClientRect?.();
-    if (!box || !box.height) return (MIN_VELOCITY + MAX_VELOCITY) / 2;
-    const depth = Math.min(1, Math.max(0, (event.clientY - box.top) / box.height));
-    return MIN_VELOCITY + depth * (MAX_VELOCITY - MIN_VELOCITY);
-  }
+  function onWindowMove(event) {
+    if (!drag || event.pointerId !== drag.id) return;
 
-  function onOver(event) {
-    const key = keyAt(event.target);
-    if (!key) return;
-
-    // Sliding across the keys with the button down is a glissando.
-    if (drag) {
-      if (!drag.armed || drag.name === key.name) return;
-      if (drag.name) unpress(drag.name);
-      drag.name = key.name;
-      press(key.name, velocityFor(event, key.el));
-      return;
-    }
-
-    if (event.pointerType !== "mouse") return;
-    hovered.add(key.name);
-    paint(key.name);
-
-    // A change of key is what earns a hover note, so sweeping slowly does not
-    // repeat one note and the gap keeps a fast sweep from becoming a rattle.
-    const now = performance.now();
-    if (now - lastHover < HOVER_GAP) return;
-    lastHover = now;
-    pluck(key.midi, HOVER_LEVEL);
-  }
-
-  function onOut(event) {
-    const key = keyAt(event.target);
-    if (!key) return;
-
-    if (drag) {
-      if (drag.name === key.name) {
-        unpress(key.name);
-        drag.name = null;
+    if (!drag.armed) {
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (Math.hypot(dx, dy) <= TOUCH_SLOP) return;
+      drag.moved = true;
+      if (drag.name) {
+        held.delete(drag.name);
+        setTarget(drag.name);
       }
+      drag.name = null;
       return;
     }
 
-    if (event.pointerType !== "mouse") return;
-    hovered.delete(key.name);
-    paint(key.name);
+    const key = keyAtPoint(event);
+    const name = key?.name || null;
+    if (name === drag.name) return;
+
+    if (drag.name) unpress(drag.name);
+    drag.name = name;
+    if (key) press(key.name, key.velocity);
+  }
+
+  function onWindowUp(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+
+    const key = keyAtPoint(event);
+    const releasedName = key?.name || null;
+    const wasTouch = !drag.armed;
+    const tap = wasTouch && !drag.moved && releasedName === drag.name;
+
+    if (wasTouch) {
+      if (drag.name) {
+        held.delete(drag.name);
+        setTarget(drag.name);
+      }
+      if (tap && key) {
+        const midi = midiOf(key.name);
+        playNote(midi, key.velocity);
+        // A tap has no release gesture: let the sample ring, then damp it.
+        tapTimers.set(
+          midi,
+          setTimeout(() => {
+            tapTimers.delete(midi);
+            stopNote(midi);
+          }, 700)
+        );
+      }
+      setHover(null);
+    } else {
+      if (drag.name) unpress(drag.name);
+      setHover(releasedName);
+    }
+
+    drag = null;
+    detachWindow();
+  }
+
+  function onWindowCancel(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    if (drag.name) {
+      if (drag.armed) unpress(drag.name);
+      else {
+        held.delete(drag.name);
+        setTarget(drag.name);
+      }
+    }
+    drag = null;
+    detachWindow();
+    setHover(null);
   }
 
   function onDown(event) {
-    const key = keyAt(event.target);
-    if (!key || drag) return;
+    if (drag) return;
+    const key = keyAtPoint(event);
+    if (!key) return;
 
     drag = {
       id: event.pointerId,
       name: key.name,
       x: event.clientX,
       y: event.clientY,
-      // A mouse note sounds on contact; a touch waits for the release so that a
-      // scroll starting on a key stays silent.
       armed: event.pointerType !== "touch",
       moved: false
     };
 
     if (drag.armed) {
-      press(key.name, velocityFor(event, key.el));
+      setHover(key.name);
+      press(key.name, key.velocity);
     } else {
       held.add(key.name);
-      paint(key.name);
+      setTarget(key.name);
     }
 
-    // The release can land outside the keyboard, so listen on the window.
-    window.addEventListener("pointerup", onUp, true);
-    window.addEventListener("pointercancel", onCancel, true);
+    window.addEventListener("pointermove", onWindowMove, true);
+    window.addEventListener("pointerup", onWindowUp, true);
+    window.addEventListener("pointercancel", onWindowCancel, true);
   }
 
   function onMove(event) {
-    if (!drag || event.pointerId !== drag.id || drag.armed) return;
-    const dx = event.clientX - drag.x;
-    const dy = event.clientY - drag.y;
-    if (Math.hypot(dx, dy) <= TOUCH_SLOP) return;
+    if (drag) return;
+    if (event.pointerType !== "mouse") return;
 
-    // The touch is a scroll, not a tap.
-    drag.moved = true;
-    if (drag.name) unpress(drag.name);
-    drag.name = null;
-  }
+    const key = keyAtPoint(event);
+    const changed = setHover(key?.name || null);
+    if (!changed || !key) return;
 
-  function onUp(event) {
-    if (!drag || event.pointerId !== drag.id) return;
-
-    const key = keyAt(event.target);
-    // A tap sounds only if it ends on the key it started on.
-    const tap = !drag.armed && !drag.moved && key && key.name === drag.name;
-    const released = key && event.pointerType === "mouse" ? key.name : null;
-
-    // Released before the tap sounds, or its own noteOff would cut the new note.
-    clearHeld();
-    drag = null;
-    detach();
-
-    if (tap) noteOn(key.midi, velocityFor(event, key.el));
-
-    // The pointer is still over that key, so it keeps its hover state.
-    if (released) {
-      hovered.add(released);
-      paint(released);
-    }
-  }
-
-  function onCancel(event) {
-    if (!drag || event.pointerId !== drag.id) return;
-    reset();
+    const now = performance.now();
+    if (now - lastHover < HOVER_GAP) return;
+    lastHover = now;
+    synthPluck(midiOf(key.name), HOVER_LEVEL);
   }
 
   function onLeave() {
-    if (drag) {
-      if (drag.armed && drag.name) {
-        unpress(drag.name);
-        drag.name = null;
-      }
+    if (drag && drag.armed && drag.name) {
+      unpress(drag.name);
+      drag.name = null;
       return;
     }
-    clearHover();
+    if (!drag) setHover(null);
   }
 
-  function bind(layer) {
-    layer.addEventListener("pointerover", onOver);
-    layer.addEventListener("pointerout", onOut);
-    layer.addEventListener("pointerdown", onDown);
-    layer.addEventListener("pointermove", onMove);
-    layer.addEventListener("pointerleave", onLeave);
-  }
+  // --- frame loop ----------------------------------------------------------
 
-  function build(keys, scale) {
-    reset();
-    if (svg) {
-      svg.remove();
-      svg = null;
-    }
+  function animate(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
+    lastFrame = now;
 
-    new PianoKeys.Keyboard(container, {
-      ...KEY_OPTIONS,
-      highest: highestFor(keys),
-      keyWidth: 1040 / keys,
-      keyHeight: 255 * scale,
-      blackKeyWidth: 40 * scale
-    });
-
-    svg = container.querySelector("svg");
-    if (!svg) return;
-
-    // Stretch the layer to the box the image occupies, drop the library's grey
-    // C4 marker, apply the measured key geometry and soften the corners. Black
-    // keys stay rects; white keys become paths with a notch under every black
-    // key, so their contour never runs beneath a black key.
-    svg.setAttribute("preserveAspectRatio", "none");
-    svg.querySelector("circle")?.remove();
-    addDefs(svg);
-    keysByName = new Map();
-    for (const rect of svg.querySelectorAll("rect")) {
-      const name = nameFor(rect.id);
-      const [x, width] = DRAWN_KEYS[name];
-      const black = name.includes("b");
-
-      if (black) {
-        rect.setAttribute("x", (x * scale).toFixed(2));
-        rect.setAttribute("width", (width * scale).toFixed(2));
-        rect.setAttribute("height", (BLACK_KEY_BOTTOM * scale).toFixed(2));
-        rect.setAttribute("rx", String(KEY_RADIUS));
-        rect.setAttribute("ry", String(KEY_RADIUS));
-        // Keeps the outline the same weight at every breakpoint instead of
-        // shrinking with the viewBox.
-        rect.setAttribute("vector-effect", "non-scaling-stroke");
-        rect.classList.add("key", "is-black");
-        keysByName.set(name, rect);
+    let active = false;
+    for (const state of keyStates.values()) {
+      if (REDUCE_MOTION) {
+        if (state.p !== state.target || state.v) {
+          state.p = state.target;
+          state.v = 0;
+          state.group.rotation.x = -state.p * state.angle;
+          active = true;
+        }
         continue;
       }
-
-      const path = document.createElementNS(SVG_NS, "path");
-      path.setAttribute("id", rect.id);
-      path.setAttribute("d", whiteKeyPath(name, scale));
-      path.setAttribute("fill", "transparent");
-      path.setAttribute("stroke", "transparent");
-      path.setAttribute("stroke-width", "0");
-      path.setAttribute("vector-effect", "non-scaling-stroke");
-      path.classList.add("key", "is-white");
-      rect.replaceWith(path);
-      keysByName.set(name, path);
+      const diff = state.target - state.p;
+      if (Math.abs(diff) > 0.0005 || Math.abs(state.v) > 0.0005) {
+        state.v += (diff * 240 - state.v * 24) * dt;
+        state.p += state.v * dt;
+        state.p = clamp(state.p, -0.08, 1.05);
+        state.group.rotation.x = -state.p * state.angle;
+        active = true;
+      }
     }
 
-    bind(svg);
+    if (active || dirty) {
+      renderer.render(scene, camera);
+      dirty = false;
+    }
+
+    requestAnimationFrame(animate);
   }
 
-  function layout() {
-    const width = container.clientWidth;
-    const target = Math.max(MIN_KEYS, Math.min(MAX_KEYS, Math.round(width / TARGET_KEY_WIDTH)));
-    const keys = CLEAN_KEYS.filter((k) => k <= target).pop() || CLEAN_KEYS[0];
-    if (keys === currentKeys) return;
-    currentKeys = keys;
+  // --- init ----------------------------------------------------------------
 
-    const boundary = keyBoundary(keys);
-    const scale = 1040 / boundary;
-    container.style.setProperty("--keys-aspect", String((5.2 * boundary) / 1040));
-    container.style.setProperty("--keys-image-width", `${scale * 100}%`);
-    build(keys, scale);
-  }
+  let loadedImage = null;
 
-  layout();
+  function init(image) {
+    loadedImage = image;
 
-  function unlockAudio() {
-    const ctx = audioContext();
-    if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
-  }
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch (e) {
+      return;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor(0x000000, 0);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NoToneMapping;
+    container.appendChild(renderer.domElement);
+    container.classList.add("is-3d");
 
-  if (document.addEventListener) {
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(30, 5.2, 0.1, 50);
+
+    const ambient = new THREE.AmbientLight(0xffffff, 0.55);
+    scene.add(ambient);
+
+    sun = new THREE.DirectionalLight(0xfff2dd, 0.6);
+    sun.position.set(-3.5, 7, -4.5);
+    sun.target.position.set(0, 0, KEY_BOTTOM * VB * 0.5);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -8;
+    sun.shadow.camera.right = 8;
+    sun.shadow.camera.top = 8;
+    sun.shadow.camera.bottom = -8;
+    sun.shadow.camera.near = 0.1;
+    sun.shadow.camera.far = 30;
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.02;
+    scene.add(sun);
+    scene.add(sun.target);
+
+    container.addEventListener("pointerdown", onDown);
+    container.addEventListener("pointermove", onMove);
+    container.addEventListener("pointerleave", onLeave);
+
     document.addEventListener("pointerdown", unlockAudio, { once: true, capture: true });
+
+    if ("ResizeObserver" in window) {
+      const observer = new ResizeObserver(() => scheduleLayout(false));
+      observer.observe(container);
+    } else {
+      window.addEventListener("resize", () => scheduleLayout(false));
+    }
+
+    scheduleLayout(true);
+    requestAnimationFrame(animate);
   }
 
-  if ("ResizeObserver" in window) {
-    const observer = new ResizeObserver(layout);
-    observer.observe(container);
-  } else if (window.addEventListener) {
-    window.addEventListener("resize", layout);
-  }
+  const image = new Image();
+  image.src = "img/piano-keys.jpg";
+  const ready = image.decode
+    ? image.decode()
+    : new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = reject;
+      });
+  ready.then(() => init(image)).catch(() => {
+    // Without the image the <img> fallback stays visible.
+  });
+
+  loadSamples();
 }
-
-// --- bootstrap -------------------------------------------------------------
-
-const container = document.getElementById("cover-keys");
-if (container) start(container);

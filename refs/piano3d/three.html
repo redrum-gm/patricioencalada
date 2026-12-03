@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teclado three.js — prototipo</title>
+  <link rel="stylesheet" href="three.css">
+  <script src="../../vendor/piano/piano.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <p class="kicker">Prototipo aislado · no se despliega</p>
+      <h1>Teclado en three.js</h1>
+      <p class="switch"><a href="index.html">← Volver a la versión CSS 3D</a></p>
+      <p class="lede">
+        La misma ilustración, ahora como textura sobre teclas 3D reales: cámara en
+        perspectiva, luces y sombras de verdad, bisagra en la parte trasera y
+        sonido sintetizado o sampleado.
+      </p>
+    </header>
+
+    <div class="cover-keys" id="cover-keys" aria-hidden="true">
+      <img src="../../img/piano-keys.jpg" alt="" width="1600" height="393">
+    </div>
+
+    <div class="panel">
+      <label class="control">
+        <span>Cámara</span>
+        <input id="camera" type="range" min="15" max="60" step="1" value="42">
+        <output id="camera-value">42°</output>
+      </label>
+      <label class="control">
+        <span>Sonido</span>
+        <select id="source">
+          <option value="synth">Sintetizado</option>
+          <option value="samples">Samples (314 KB)</option>
+        </select>
+      </label>
+      <label class="check"><input id="sound" type="checkbox" checked> Audio</label>
+      <span class="hint" id="status">Cargando samples…</span>
+    </div>
+
+    <p class="credit">
+      three.js r186 (MIT) · samples de
+      <a href="https://github.com/musictheory/piano.js">musictheory/piano.js</a>
+      (MIT) / grabaciones de Mats Helgesson (CC BY 4.0)
+    </p>
+  </main>
+
+  <script type="module" src="three-proto.js"></script>
+</body>
+</html>
