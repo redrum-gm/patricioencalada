@@ -11,9 +11,19 @@ import PianoKeys from "./vendor/pianokeys/index.js";
 
 const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 const WHITE_PITCHES = [0, 2, 4, 5, 7, 9, 11];
-const HOVER_LEVEL = 0.08; // softer than a press
-const HOVER_THROTTLE = 60; // ms between hover notes while sweeping
+const HOVER_LEVEL = 0.06; // softer than a press
+const HOVER_LENGTH = 0.55; // seconds a hover note rings
+const HOVER_GAP = 40; // ms between hover notes while sweeping
 const TOUCH_SLOP = 10; // px a touch may drift before the tap counts as a scroll
+const MIN_VELOCITY = 0.07; // struck near the top of a key
+const MAX_VELOCITY = 0.26; // struck near the bottom, where a finger has leverage
+const ATTACK = 0.006; // seconds
+const DECAY_TAU = 1.1; // seconds; a held string keeps fading
+const RELEASE = 0.35; // seconds to fade a released key
+const MAX_VOICES = 12; // a held key plus its release tail counts as one voice
+const REVERB_SECONDS = 1.2;
+const REVERB_DECAY = 2.6;
+const REVERB_MIX = 0.22;
 const MIN_KEYS = 7;
 const TOTAL_KEYS = 16;
 const MAX_KEYS = TOTAL_KEYS;
@@ -59,55 +69,162 @@ const BLACK_KEY_BOTTOM = 152.3; // measured bottom of the black keys
 // --- sound -----------------------------------------------------------------
 
 let audio = null;
+let bus = null;
 
 function audioContext() {
   const Ctor = window.AudioContext || window.webkitAudioContext;
   if (!Ctor) return null;
-  if (!audio) audio = new Ctor();
-  if (audio.state !== "running") audio.resume().catch(() => {});
+  if (!audio) {
+    try {
+      audio = new Ctor();
+    } catch (e) {
+      // Audio is an enhancement; a blocked or unsupported context is not fatal.
+      return null;
+    }
+  }
+  if (audio.state !== "running") audio.resume?.().catch?.(() => {});
   return audio;
 }
 
-// PianoKeys numbers notes an octave below standard MIDI (its C4 is 48), so
-// callers pass rect.id + 12.
-function play(midi, level = 0.15) {
+// A decaying noise burst stands in for a small room. Generating it costs a few
+// milliseconds once; shipping an impulse response would cost more bytes than
+// the whole rest of this file.
+function impulse(ctx) {
+  const rate = ctx.sampleRate || 44100;
+  const length = Math.max(1, Math.floor(rate * REVERB_SECONDS));
+  const buffer = ctx.createBuffer(2, length, rate);
+  for (let channel = 0; channel < 2; channel++) {
+    const data = buffer.getChannelData(channel);
+    for (let i = 0; i < length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, REVERB_DECAY);
+    }
+  }
+  return buffer;
+}
+
+// A struck string is a fundamental with a fast-falling harmonic series. One
+// PeriodicWave gets there in a single oscillator, where the old triangle plus
+// an octave overtone only approximated it.
+const HARMONICS = [0, 1, 0.45, 0.24, 0.14, 0.09, 0.055, 0.035, 0.02];
+
+function mixer(ctx) {
+  if (bus) return bus;
+
+  const wave = ctx.createPeriodicWave(
+    new Float32Array(HARMONICS.length),
+    new Float32Array(HARMONICS)
+  );
+
+  const dry = ctx.createGain();
+  dry.gain.value = 0.9;
+  dry.connect(ctx.destination);
+
+  const send = ctx.createConvolver();
+  send.buffer = impulse(ctx);
+  const wet = ctx.createGain();
+  wet.gain.value = REVERB_MIX;
+  send.connect(wet);
+  wet.connect(ctx.destination);
+
+  bus = { wave, dry, send };
+  return bus;
+}
+
+function frequency(midi) {
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+// Oscillator plus envelope wired into the dry and reverb buses.
+function voice(ctx, midi, now) {
+  const mix = mixer(ctx);
+  const gain = ctx.createGain();
+  const osc = ctx.createOscillator();
+
+  osc.setPeriodicWave(mix.wave);
+  osc.frequency.setValueAtTime(frequency(midi), now);
+  osc.connect(gain);
+  gain.connect(mix.dry);
+  gain.connect(mix.send);
+  osc.start(now);
+
+  return { osc, gain };
+}
+
+// Held notes, keyed by MIDI number, so a release can fade what still sounds.
+const voices = new Map();
+
+function noteOn(midi, velocity) {
+  const ctx = audioContext();
+  if (!ctx) return;
+
   try {
-    const ctx = audioContext();
-    if (!ctx) return;
+    noteOff(midi); // a repeat press retriggers instead of stacking
+    while (voices.size >= MAX_VOICES) noteOff(voices.keys().next().value);
 
     const now = ctx.currentTime;
-    const freq = 440 * Math.pow(2, (midi - 69) / 12);
+    const held = voice(ctx, midi, now);
 
-    // Master envelope. Exponential ramps never reach 0, so they cannot throw.
-    const master = ctx.createGain();
-    master.gain.setValueAtTime(0.0001, now);
-    master.gain.exponentialRampToValueAtTime(level, now + 0.01);
-    master.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
-    master.connect(ctx.destination);
+    held.gain.gain.setValueAtTime(0.0001, now);
+    held.gain.gain.exponentialRampToValueAtTime(velocity, now + ATTACK);
+    // Held keys keep fading, so a note never sits at full level forever.
+    held.gain.gain.setTargetAtTime(0.0001, now + ATTACK, DECAY_TAU);
 
-    const body = ctx.createOscillator();
-    body.type = "triangle";
-    body.frequency.setValueAtTime(freq, now);
-    body.connect(master);
-    body.start(now);
-    body.stop(now + 1);
-
-    // A sine an octave up adds brightness; it tracks a third of the master
-    // level and runs through the master envelope so the attack fades its onset.
-    const overtone = ctx.createOscillator();
-    overtone.type = "sine";
-    overtone.frequency.setValueAtTime(freq * 2, now);
-
-    const overtoneGain = ctx.createGain();
-    overtoneGain.gain.setValueAtTime(level / 3, now);
-    overtoneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
-
-    overtone.connect(overtoneGain);
-    overtoneGain.connect(master);
-    overtone.start(now);
-    overtone.stop(now + 0.7);
+    voices.set(midi, held);
   } catch (e) {
-    // Audio is an enhancement; a blocked or unsupported context is not fatal.
+    // A failed node graph must not break the pointer interaction.
+  }
+}
+
+function noteOff(midi, release = RELEASE) {
+  const held = voices.get(midi);
+  if (!held || !audio) return;
+  voices.delete(midi);
+
+  const now = audio.currentTime;
+  const param = held.gain.gain;
+  try {
+    // Freezes whatever the decay reached, so the release starts from there.
+    param.cancelAndHoldAtTime(now);
+  } catch (e) {
+    param.cancelScheduledValues(now);
+    param.setValueAtTime(Math.max(param.value || 0.0001, 0.0001), now);
+  }
+  param.exponentialRampToValueAtTime(0.0001, now + release);
+
+  try {
+    held.osc.stop(now + release + 0.05);
+  } catch (e) {
+    // Already stopped.
+  }
+  held.osc.onended = () => disconnect(held.gain);
+}
+
+// Hover notes carry their own envelope: nothing holds them, so they fade out on
+// their own and never enter the voice map.
+function pluck(midi, velocity) {
+  const ctx = audioContext();
+  if (!ctx) return;
+
+  try {
+    const now = ctx.currentTime;
+    const held = voice(ctx, midi, now);
+
+    held.gain.gain.setValueAtTime(0.0001, now);
+    held.gain.gain.exponentialRampToValueAtTime(velocity, now + ATTACK);
+    held.gain.gain.exponentialRampToValueAtTime(0.0001, now + HOVER_LENGTH);
+
+    held.osc.stop(now + HOVER_LENGTH + 0.05);
+    held.osc.onended = () => disconnect(held.gain);
+  } catch (e) {
+    // A failed node graph must not break the pointer interaction.
+  }
+}
+
+function disconnect(node) {
+  try {
+    node.disconnect();
+  } catch (e) {
+    // Nothing left to disconnect.
   }
 }
 
@@ -131,6 +248,48 @@ function keyBoundary(keys) {
   return x + width;
 }
 
+// Paints the rects use. #key-shade is the fill: the shadow a key casts when it
+// goes down, strongest at the top. #key-edge-* are the outlines, and they fade
+// out over the top of the key so the highlight blends into the drawing instead
+// of ruling a line where the keyboard meets the rest of the hero.
+const INK = "#1a1513";
+const CREAM = "#f8ead5";
+const SHADE_ID = "key-shade";
+const SHADE_STOPS = [[0, 0.55], [0.35, 0.16], [1, 0]];
+const EDGE_INK_ID = "key-edge-ink";
+const EDGE_CREAM_ID = "key-edge-cream";
+const EDGE_FADE = 0.18; // fraction of the key height where the outline is solid
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function verticalGradient(id, stops) {
+  const gradient = document.createElementNS(SVG_NS, "linearGradient");
+  gradient.setAttribute("id", id);
+  gradient.setAttribute("x1", "0");
+  gradient.setAttribute("y1", "0");
+  gradient.setAttribute("x2", "0");
+  gradient.setAttribute("y2", "1");
+  for (const [offset, opacity, color] of stops) {
+    const stop = document.createElementNS(SVG_NS, "stop");
+    stop.setAttribute("offset", String(offset));
+    stop.setAttribute("stop-color", color);
+    stop.setAttribute("stop-opacity", String(opacity));
+    gradient.appendChild(stop);
+  }
+  return gradient;
+}
+
+function edgeStops(color) {
+  return [[0, 0], [EDGE_FADE, 1], [1, 1]].map(([offset, opacity]) => [offset, opacity, color]);
+}
+
+function addDefs(svg) {
+  const defs = document.createElementNS(SVG_NS, "defs");
+  defs.appendChild(verticalGradient(SHADE_ID, SHADE_STOPS.map(([o, a]) => [o, a, INK])));
+  defs.appendChild(verticalGradient(EDGE_INK_ID, edgeStops(INK)));
+  defs.appendChild(verticalGradient(EDGE_CREAM_ID, edgeStops(CREAM)));
+  svg.insertBefore(defs, svg.firstChild);
+}
+
 function start(container) {
   if (container.querySelector("svg")) return;
 
@@ -138,117 +297,210 @@ function start(container) {
   let currentKeys = 0;
   let rectsByName = new Map();
 
-  const pressed = new Set();
+  const held = new Set();
   const hovered = new Set();
-  let touchStart = null;
-  let lastHover = -HOVER_THROTTLE;
+  let drag = null;
+  let lastHover = -HOVER_GAP;
 
   function paint(name) {
     const rect = rectsByName.get(name);
     if (!rect) return;
-    rect.classList.toggle("is-hover", hovered.has(name) && !pressed.has(name));
-    rect.classList.toggle("is-pressed", pressed.has(name));
+    rect.classList.toggle("is-hover", hovered.has(name) && !held.has(name));
+    rect.classList.toggle("is-pressed", held.has(name));
   }
 
-  function release(name) {
-    pressed.delete(name);
+  function midiOf(name) {
+    const rect = rectsByName.get(name);
+    return rect ? Number(rect.id) + 12 : null;
+  }
+
+  function press(name, velocity) {
+    if (held.has(name)) return;
+    held.add(name);
     paint(name);
+    noteOn(midiOf(name), velocity);
+  }
+
+  function unpress(name) {
+    if (!held.delete(name)) return;
+    paint(name);
+    noteOff(midiOf(name));
+  }
+
+  function clearHeld() {
+    for (const name of [...held]) unpress(name);
+  }
+
+  function clearHover() {
+    for (const name of [...hovered]) {
+      hovered.delete(name);
+      paint(name);
+    }
+  }
+
+  function detach() {
+    window.removeEventListener("pointerup", onUp, true);
+    window.removeEventListener("pointercancel", onCancel, true);
   }
 
   function reset() {
-    touchStart = null;
-    pressed.clear();
-    hovered.clear();
-    for (const rect of rectsByName.values()) {
-      rect.classList.remove("is-hover", "is-pressed");
-    }
+    clearHeld();
+    clearHover();
+    drag = null;
+    detach();
   }
 
-  function keyOf(event) {
-    const rect = event.target.closest?.("rect");
+  // Only rects this keyboard drew count; anything else bubbling up is ignored.
+  function keyAt(target) {
+    const rect = target?.closest?.("rect");
     if (!rect || !rect.id) return null;
-    return { rect, id: Number(rect.id), name: nameFor(rect.id) };
+    const name = nameFor(rect.id);
+    if (!rectsByName.has(name)) return null;
+    return { rect, name, midi: Number(rect.id) + 12 };
   }
 
-  function bind(svg) {
-    svg.addEventListener("pointerover", (event) => {
-      if (event.pointerType !== "mouse") return;
-      const key = keyOf(event);
-      if (!key) return;
-      hovered.add(key.name);
-      paint(key.name);
+  // Where the key was struck vertically: near the top it is a light touch, near
+  // the bottom the finger has leverage and the note is loud.
+  function velocityFor(event, rect) {
+    const box = rect.getBoundingClientRect?.();
+    if (!box || !box.height) return (MIN_VELOCITY + MAX_VELOCITY) / 2;
+    const depth = Math.min(1, Math.max(0, (event.clientY - box.top) / box.height));
+    return MIN_VELOCITY + depth * (MAX_VELOCITY - MIN_VELOCITY);
+  }
 
-      const now = performance.now();
-      if (now - lastHover < HOVER_THROTTLE) return;
-      lastHover = now;
-      play(key.id + 12, HOVER_LEVEL);
-    });
+  function onOver(event) {
+    const key = keyAt(event.target);
+    if (!key) return;
 
-    svg.addEventListener("pointerout", (event) => {
-      if (event.pointerType !== "mouse") return;
-      const key = keyOf(event);
-      if (!key) return;
-      hovered.delete(key.name);
-      paint(key.name);
-    });
-
-    svg.addEventListener("pointerdown", (event) => {
-      const key = keyOf(event);
-      if (!key) return;
-
-      pressed.add(key.name);
-      paint(key.name);
-      key.rect.setPointerCapture?.(event.pointerId);
-
-      if (event.pointerType === "touch") {
-        // Wait for the release: a scroll starting on a key must not sound.
-        touchStart = { x: event.clientX, y: event.clientY, id: key.id, name: key.name };
-      } else {
-        play(key.id + 12);
-      }
-    });
-
-    svg.addEventListener("pointermove", (event) => {
-      if (!touchStart) return;
-      const dx = event.clientX - touchStart.x;
-      const dy = event.clientY - touchStart.y;
-      if (Math.hypot(dx, dy) > TOUCH_SLOP) {
-        release(touchStart.name);
-        touchStart = null;
-      }
-    });
-
-    // Shared release path: a tap sounds only if it ends on the key it started on,
-    // and a mouse note already played on pointerdown.
-    function finish(event, sound) {
-      const key = keyOf(event);
-      if (!key) {
-        reset();
-        return;
-      }
-
-      const pending = touchStart;
-      touchStart = null;
-      if (pending) {
-        if (sound && pending.id === key.id) play(key.id + 12);
-        release(pending.name);
-      }
-      release(key.name);
+    // Sliding across the keys with the button down is a glissando.
+    if (drag) {
+      if (!drag.armed || drag.name === key.name) return;
+      if (drag.name) unpress(drag.name);
+      drag.name = key.name;
+      press(key.name, velocityFor(event, key.rect));
+      return;
     }
 
-    svg.addEventListener("pointerup", (event) => finish(event, true));
-    svg.addEventListener("pointercancel", (event) => finish(event, false));
-    svg.addEventListener("pointerleave", () => reset());
+    if (event.pointerType !== "mouse") return;
+    hovered.add(key.name);
+    paint(key.name);
+
+    // A change of key is what earns a hover note, so sweeping slowly does not
+    // repeat one note and the gap keeps a fast sweep from becoming a rattle.
+    const now = performance.now();
+    if (now - lastHover < HOVER_GAP) return;
+    lastHover = now;
+    pluck(key.midi, HOVER_LEVEL);
+  }
+
+  function onOut(event) {
+    const key = keyAt(event.target);
+    if (!key) return;
+
+    if (drag) {
+      if (drag.name === key.name) {
+        unpress(key.name);
+        drag.name = null;
+      }
+      return;
+    }
+
+    if (event.pointerType !== "mouse") return;
+    hovered.delete(key.name);
+    paint(key.name);
+  }
+
+  function onDown(event) {
+    const key = keyAt(event.target);
+    if (!key || drag) return;
+
+    drag = {
+      id: event.pointerId,
+      name: key.name,
+      x: event.clientX,
+      y: event.clientY,
+      // A mouse note sounds on contact; a touch waits for the release so that a
+      // scroll starting on a key stays silent.
+      armed: event.pointerType !== "touch",
+      moved: false
+    };
+
+    if (drag.armed) {
+      press(key.name, velocityFor(event, key.rect));
+    } else {
+      held.add(key.name);
+      paint(key.name);
+    }
+
+    // The release can land outside the keyboard, so listen on the window.
+    window.addEventListener("pointerup", onUp, true);
+    window.addEventListener("pointercancel", onCancel, true);
+  }
+
+  function onMove(event) {
+    if (!drag || event.pointerId !== drag.id || drag.armed) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (Math.hypot(dx, dy) <= TOUCH_SLOP) return;
+
+    // The touch is a scroll, not a tap.
+    drag.moved = true;
+    if (drag.name) unpress(drag.name);
+    drag.name = null;
+  }
+
+  function onUp(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+
+    const key = keyAt(event.target);
+    // A tap sounds only if it ends on the key it started on.
+    const tap = !drag.armed && !drag.moved && key && key.name === drag.name;
+    const released = key && event.pointerType === "mouse" ? key.name : null;
+
+    // Released before the tap sounds, or its own noteOff would cut the new note.
+    clearHeld();
+    drag = null;
+    detach();
+
+    if (tap) noteOn(key.midi, velocityFor(event, key.rect));
+
+    // The pointer is still over that key, so it keeps its hover state.
+    if (released) {
+      hovered.add(released);
+      paint(released);
+    }
+  }
+
+  function onCancel(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    reset();
+  }
+
+  function onLeave() {
+    if (drag) {
+      if (drag.armed && drag.name) {
+        unpress(drag.name);
+        drag.name = null;
+      }
+      return;
+    }
+    clearHover();
+  }
+
+  function bind(layer) {
+    layer.addEventListener("pointerover", onOver);
+    layer.addEventListener("pointerout", onOut);
+    layer.addEventListener("pointerdown", onDown);
+    layer.addEventListener("pointermove", onMove);
+    layer.addEventListener("pointerleave", onLeave);
   }
 
   function build(keys, scale) {
+    reset();
     if (svg) {
       svg.remove();
       svg = null;
     }
-    pressed.clear();
-    hovered.clear();
-    touchStart = null;
 
     new PianoKeys.Keyboard(container, {
       ...KEY_OPTIONS,
@@ -265,6 +517,7 @@ function start(container) {
     // C4 marker, apply the measured key geometry and soften the corners.
     svg.setAttribute("preserveAspectRatio", "none");
     svg.querySelector("circle")?.remove();
+    addDefs(svg);
     rectsByName = new Map();
     for (const rect of svg.querySelectorAll("rect")) {
       const name = nameFor(rect.id);
@@ -275,6 +528,9 @@ function start(container) {
       rect.setAttribute("height", ((black ? BLACK_KEY_BOTTOM : KEY_BOTTOM) * scale).toFixed(2));
       rect.setAttribute("rx", "5");
       rect.setAttribute("ry", "5");
+      // Keeps the outline the same weight at every breakpoint instead of
+      // shrinking with the viewBox.
+      rect.setAttribute("vector-effect", "non-scaling-stroke");
       rect.classList.add(black ? "is-black" : "is-white");
       rectsByName.set(name, rect);
     }
