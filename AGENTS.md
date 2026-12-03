@@ -9,6 +9,7 @@ Contexto del proyecto para agentes que trabajen en este repo.
 - Inglés por defecto; el botón `#lang` (en la sección Contents) alterna a español con el diccionario `ES` de `script.js` y atributos `data-es` para headings partidos.
 - Assets del sitio en `img/`. Todo el material de archivo/referencia vive en `refs/` (sitio viejo, `Fotos Músico/`, snapshot de Lessonface, `design/hero.jpeg`, `design/piano.jpeg`, `pianokeys/`).
 - `refs/` está excluido del deploy por `.vercelignore`; no se sirve públicamente.
+- Las specs de cambios de diseño viven en `specs/` (también excluido del deploy); la del teclado del hero es `specs/piano-hero.md`.
 
 ## Git y cuentas
 
