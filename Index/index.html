@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Patricio Encalada – Musician & Music Teacher</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<style>
+:root{--bg:#E2EAEC;--surface:#F7FAFA;--ink:#17252D;--mute:#4D6470;--accent:#C9741A;--glacier:#2F6682;--line:#B7C8CE;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111A20;--surface:#1A2730;--ink:#E8EFF1;--mute:#9DB1BA;--accent:#F0A64A;--glacier:#7FB4CF;--line:#2D3F4A}}
+:root[data-theme="dark"]{--bg:#111A20;--surface:#1A2730;--ink:#E8EFF1;--mute:#9DB1BA;--accent:#F0A64A;--glacier:#7FB4CF;--line:#2D3F4A}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.125rem/1.65 "Newsreader",Georgia,serif}
+h1,h2,h3,.btn,nav a,label{font-family:"Bricolage Grotesque",system-ui,sans-serif}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 1.5rem}
+nav{display:flex;justify-content:space-between;align-items:center;padding:1.25rem 0;gap:1rem;flex-wrap:wrap}
+nav b{font-weight:800;font-size:1.05rem}
+nav div{display:flex;gap:1.4rem;font-size:.95rem;font-weight:500}
+nav a{text-decoration:none}nav a:hover{color:var(--accent)}
+.hero{position:relative;overflow:hidden;padding:4rem 0 7rem}
+.hero h1{font-size:clamp(3.6rem,13vw,9.5rem);line-height:.88;letter-spacing:-.04em;font-weight:800;margin:0 0 1.5rem}
+.hero p{max-width:34rem;font-size:1.3rem;color:var(--mute);margin:0 0 2rem}
+.peaks{position:absolute;right:-2%;bottom:0;width:min(62%,640px);height:auto;z-index:0;opacity:.9}
+.hero .wrap{position:relative;z-index:1}
+.btn{display:inline-block;padding:.85rem 1.4rem;border-radius:999px;font-weight:800;text-decoration:none;font-size:1rem;border:2px solid var(--ink);margin:0 .6rem .6rem 0;cursor:pointer;background:none;color:var(--ink)}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#17120A}
+.btn:hover{transform:translateY(-2px)}
+section{padding:4.5rem 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.03em;line-height:1;margin:0 0 1.5rem;font-weight:800}
+.about{display:grid;gap:2.5rem;grid-template-columns:1fr}
+@media(min-width:800px){.about{grid-template-columns:1.2fr 1fr}}
+.photo{aspect-ratio:4/5;background:linear-gradient(160deg,var(--glacier),var(--accent));border-radius:200px 200px 12px 12px;display:grid;place-items:center;color:#fff;font:500 1rem "Bricolage Grotesque",sans-serif;text-align:center;padding:2rem}
+img.photo{display:block;width:100%;height:auto;padding:0;object-fit:cover;object-position:35% 25%;background:var(--surface)}
+.infl{color:var(--mute);font-style:italic}
+.grid{display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.card{background:var(--surface);border-radius:20px;padding:1.6rem}
+.card h3{margin:0 0 .5rem;font-size:1.3rem}
+.card p{margin:0;color:var(--mute);font-size:1.02rem}
+.vid{display:block;text-decoration:none;background:var(--surface);border-radius:20px;overflow:hidden}
+.thumb{aspect-ratio:16/9;background:var(--glacier);display:grid;place-items:center}
+.thumb:nth-child(1){background:var(--glacier)}
+.vid:nth-child(2) .thumb{background:var(--accent)}
+.vid:nth-child(3) .thumb{background:#40505A}
+.play{width:62px;height:62px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.play::after{content:"";border-left:18px solid #17252D;border-top:11px solid transparent;border-bottom:11px solid transparent;margin-left:5px}
+.vid div:last-child{padding:1rem 1.3rem}
+.vid h3{margin:0;font-size:1.1rem}.vid small{color:var(--mute);font-size:.95rem}
+form{display:grid;gap:1rem;max-width:620px}
+.row{display:grid;gap:1rem;grid-template-columns:1fr 1fr}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+label{display:grid;gap:.35rem;font-weight:500;font-size:.95rem}
+input,select,textarea{font:inherit;font-family:"Newsreader",serif;font-size:1.05rem;padding:.75rem .9rem;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);width:100%}
+footer{padding:2.5rem 0 3rem;border-top:1px solid var(--line);color:var(--mute);font-size:.95rem}
+.lang{font:800 .85rem "Bricolage Grotesque",sans-serif;padding:.3rem .8rem;border-radius:999px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn:hover{transform:none}}
+</style>
+</head>
+<body>
+<header class="wrap">
+<nav><b>Patricio Encalada</b><div><a href="#about">About</a><a href="#classes">Classes</a><a href="#videos">Videos</a><a href="#book">Book</a><button id="lang" class="lang" type="button" aria-label="Cambiar idioma / Change language">ES</button></div></nav>
+</header>
+
+<div class="hero">
+<svg class="peaks" viewBox="0 0 640 320" aria-hidden="true"><path d="M0 320 L120 120 L200 200 L320 30 L450 190 L520 110 L640 320Z" fill="var(--glacier)" opacity=".35"/><path d="M80 320 L230 150 L330 250 L430 120 L560 320Z" fill="var(--glacier)" opacity=".6"/><circle cx="520" cy="60" r="34" fill="var(--accent)"/></svg>
+<div class="wrap">
+<h1>Patricio<br>Encalada</h1>
+<p>Songwriter, performer and music teacher. Live shows, original songs and one-to-one online classes.</p>
+<a class="btn main" href="#book">Book a class</a><a class="btn" href="#videos">Watch performances</a>
+</div>
+</div>
+
+<section id="about"><div class="wrap about">
+<div>
+<h2>Hi, I’m Patricio.</h2>
+<p>I write and perform my own songs, and I teach music to children and adults. Playing and teaching feed each other: every student teaches me how to explain an idea more clearly, and every song teaches me what is worth explaining.</p>
+<p>I grew up on folk, jazz and 90s hip hop, and I still return to them. My classes are patient, practical and built around the music you actually want to play.</p>
+<p class="infl">Listening to: Bob Dylan, Mac DeMarco, Tom Misch, Khruangbin.</p>
+</div>
+<img class="photo" src="fotopiano1.png" alt="Patricio Encalada at the piano" width="843" height="843">
+</div></section>
+
+<section id="classes"><div class="wrap">
+<h2>Online classes</h2>
+<div class="grid">
+<div class="card"><h3>Instrument lessons</h3><p>One-to-one, 45 minutes over video call. Beginner to intermediate, in Spanish or English.</p></div>
+<div class="card"><h3>Songwriting</h3><p>Turn ideas into finished songs: chords, melody, lyrics and recording at home.</p></div>
+<div class="card"><h3>Music for kids</h3><p>Playful lessons for primary-school students, with guides and quizzes in Spanish.</p></div>
+</div>
+</div></section>
+
+<section id="videos"><div class="wrap">
+<h2>Performances</h2>
+<div class="grid">
+<a class="vid" href="#" aria-label="Watch: Live session"><div class="thumb"><div class="play"></div></div><div><h3>Live session</h3><small>Solo, acoustic</small></div></a>
+<a class="vid" href="#" aria-label="Watch: Original song"><div class="thumb"><div class="play"></div></div><div><h3>Original song</h3><small>Studio video</small></div></a>
+<a class="vid" href="#" aria-label="Watch: With the band"><div class="thumb"><div class="play"></div></div><div><h3>With the band</h3><small>Full band, live</small></div></a>
+</div>
+</div></section>
+
+<section id="book"><div class="wrap">
+<h2>Book a class</h2>
+<form id="f">
+<div class="row"><label>Your name<input name="n" required autocomplete="name"></label><label>Email<input name="e" type="email" required autocomplete="email"></label></div>
+<div class="row"><label>Class<select name="c"><option>Instrument lesson</option><option>Songwriting</option><option>Music for kids</option></select></label><label>Language<select name="l"><option>Español</option><option>English</option></select></label></div>
+<div class="row"><label>Preferred day<input name="d" type="date"></label><label>Preferred time<input name="t" type="time"></label></div>
+<label>Anything I should know?<textarea name="m" rows="3"></textarea></label>
+<div><button class="btn main" type="submit">Send booking request</button></div>
+</form>
+</div></section>
+
+<footer><div class="wrap">© Patricio Encalada. Santiago, Chile · Classes online worldwide.</div></footer>
+
+<script>
+(function(){
+var ES={"About":"Sobre mí","Classes":"Clases","Videos":"Videos","Book":"Reservar",
+"Songwriter, performer and music teacher. Live shows, original songs and one-to-one online classes.":"Cantautor, intérprete y profesor de música. Shows en vivo, canciones originales y clases online personalizadas.",
+"Book a class":"Reserva una clase","Watch performances":"Ver presentaciones",
+"Hi, I’m Patricio.":"Hola, soy Patricio.",
+"I write and perform my own songs, and I teach music to children and adults. Playing and teaching feed each other: every student teaches me how to explain an idea more clearly, and every song teaches me what is worth explaining.":"Escribo e interpreto mis propias canciones, y enseño música a niños y adultos. Tocar y enseñar se alimentan entre sí: cada estudiante me enseña a explicar una idea con más claridad, y cada canción me enseña qué vale la pena explicar.",
+"I grew up on folk, jazz and 90s hip hop, and I still return to them. My classes are patient, practical and built around the music you actually want to play.":"Crecí con folk, jazz y hip hop de los 90, y sigo volviendo a ellos. Mis clases son pacientes, prácticas y se construyen alrededor de la música que de verdad quieres tocar.",
+"Listening to: Bob Dylan, Mac DeMarco, Tom Misch, Khruangbin.":"Escuchando: Bob Dylan, Mac DeMarco, Tom Misch, Khruangbin.",
+"Replace with your portrait":"Reemplaza con tu retrato",
+"Online classes":"Clases online","Instrument lessons":"Clases de instrumento",
+"One-to-one, 45 minutes over video call. Beginner to intermediate, in Spanish or English.":"Personalizadas, 45 minutos por videollamada. Nivel principiante a intermedio, en español o inglés.",
+"Songwriting":"Composición de canciones",
+"Turn ideas into finished songs: chords, melody, lyrics and recording at home.":"Convierte ideas en canciones terminadas: acordes, melodía, letra y grabación en casa.",
+"Music for kids":"Música para niños",
+"Playful lessons for primary-school students, with guides and quizzes in Spanish.":"Clases lúdicas para estudiantes de primaria, con guías y quizzes en español.",
+"Performances":"Presentaciones","Live session":"Sesión en vivo","Solo, acoustic":"Solista, acústico","Original song":"Canción original","Studio video":"Video de estudio","With the band":"Con la banda","Full band, live":"Banda completa, en vivo",
+"Your name":"Tu nombre","Class":"Clase","Language":"Idioma","Preferred day":"Día preferido","Preferred time":"Hora preferida","Anything I should know?":"¿Algo que deba saber?","Instrument lesson":"Clase de instrumento","Send booking request":"Enviar solicitud de reserva",
+"© Patricio Encalada. Santiago, Chile · Classes online worldwide.":"© Patricio Encalada. Santiago, Chile · Clases online para todo el mundo.",
+"Watch: Live session":"Ver: Sesión en vivo","Watch: Original song":"Ver: Canción original","Watch: With the band":"Ver: Con la banda","Photo placeholder":"Marcador de foto"};
+var orig=new Map(),origA=new Map(),btn=document.getElementById('lang');
+function apply(l){
+var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;
+while(n=w.nextNode()){
+if(n.parentNode.closest('script,style'))continue;
+if(!orig.has(n)){var t=n.nodeValue.trim();if(!t||!ES[t])continue;orig.set(n,[n.nodeValue,t]);}
+var o=orig.get(n);if(!o)continue;
+n.nodeValue=l==='es'?o[0].replace(o[1],ES[o[1]]):o[0];
+}
+document.querySelectorAll('[aria-label]').forEach(function(e){
+if(e===btn)return;
+if(!origA.has(e))origA.set(e,e.getAttribute('aria-label'));
+var a=origA.get(e);e.setAttribute('aria-label',l==='es'&&ES[a]?ES[a]:a);
+});
+document.documentElement.lang=l;
+btn.textContent=l==='es'?'EN':'ES';
+try{localStorage.setItem('lang',l)}catch(e){}
+}
+var cur='en';
+try{cur=localStorage.getItem('lang')||((navigator.language||'').slice(0,2)==='es'?'es':'en')}catch(e){}
+btn.addEventListener('click',function(){cur=cur==='es'?'en':'es';apply(cur)});
+if(cur==='es')apply('es');else btn.textContent='ES';
+})();
+document.getElementById('f').addEventListener('submit',function(ev){
+ev.preventDefault();
+var f=new FormData(ev.target),g=function(k){return f.get(k)||'-'};
+var body='Name: '+g('n')+'\nEmail: '+g('e')+'\nClass: '+g('c')+'\nLanguage: '+g('l')+'\nDay: '+g('d')+'\nTime: '+g('t')+'\n\n'+(f.get('m')||'');
+location.href='mailto:YOUR-EMAIL@example.com?subject='+encodeURIComponent('Class booking – '+g('c'))+'&body='+encodeURIComponent(body);
+});
+</script>
+</body>
+</html>
