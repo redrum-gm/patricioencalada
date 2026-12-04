@@ -67,6 +67,9 @@ button {
 	cursor: pointer;
 	border: none;
 	background: none;
+	/* iOS Safari paints buttons with its own blue text color; inherit so the
+	   index rows (and any other unstyled button) follow the section color. */
+	color: inherit;
 }
 
 :focus-visible {
