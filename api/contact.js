@@ -138,7 +138,7 @@ module.exports = async function handler(req, res) {
       from: `"Patricio Encalada site" <${user}>`,
       to,
       replyTo: email,
-      subject: `Class booking – ${name}`,
+      subject: `Message from – ${name}`,
       text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
       html: `<p><strong>Name:</strong> ${safeName}<br><strong>Email:</strong> ${safeEmail}</p><p>${safeMessage}</p>`
     });

@@ -33,8 +33,8 @@ window.ES = {
   "Photos": "Fotos",
   "Live Dates": "Fechas en vivo",
   "Booking": "Reservas",
-  "Book a Class": "Reserva una clase",
-  "Contact": "Contacto",
+  "Get in Touch": "Hablemos",
+  "Classes & Shows": "Clases y shows",
 
   // --- about ---
   "I'm a musician and music teacher from Concepción, Chile, with over 10 years of teaching and live performance. I play piano, guitar and sing, and I spent more than 5 years as the pianist of a jazz big band. In 2018 I studied at the Berklee Latin Music summer camp in Santiago, and I trained in classical piano at the Conservatorio Laurencia Contreras.": "Soy músico y profesor de música de Concepción, Chile, con más de 10 años enseñando y tocando en vivo. Toco piano, guitarra y canto, y fui pianista de una big band de jazz por más de 5 años. En 2018 estudié en el campamento de verano Berklee Latin Music en Santiago, y me formé en piano clásico en el Conservatorio Laurencia Contreras.",
@@ -81,7 +81,8 @@ window.ES = {
   "Inclusive school": "Escuela inclusiva",
 
   // --- live / booking ---
-  "I'm booking live dates in Chile: acoustic sets with guitar and voice, jazz piano, and keys with bands. Online classes are $30 USD for 30 minutes — 5% off when you book 5 or more, 10% off from 10.": "Estoy agendando fechas en vivo en Chile: sets acústicos con guitarra y voz, piano de jazz y teclados con bandas. Las clases online son $30 USD por 30 minutos — 5% de descuento desde 5 clases, 10% desde 10.",
+  "Live sets in Chile: acoustic guitar and voice, jazz piano, or keys with a band.": "Shows en vivo en Chile: guitarra y voz acústica, piano de jazz o teclados con banda.",
+  "Online classes at $30 USD for 30 minutes — 5% off from 5, 10% off from 10.": "Clases online a $30 USD por 30 minutos — 5% de descuento desde 5 clases, 10% desde 10.",
   "Email": "Email",
   "Copy email patricioencaladar@gmail.com": "Copiar correo patricioencaladar@gmail.com",
   "Copied": "Copiado",
@@ -92,10 +93,12 @@ window.ES = {
   // --- form ---
   "NAME": "NOMBRE",
   "EMAIL": "CORREO",
-  "E.G. PIANO LESSONS, TUESDAYS AFTER 6PM": "EJ. CLASES DE PIANO, MARTES DESPUÉS DE LAS 18:00",
+  "E.G. PIANO LESSONS, OR A GIG": "EJ. CLASES DE PIANO, O UN SHOW",
   "Name": "Nombre",
   "Message": "Mensaje",
-  "Book a class": "Reserva una clase",
+  "Classes & bookings": "Clases y shows",
+  "Send message": "Enviar mensaje",
+  "Message from": "Mensaje de",
   "Back to contents": "Volver al índice",
   "Please add a name & email.": "Agrega un nombre y un correo.",
   "That email looks off.": "Ese correo no parece válido.",

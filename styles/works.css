@@ -235,6 +235,19 @@
 	border: 1px solid var(--border-dark);
 	padding: 32px;
 	display: flex;
+	cursor: pointer;
+	color: inherit;
+	text-decoration: none;
+	transition: border-color 0.3s ease;
+}
+
+.work-archive:hover {
+	border-color: var(--hot-red);
+}
+
+.work-archive:hover .work-arrow {
+	color: var(--hot-red);
+	transform: translate(3px, -3px);
 }
 
 .work-archive h3 {
@@ -256,6 +269,8 @@
 	aspect-ratio: auto;
 	flex-direction: row;
 	align-items: center;
+	justify-content: space-between;
+	gap: 24px;
 	padding: 26px 32px;
 }
 
@@ -277,13 +292,17 @@
 
 @media (max-width: 767px) {
 	.work-archive.banner {
-		flex-direction: column;
-		align-items: flex-start;
+		flex-direction: row;
+		align-items: center;
+		gap: 16px;
 	}
 	.work-archive.banner .archive-copy {
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 10px;
+	}
+	.work-archive.banner .work-arrow {
+		align-self: flex-start;
 	}
 }
 

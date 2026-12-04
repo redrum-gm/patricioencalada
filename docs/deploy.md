@@ -65,7 +65,7 @@ AGENTS.md
 - Valida nombre (≤100), email (≤200, con regex) y mensaje (≤2000, truncado); descarta el
   honeypot `company` con un 200 silencioso.
 - Envía por Gmail SMTP (`smtp.gmail.com:465`, TLS) a `CONTACT_TO` o `GMAIL_USER`, con
-  `replyTo` del visitante, asunto `Class booking – <nombre>` y texto + HTML escapado.
+  `replyTo` del visitante, asunto `Message from – <nombre>` y texto + HTML escapado.
 - Si el envío falla, responde 502 y el cliente cae al `mailto`.
 
 ## SEO y metadata

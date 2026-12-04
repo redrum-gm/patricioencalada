@@ -76,6 +76,10 @@
 	line-height: 1.6;
 }
 
+.contact-left .blurb + .blurb {
+	margin-top: 10px;
+}
+
 .btn {
 	padding: 14px 28px;
 	font-weight: 700;

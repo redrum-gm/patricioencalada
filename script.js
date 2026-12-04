@@ -540,7 +540,7 @@
     };
     var mailto = function (name, email, message) {
       var body = "Name: " + name + "\nEmail: " + email + "\n\n" + message;
-      location.href = "mailto:patricioencaladar@gmail.com" + "?subject=" + encodeURIComponent("Class booking – " + name) + "&body=" + encodeURIComponent(body);
+      location.href = "mailto:patricioencaladar@gmail.com" + "?subject=" + encodeURIComponent(tv("Message from") + " – " + name) + "&body=" + encodeURIComponent(body);
     };
     form.addEventListener("submit", e => {
       e.preventDefault();

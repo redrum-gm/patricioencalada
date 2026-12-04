@@ -89,7 +89,8 @@ El teclado y el laboratorio viven en `docs/piano.md`.
   con `srcset` y `picture { display: contents }`), ya compuestos en la proporción de la
   tarjeta; **no** se usa el `maxresdefault` de YouTube.
 - La primera es destacada 16:9 (`.work.featured`), las otras siguen 4:5 / 1:1, y el
-  bloque "Más videos" es una franja de cierre (`.work-archive.banner`).
+  bloque "Más videos" es una franja de cierre (`.work-archive.banner`) que enlaza al
+  canal de YouTube (`https://www.youtube.com/@Patricio.encaladar`) en pestaña nueva.
 - Las imágenes llevan duotono crimson (`.work-media.duotone`, se apaga en hover) y el
   play es una pastilla abajo a la izquierda con la duración real (`12:11`, `8:49`,
   `14:17`); el tag "Live session" va arriba a la izquierda y se traduce con `data-es`.
@@ -123,21 +124,23 @@ El teclado y el laboratorio viven en `docs/piano.md`.
 ### Formulario
 
 - `#query-form` hace `POST /api/contact` con `name`, `email`, `message` y el honeypot
-  `company` (que la función descarta). El submit es el botón sólido "Book a class"
+  `company` (que la función descarta). El formulario atiende clases **y** shows: el
+  eyebrow dice "Classes & bookings" y el submit es el botón sólido "Send message"
   (`.q-submit`), de ancho completo; no hay botones `mailto:` aparte, el correo del pie
   es la alternativa.
 - `message` es un `<textarea rows="3">` que crece con el contenido (`input`) hasta
   180 px y después scrollea; se recalcula al limpiar el form después de un envío.
 - Los placeholders son `NAME`, `EMAIL` y un ejemplo en el mensaje
-  ("E.G. PIANO LESSONS, TUESDAYS AFTER 6PM"). Las etiquetas son `.sr-only`.
+  ("E.G. PIANO LESSONS, OR A GIG"). Las etiquetas son `.sr-only`.
 - Valida en cliente nombre y email con la misma forma de regex que la función; mientras
   envía, deshabilita el botón y evita doble submit.
 - Los mensajes de estado van a `#q-note` (clase `is-ok` cuando sale bien) y se traducen
   con el diccionario: "Sending…", "Thanks! I'll get back to you soon.",
   "Couldn't send. Opening your email app…".
 - Si el POST falla, cae a
-  `mailto:patricioencaladar@gmail.com?subject=Class booking – <nombre>&body=…` con
-  nombre, email y mensaje en el cuerpo.
+  `mailto:patricioencaladar@gmail.com?subject=Message from – <nombre>&body=…` con
+  nombre, email y mensaje en el cuerpo; el asunto se arma con `tv("Message from")`, así
+  que en español llega "Mensaje de – <nombre>".
 - En punteros coarse los campos suben a 16px para evitar el auto-zoom de iOS.
 - El servidor está en `docs/deploy.md` y `api/contact.js`.
 - Todas las direcciones visibles y los `mailto:` del sitio usan
