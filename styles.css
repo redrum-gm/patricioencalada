@@ -510,10 +510,23 @@ button {
 }
 
 @media (hover: none) and (pointer: coarse) {
-	.lang-opt {
+	.lang-switch {
 		min-height: 44px;
-		padding: 0 10px;
-		font-size: 0.62rem;
+		align-items: center;
+		background: none;
+		border: 0;
+		box-shadow: none;
+		filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.12));
+	}
+	.lang-opt {
+		background: var(--paper);
+		border: 1px solid var(--black);
+	}
+	.lang-opt:first-child {
+		border-left: 1px solid var(--black);
+	}
+	.lang-opt + .lang-opt {
+		border-left: 0;
 	}
 }
 
@@ -1154,17 +1167,21 @@ button {
 	background-color: var(--paper);
 	color: var(--black);
 	min-height: 62vh;
+	display: flex;
+	flex-direction: column;
 }
 
 .contact-grid {
 	display: grid;
 	grid-template-columns: 1fr;
 	gap: 44px;
+	flex: 1;
 }
 
 @media (min-width: 768px) {
 	.contact-grid {
 		grid-template-columns: 1fr 1fr;
+		grid-template-rows: 1fr;
 	}
 }
 
