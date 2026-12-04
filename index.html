@@ -143,15 +143,30 @@
 						<div class="right">
 							Available for live dates <span data-year>2026</span>
 							<div class="cover-tools" id="cover-tools">
-								<button type="button" class="cover-tool" id="sound-toggle" aria-pressed="true" aria-label="Piano sound" title="Piano sound" hidden>
-									<svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-										<path d="M4 9.5h3L11 6v12l-4-3.5H4z"/>
-										<path d="M14.5 9a4.5 4.5 0 0 1 0 6"/>
-										<path d="M17.5 6.5a8 8 0 0 1 0 11"/>
+								<label class="cover-select" id="sound-picker" hidden>
+									<select id="sound-select" aria-label="Piano sound" title="Piano sound">
+										<option value="piano">Yamaha CF-3</option>
+										<option value="rhodes">Rhodes</option>
+										<option value="hammond">Hammond</option>
+									</select>
+								</label>
+								<label class="cover-select" id="music-picker" hidden>
+									<select id="music-track" aria-label="Background music" title="Background music">
+										<option value="gymnopedie" selected>Gymnopédie No. 1</option>
+										<option value="clairdelune">Clair de Lune</option>
+										<option value="traumerei">Träumerei</option>
+										<option value="bach846">Prelude BWV 846</option>
+										<option value="chopin284">Prelude Op. 28 No. 4</option>
+										<option value="furelise">Für Elise</option>
+										<option value="">No music</option>
+									</select>
+								</label>
+								<button type="button" class="cover-tool" id="music-toggle" aria-pressed="false" aria-label="Play music" title="Play music" hidden>
+									<svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+										<path d="M8 5.5v13l11-6.5z"/>
 									</svg>
-									<svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-										<path d="M4 9.5h3L11 6v12l-4-3.5H4z"/>
-										<path d="M15 9.5l5 5M20 9.5l-5 5"/>
+									<svg class="icon-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+										<rect x="7" y="7" width="10" height="10" rx="1"/>
 									</svg>
 								</button>
 								<button type="button" class="cover-tool" id="letters-toggle" aria-pressed="false" aria-label="Key letters" title="Key letters" hidden>

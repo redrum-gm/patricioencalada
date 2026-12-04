@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Estado | v2.5 — implementado; pendiente revisión visual del usuario |
-| Fecha | 2026-12-03 |
+| Estado | v2.9 — implementado; pendiente revisión visual del usuario |
+| Fecha | 2026-12-04 |
 | Base | `specs/piano-hero-interactive.md` (histórica, superseded), `specs/piano-tracing-eval.md` (geometría del raster, histórica) y v1.0 de esta spec (raster como textura) |
 | Archivos | `piano.js`, `styles.css`, `index.html`, `script.js`, `vendor/three/`, `vendor/piano/`, `piano-lab/`, `vercel.json`, `THIRD_PARTY_NOTICES.md`, `AGENTS.md` |
 | Fuera de deploy | `refs/` (prototipos históricos: CSS 3D, three.js con raster y `toon.html`) y `specs/`; el laboratorio vivo es `piano-lab/` (publicado en `/piano-lab/`, noindex) |
@@ -52,20 +52,22 @@ geometría procedural y el raster queda solo como fallback.
 
 | Parámetro | Valor | Qué controla |
 |---|---:|---|
-| `elevation` | 28° | ángulo de cámara sobre el plano del keybed |
-| `fov` | 34° | campo de visión horizontal: el abanico (ojo de pez) |
+| `elevation` | 58° | ángulo de cámara sobre el plano del keybed |
+| `fov` | 28° | campo de visión horizontal: el abanico (ojo de pez) |
 | `bleed` | 0 | teclas recortadas a cada lado del encuadre |
-| `depth` | 6 | largo de la blanca (el raster medía 5.28) |
-| `thickness` | 0.70 | canto frontal de la blanca |
-| `blackHeight` | 0.55 | cuánto sobresale la negra |
-| `blackDepth` | 0.58 | largo de la negra como fracción del de la blanca |
-| `blackWidth` | 0.56 | ancho de la negra |
-| `ink` | 0.065 | línea de tinta entre teclas |
-| `bevel` | 0.022 | bisel de las aristas (esquinas redondeadas) |
+| `depth` | 4.4 | largo de la blanca |
+| `thickness` | 0.96 | canto frontal de la blanca |
+| `blackHeight` | 0.58 | cuánto sobresale la negra |
+| `blackDepth` | 0.62 | largo de la negra como fracción del de la blanca |
+| `blackWidth` | 0.58 | ancho de la negra |
+| `ink` | 0.045 | línea de tinta entre teclas |
+| `bevel` | 0.05 | bisel de las aristas (esquinas redondeadas) |
+| `radius` | 0.085 | redondeo del frente de la blanca |
+| `pressAngle` | 3° | cuánto baja la tecla al pulsarla (las negras 0.84×) |
 
 - Cada blanca es un `ExtrudeGeometry` de un rectángulo redondeado con bisel, y
   una **placa negra** (`BoxGeometry(1.002, thickness + 0.09 - 0.01, depth - 0.01)`)
-  en el mismo `Group`. La placa es 0.065 más ancha que la tecla, así que su borde
+  en el mismo `Group`. La placa es 0.045 más ancha que la tecla, así que su borde
   asoma como línea de tinta entre teclas, como borde del canto y como labio de
   0.09 bajo las blancas. La placa gira con la tecla.
 - Cada negra es otro `ExtrudeGeometry` con las esquinas delanteras redondeadas,
@@ -73,11 +75,10 @@ geometría procedural y el raster queda solo como fallback.
 - **Sombra de contacto**: un `ShapeGeometry` plano (barra de 0.14 de profundidad
   con el frente redondeado) en `thickness / 2 + 0.004`, en `#d2bd9b` sólido, en
   una capa estática por negra.
-- **Tapas de caja**: `BoxGeometry(0.45, thickness + 0.3, depth + 0.02)` en tinta,
-  **fuera** del keybed (en `[-0.45, 0]` y `[keys, keys + 0.45]`), con el borde
-  superior en `thickness / 2 + 0.02` — a la altura del borde inferior del cover —
-  y el inferior 0.28 por debajo de las teclas. Van fuera y no encima de la
-  primera tecla: si no, se comen media tecla del extremo.
+- **Sin tapas de caja**: el keybed termina en la primera y la última tecla y el
+  borde del encuadre se lee como un corte del póster. El laboratorio conserva
+  las tapas de 0.45 (fuera del keybed, en `[-0.45, 0]` y `[keys, keys + 0.45]`)
+  como opción para comparar.
 - `ExtrudeGeometry` separa las tapas (grupo 0) de las paredes (grupo 1), así que
   dos materiales planos bastan para el look a dos tonos.
 
@@ -103,7 +104,7 @@ negras, donde un giro de 0.4° no se nota.
 
 - `PerspectiveCamera` con **frustum asimétrico armado a mano**. La distancia sale
   del campo de visión horizontal: `distance = visible / 2 / tan(fov / 2)`, con
-  `visible = keys - 2·bleed`. Así el abanico es el mismo con 7 o 21 teclas.
+  `visible = keys - 2·bleed`. Así el abanico es el mismo con 7 o 28 teclas.
 - La cámara va **centrada en el keybed** (`x = keys / 2`, mirando a
   `(keys / 2, 0, -depth / 2)`). Con la cámara en el borde izquierdo el frustum
   desplazado da una perspectiva asimétrica: el lado derecho se deforma mucho más
@@ -121,25 +122,26 @@ negras, donde un giro de 0.4° no se nota.
 
 - `.cover` (que es `.page`) pasa a `overflow: visible`, `padding-bottom: 0` y
   `margin-bottom: calc(var(--keys-spill-y) + 14px)`.
-- `.cover` define `--keys-spill-x: clamp(72px, 11vw, 116px)` y
-  `--keys-spill-y: clamp(44px, 5vw, 72px)`.
+- `.cover` define `--keys-spill-x: 84px` y `--keys-spill-y: 40px`.
 - `.cover-keys` usa `margin: 28px calc(-1 * var(--keys-spill-x)) calc(-1 * var(--keys-spill-y))`
   y, con `.is-3d`, `overflow: visible`. El `padding-bottom: 0` del cover es
   necesario: con el padding normal (52 px) la salida inferior se comía 52 px.
 - `.cover-keys` ya no tiene fondo rojo (el raster trae el suyo) y el grano
   `::after` se apaga en 3D.
-- Medido: keybed de 1160 × 199 contra un cover de 1040 a 1440 (**60 px de salida
-  por lado**) y 72 px por debajo; 930 contra 844 a 900; 470 contra 370 a 390.
+- Medido: keybed de 1096 × 178 contra un cover de 1040 a 1440 (**28 px de salida
+  por lado**, 56 px más ancho en total) y 40 px por debajo; 900 contra 844 a 900;
+  390 contra 370 a 390 (el `min()` con `(100vw - 100%) / 2` lo deja full-bleed).
 - **No es full-bleed**: se probó `100vw` y el teclado se lee como una banda
   gigante. La salida es deliberadamente corta.
-- Los extremos terminan en tapa de caja, no en un corte: por eso `P.bleed` va en
-  0 y el encuadre incluye las tapas.
+- Los extremos terminan en la primera y la última tecla, sin tapas: por eso
+  `P.bleed` va en 0 y el encuadre va de 0 a `keys`.
 
 ### 4.5 Responsive
 
-- N de teclas: `round(ancho / 55)`, acotado a 7–28 (C2–B5, MIDI 36–83, dentro
-  del rango del sampler). A 1440 son 21 teclas de 53 px sobre 1160; a 900, 17 de
-  53; a 390, 9 de 52.
+- N de teclas: `round(ancho / 39)`, acotado a 7–28 (C2–B5, MIDI 36–83, dentro
+  del rango del sampler). A 1440 son 28 teclas de 39 px sobre 1096; a 900, 23 de
+  39; a 390, 10 de 39. El objetivo de 39 px es el que deja las 28 blancas en el
+  keybed máximo, como en el laboratorio.
 - La escena se reconstruye solo cuando cambia N; en resize se recalcula el
   frustum.
 
@@ -153,8 +155,8 @@ negras, donde un giro de 0.4° no se nota.
   (target 0.14) y sonido sintetizado con piso de 40 ms.
 - Touch: press visual al bajar, sonido al soltar si el dedo no se movió más de
   10 px; el tap se amortigua a los 700 ms.
-- Spring 240/24 sobre `group.rotation.x`; blancas 1.37° (0.024 rad), negras
-  1.15° (0.02 rad). Con `prefers-reduced-motion: reduce` el salto es instantáneo.
+- Spring 240/24 sobre `group.rotation.x`; blancas 3° (0.052 rad), negras 2.52°
+  (0.044 rad). Con `prefers-reduced-motion: reduce` el salto es instantáneo.
 - Hover: rotación a 0.3 de la pulsación **más** un lerp de color por tecla
   (`state.h`, `dt * 18`). En las negras el color es el que se nota.
 
@@ -192,10 +194,9 @@ inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
   `event.key`: en LatAm la puntuación cambia (`;` es `ñ`), así que el mapa usa
   solo letras y dígitos, que están en la misma posición. Referencia:
   <https://screenpiano.com/> y <https://piano.org/tools/virtual-piano/> (MAX).
-- **Cobertura**: todas las teclas renderizadas tienen etiqueta: 36 a 1440 (21
-  blancas C2–B4 + 15 negras), 48 en el máximo de 28 blancas (C2–B5), 15 a 390
-  (9 blancas C2–D3 + 6 negras). Las teclas mapeadas que caen fuera del keybed
-  (C6–C7) se ignoran.
+- **Cobertura**: todas las teclas renderizadas tienen etiqueta: 48 a 1440 (28
+  blancas C2–B5 + 20 negras), 17 a 390 (10 blancas C2–E3 + 7 negras). Las teclas
+  mapeadas que caen fuera del keybed (C6–C7) se ignoran.
 - **Activación**: `window` `keydown`/`keyup` mientras el keybed esté en pantalla
   o hasta medio viewport por debajo (`IntersectionObserver` con
   `rootMargin: "0px 0px 50% 0px"`, así el teclado funciona al cargar en ventanas
@@ -207,11 +208,11 @@ inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
   todo para no dejar notas colgadas. `resetInteraction` (resize) limpia el mapa.
 - **Feedback**: `keydown`/`keyup` llaman a `press`/`unpress`, el mismo camino que
   el mouse. Una nota sostenida mantiene el **color de hover** además del giro,
-  porque 1.37° solo no se ve sin el hover del mouse.
+  porque el giro solo no basta sin el hover del mouse.
 - **Letras**: cada tecla lleva un decal (`PlaneGeometry` + `CanvasTexture` de
   64×64) hijo de su `Group`, apoyado 0.002 sobre la tapa. Sigue la perspectiva,
   el dip de la pulsación y la oclusión de la escena; el plano se estira en z por
-  `1/sin(elevación)` para compensar el escorzo de 28°. El "grabado" es una sombra
+  `1/sin(58°)` para compensar el escorzo. El "grabado" es una sombra
   clara/oscura horneada en el canvas (no hay luces). Las texturas se cachean por
   etiqueta y el hover hace fade de `material.opacity`. Blancas: `1`, `Q`, …;
   negras: `⇧` + la tecla base. Se muestran con el botón de letras (apagadas por
@@ -227,7 +228,9 @@ inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
 `piano-lab/` publica el playground en `/piano-lab/` (noindex): sliders de cámara
 (elevación, FOV, recorte), teclas (cantidad 7–28, profundidad, canto, alto/ancho/largo
 de negra, tinta, bisel, redondeo, presión), colores, sombra, letras fijas, spills y
-audio. **Restablecer** vuelve a los valores del sitio; **Copiar ajustes** copia
+audio. Los valores iniciales son los del sitio (la config de Pato: 58° de
+elevación, 28° de FOV, 28 teclas C2–B5, sin tapas, spill 84/40).
+**Restablecer** vuelve a esos valores; **Copiar ajustes** copia
 `const PIANO_LAB = {…}` con todas las settings para pegarlo en el chat. El
 prototipo original queda en `refs/piano3d/toon.html` y `vercel.json` redirige esa
 URL a `/piano-lab/`.
@@ -245,11 +248,10 @@ no toma:
 - **Recorte sin tapas.** `P.bleed` (0–1) mete el encuadre dentro de la primera y la
   última blanca, así que el canvas las corta a mitad de tecla como el póster de
   `refs/design/hero.jpeg`; `P.caps` prende o apaga las tapas de tinta. Con
-  `bleed = 0`, `tanExtents()` incluye los 0.45 de cada lado, igual que `piano.js`
-  (antes el lab las dibujaba dentro del keybed, con 0.18, y el aspecto no coincidía
-  con el sitio); con `bleed > 0` el encuadre arranca en las teclas y las tapas
-  quedan fuera de cuadro (el checkbox de tapas se deshabilita mientras haya
-  recorte).
+  `bleed = 0`, `tanExtents()` incluye los 0.45 de cada lado solo si las tapas
+  están prendidas; el sitio no las dibuja, así que su encuadre va de 0 a `keys`.
+  Con `bleed > 0` el encuadre arranca en las teclas y las tapas quedan fuera de
+  cuadro (el checkbox de tapas se deshabilita mientras haya recorte).
 
 Además:
 
@@ -257,6 +259,33 @@ Además:
   cámara sobre los valores del sitio; `Guardar` serializa el estado de los inputs en
   `localStorage` (`piano-lab:presets`) con un nombre, y `×` lo borra. Cualquier
   ajuste a mano apaga el chip activo.
+- **Comic Piano** es un preset fijo (hardcoded) entre los guardados, con la config
+  de Pato: va primero, no tiene `×` y no se puede pisar. Un preset local que ya
+  use ese nombre se renombra a `Comic Piano-1`, `-2`, … al cargar; si se guarda
+  uno nuevo con el nombre fijo, se le agrega el primer sufijo libre.
+- **Audio**: tres sonidos sobre el mismo teclado. `Yamaha CF-3` usa el sampler
+  sampleado (Maestro Concert Grand, no Steinway); `Rhodes` usa el sprite
+  jRhodes3c (CC BY 4.0) y `Hammond` el sprite FreePats (CC0), ambos en
+  `vendor/samples/`. Los motores FM/aditivos quedan como fallback mientras
+  carga un sprite o si falla.
+  **Música de fondo** toca `vendor/tracks.js` (Gymnopédie No. 1 y Für Elise,
+  dominio público, secuencias derivadas de MIDI de Mutopia y Wikimedia Commons)
+  con un segundo `Piano.Instrument` que comparte el buffer del sonido elegido,
+  así `stop()` no corta las notas del teclado; las teclas se animan desde
+  `audio.ctx.currentTime` (no con `setTimeout`) y el loop también se decide en
+  el loop de animación. El icono de sonido (checkbox `#sound` oculto) mutea
+  teclado y música.
+  `settingsObject()` agrega `instrument` y `music` para portar la elección al
+  sitio.
+- **Controles del póster**: el pie concentra los controles. Sonido y tema son
+  selects nativos estilizados como texto (`appearance:none`, chevron propio,
+  `aria-label`, `color-scheme:dark`); el play/stop es un icono con
+  `aria-pressed` y dos SVGs (triángulo y cuadrado). Si el sonido elegido está
+  cargando, el play queda habilitado y deja el tema **pendiente**: arranca solo
+  cuando termina la carga (un segundo click cancela). Los iconos de sonido y
+  letras son los mismos del landing. Los checkboxes `#sound` y `#letters` del
+  panel quedan ocultos como estado y los botones los togglean con un `change`
+  sintético.
 - **Teclado de la computadora** con el mismo layout MAX que `piano.js`
   (`event.code`, `Shift` para las negras), activo mientras no haya foco en un campo
   de texto; las notas fuera de la ventana se ignoran. Una nota sostenida mantiene el
@@ -270,8 +299,8 @@ Además:
 - `node --check piano.js`, `node --check script.js` y
   `node --check piano-lab/piano-lab.js`.
 - Visual en navegador real (sin Playwright ni capturas):
-  - 7/10/14/16 teclas al redimensionar 320/375/480/672/840/1040/1440; el keybed
-    entra completo, con las tapas de extremo visibles.
+  - 8/10/12/17/22/27/28 teclas al redimensionar 320/375/480/672/840/1040/1440; el
+    keybed entra completo, sin tapas, con el corte en la primera y la última tecla.
   - El keybed se sale del cover a los lados y por abajo, sin tapar la página de
     Contents.
   - Press, glissando, release fuera, hover, touch tap y scroll.
@@ -287,16 +316,15 @@ Además:
 
 ## 6. Decisiones abiertas
 
-1. **FOV**: 34° elegido por el usuario. El laboratorio `piano-lab/` tiene el
-   slider: 19° casi sin abanico, 53° ojo de pez fuerte; el prototipo histórico
-   queda en `refs/piano3d/toon.html`.
-2. **Tinta**: 0.065 (≈4.7 px a 72 px de tecla). Subir a 0.08 si se quiere más
+1. **FOV**: 28° (config de Pato), con la cámara alta a 58° y teclas cortas (4.4).
+   El laboratorio `piano-lab/` tiene el slider: 19° casi sin abanico, 53° ojo de
+   pez fuerte; el prototipo histórico queda en `refs/piano3d/toon.html`.
+2. **Tinta**: 0.045 (≈1.8 px a 39 px de tecla). Subir a 0.08 si se quiere más
    cómic.
-3. **Salida**: `clamp(72px, 11vw, 116px)` lateral y `clamp(44px, 5vw, 72px)`
-   inferior. Subir el lateral si se quiere más bleeding, pero con `100vw` el
-   teclado se lee como una banda gigante.
-4. **Tapas de caja**: 0.45 teclas de ancho. Si se quieren más finas, bajar a 0.3
-   y ajustar el borde del bbox (`±0.45` en `tanExtents`).
+3. **Salida**: 84 px lateral y 40 px inferior. Subir el lateral si se quiere más
+   bleeding, pero con `100vw` el teclado se lee como una banda gigante.
+4. **Tapas de caja**: el sitio no las usa; el laboratorio las conserva a 0.45 para
+   comparar. Si se quieren más finas, bajar a 0.3 y ajustar el borde del bbox.
 5. **Peso**: three.js completo (194 KB gzip) vs un bundle tree-shaken (~139 KB) si
    el proyecto adopta un build step. Hoy no hay build.
 6. **`vendor/pianokeys/`**: quedó sin uso; se puede borrar en un cambio aparte.
@@ -325,3 +353,26 @@ Además:
   opcionales, presets con guardado local, teclado de la computadora y medidas de
   px/aspecto/fps; las tapas del lab pasan a estar fuera del keybed (0.45) como en
   el sitio.
+- 2026-12-04: v2.6 — el hero adopta la config de Pato del laboratorio: elevación
+  58°, FOV 28°, 28 teclas C2–B5 (objetivo 39 px por blanca), profundidad 4.4,
+  canto 0.96, negras 0.58/0.62, tinta 0.045, bisel 0.05, redondeo 0.085, presión
+  3° y spill 84/40; el sitio deja de dibujar tapas y el lab pasa a estos valores
+  como "Sitio".
+- 2026-12-04: v2.7 — el lab gana tres sonidos sobre el mismo teclado (piano
+  sampleado, Rhodes y Hammond sintetizados) y música de fondo con dos piezas
+dominio público secuenciadas con el sampler y las teclas animadas; `settingsObject()` incluye `instrument` y `music`.
+- 2026-12-04: v2.8 — Rhodes y Hammond pasan de síntesis a samples (jRhodes3c
+  CC BY 4.0 y FreePats CC0) en `vendor/samples/`; la música de fondo usa el
+  sonido elegido y las teclas se animan desde el reloj de audio, con el loop
+  decidido en el loop de animación.
+- 2026-12-04: v2.9 — el pie del póster concentra los controles: selects nativos
+  de sonido/tema estilizados como texto, play/stop (cuadrado) y los iconos de
+  sonido/letras del landing; el panel de Audio queda solo con el estado y se
+  retiran los chips y el select/play duplicados.
+- 2026-12-04: v3.0 — los controles del pie llegan al landing: sonido y tema como
+  `<select>` nativos con tipografía del cover (texto a la derecha, opacidad como
+  único hover/foco), play/stop y letras como iconos de 24 px con gap de 16, y el
+  mute del hero se retira. El hero gana los tres samplers y el motor de música
+  del lab (segundo `Performer` sobre el buffer compartido, `musicOffset()` para
+  retomar la pieza al cambiar de sonido) y `tracks.js` + `vendor/samples/` pasan
+  a ser compartidos por el sitio y el laboratorio.

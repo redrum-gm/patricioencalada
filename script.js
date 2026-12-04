@@ -9,6 +9,11 @@
     "Available for live dates": "Disponible para fechas en vivo",
     "Piano sound": "Sonido del piano",
     "Key letters": "Letras de las teclas",
+    "Background music": "Música de fondo",
+    "Play music": "Reproducir música",
+    "No music": "Sin música",
+    "Prelude BWV 846": "Preludio BWV 846",
+    "Prelude Op. 28 No. 4": "Preludio Op. 28 No. 4",
 
     // --- collage labels ---
     "Acoustic duo": "Dúo acústico",

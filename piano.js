@@ -28,7 +28,7 @@ const WHITE_KEYS = [
 const BLACK_CENTER = { C: 0.9, D: 2.05, F: 3.9, G: 4.95, A: 6.05 };
 const BLACK_NAME = { C: "Db", D: "Eb", F: "Gb", G: "Ab", A: "Bb" };
 
-const TARGET_KEY_WIDTH = 55;
+const TARGET_KEY_WIDTH = 39;
 const MAX_KEYS = 28;
 const TOUCH_SLOP = 10;
 const HOVER_GAP = 40;
@@ -36,16 +36,19 @@ const HOVER_GAP = 40;
 // Everything is measured in white-key widths, so the keybed is `keys` units
 // wide and the camera can frame it without knowing the pixel size.
 const P = {
-  elevation: 28, // degrees above the keybed
-  fov: 34, // horizontal field of view: wider fans the keys out (fisheye)
+  elevation: 58, // degrees above the keybed
+  fov: 28, // horizontal field of view: wider fans the keys out (fisheye)
   bleed: 0, // keys cut at each side of the frame
-  depth: 6, // white key length
-  thickness: 0.7, // white key body: the canto
-  blackHeight: 0.55,
-  blackDepth: 0.58, // fraction of the white key length
-  blackWidth: 0.56,
-  ink: 0.065, // black line between keys
-  bevel: 0.022
+  depth: 4.4, // white key length
+  thickness: 0.96, // white key body: the canto
+  blackHeight: 0.58,
+  blackDepth: 0.62, // fraction of the white key length
+  blackWidth: 0.58,
+  ink: 0.045, // black line between keys
+  bevel: 0.05,
+  radius: 0.085, // front rounding of the white key
+  pressAngle: 3, // degrees the key dips when played
+  letterWidth: 0.44 // label width in white-key units
 };
 
 const COLOR = {
@@ -88,9 +91,6 @@ const TYPED_SHARP = new Set([0, 2, 5, 7, 9]);
 
 const REDUCE_MOTION =
   window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches || false;
-
-// Key labels are canvas decals on the key tops, in white-key units.
-const LETTER_WIDTH = 0.42;
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -185,14 +185,15 @@ const HARMONICS = [0, 1, 0.5, 0.28, 0.16, 0.1, 0.06, 0.04, 0.025, 0.016];
 
 let audio = null;
 let bus = null;
-let muted = false;
 
 function audioContext() {
   const Ctor = window.AudioContext || window.webkitAudioContext;
   if (!Ctor) return null;
   if (!audio) {
     try {
-      audio = new Ctor();
+      // The sampler keeps one shared context (vendor/piano/piano.js). Reuse it
+      // so the synth bus and the sampled voices can connect to each other.
+      audio = window.Piano ? new window.Piano.Instrument()._getContext() : new Ctor();
     } catch (e) {
       return null;
     }
@@ -370,7 +371,6 @@ function synthNoteOff(midi, release = RELEASE) {
 }
 
 function synthPluck(midi, velocity) {
-  if (muted) return;
   const ctx = audioContext();
   if (!ctx) return;
 
@@ -402,53 +402,135 @@ function disconnect(node) {
 }
 
 // --- sound: sampled --------------------------------------------------------
+// Three instruments on the same keyboard: the sampled Yamaha CF-3 (the hero's
+// own sound), a sampled Rhodes and a sampled Hammond. Each one loads on first
+// use; the Web Audio synth is only a fallback for the piano while it loads.
 
-const sample = { instrument: null, ready: false, failed: false, loading: false };
+const SOUNDS = {
+  piano: {
+    label: "Yamaha CF-3",
+    audio: "vendor/piano/piano.mp3",
+    zones: "vendor/piano/piano.json",
+    extendTop: 96
+  },
+  rhodes: {
+    label: "Rhodes",
+    audio: "vendor/samples/rhodes.mp3",
+    zones: "vendor/samples/rhodes.json"
+  },
+  hammond: {
+    label: "Hammond",
+    audio: "vendor/samples/hammond.mp3",
+    zones: "vendor/samples/hammond.json"
+  }
+};
 
-function loadSamples() {
-  if (sample.loading || sample.ready || sample.failed) return;
+const sounds = new Map();
+let currentSound = "piano";
+
+function ensureSound(name) {
+  const definition = SOUNDS[name];
+  if (!definition) return null;
+
+  let entry = sounds.get(name);
+  if (entry) {
+    if (entry.ready || entry.loading || entry.failed) return entry;
+  } else {
+    entry = { instrument: null, zonePreset: null, ready: false, failed: false, loading: false };
+    sounds.set(name, entry);
+  }
+
   if (!window.Piano) {
-    sample.failed = true;
+    entry.failed = true;
+    updateMusicUI();
+    return entry;
+  }
+
+  entry.loading = true;
+  const instrument = new window.Piano.Instrument();
+  entry.instrument = instrument;
+
+  instrument.loadAudioFile(definition.audio, (error) => {
+    if (error) {
+      entry.failed = true;
+      entry.loading = false;
+      onSoundLoaded(name);
+      return;
+    }
+
+    fetch(definition.zones)
+      .then((res) => res.json())
+      .then((preset) => {
+        if (definition.extendTop) {
+          const last = preset.zones[preset.zones.length - 1];
+          last[2] = Math.max(last[2], definition.extendTop);
+        }
+        instrument.loadPreset(preset);
+        entry.zonePreset = preset;
+        entry.ready = true;
+        entry.loading = false;
+        onSoundLoaded(name);
+      })
+      .catch(() => {
+        entry.failed = true;
+        entry.loading = false;
+        onSoundLoaded(name);
+      });
+  });
+
+  updateMusicUI();
+  return entry;
+}
+
+function isSoundReady(name) {
+  return Boolean(sounds.get(name)?.ready);
+}
+
+function onSoundLoaded(name) {
+  updateMusicUI();
+  if (name !== currentSound) return;
+
+  const entry = sounds.get(name);
+  const pending = music.pending;
+  if (!entry?.ready || !pending) {
+    music.pending = "";
+    music.pendingOffset = 0;
+    updateMusicUI();
     return;
   }
 
-  sample.loading = true;
-
-  try {
-    const instrument = new window.Piano.Instrument();
-
-    instrument.loadAudioFile("vendor/piano/piano.mp3", () => {
-      fetch("vendor/piano/piano.json")
-        .then((res) => res.json())
-        .then((preset) => {
-          instrument.loadPreset(preset);
-          sample.instrument = instrument;
-          sample.ready = true;
-        })
-        .catch(() => {
-          sample.failed = true;
-        });
-    });
-  } catch (e) {
-    sample.failed = true;
+  const select = document.getElementById("music-track");
+  if (!select || select.value !== pending) {
+    music.pending = "";
+    music.pendingOffset = 0;
+    updateMusicUI();
+    return;
   }
+
+  const offset = music.pendingOffset;
+  music.pending = "";
+  music.pendingOffset = 0;
+  playMusic(pending, offset);
 }
 
 function sampleNoteOn(midi, velocity) {
-  if (!sample.ready || !sample.instrument) return;
+  const entry = sounds.get(currentSound);
+  if (!entry?.ready || !entry.instrument) return false;
   try {
-    const ctx = sample.instrument._getContext();
+    const ctx = entry.instrument._getContext();
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
-    sample.instrument.start(midi, Math.round((velocity / MAX_VELOCITY) * 127));
+    entry.instrument.start(midi, Math.round((velocity / MAX_VELOCITY) * 127));
+    return true;
   } catch (e) {
-    // Audio is an enhancement.
+    return false;
   }
 }
 
 function sampleNoteOff(midi) {
-  if (!sample.ready || !sample.instrument) return;
+  const entry = sounds.get(currentSound);
+  if (!entry?.ready || !entry.instrument) return;
   try {
-    sample.instrument.stop(midi);
+    entry.instrument.stop(midi);
   } catch (e) {
     // Audio is an enhancement.
   }
@@ -458,15 +540,12 @@ const noteEngine = new Map();
 const tapTimers = new Map();
 
 function playNote(midi, velocity) {
-  if (muted) {
-    stopNote(midi);
-    return;
-  }
   stopNote(midi);
-  if (sample.ready) {
-    sampleNoteOn(midi, velocity);
+  if (sampleNoteOn(midi, velocity)) {
     noteEngine.set(midi, "samples");
-  } else {
+  } else if (currentSound === "piano") {
+    // Only the piano has a synth fallback; Rhodes and Hammond stay silent
+    // until their sprites load.
     synthNoteOn(midi, velocity);
     noteEngine.set(midi, "synth");
   }
@@ -493,14 +572,305 @@ function silence() {
 function unlockAudio() {
   const ctx = audioContext();
   if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
-  if (sample.instrument) {
+  for (const entry of sounds.values()) {
+    if (!entry.instrument) continue;
     try {
-      const sampleCtx = sample.instrument._getContext();
-      if (sampleCtx.state === "suspended") sampleCtx.resume().catch(() => {});
+      const soundCtx = entry.instrument._getContext();
+      if (soundCtx.state === "suspended") soundCtx.resume().catch(() => {});
     } catch (e) {
       // Audio is an enhancement.
     }
   }
+}
+
+// --- background music ------------------------------------------------------
+// Public-domain pieces (see vendor/tracks.js) played through the selected
+// sampler on a second Performer, so stopping the music never cuts a note played
+// on the keyboard. The sequences are lazy: 65 KB only load when the visitor
+// picks a piece or presses play.
+
+const music = {
+  instrument: null,
+  instrumentSound: "",
+  gain: null,
+  track: "",
+  pending: "",
+  pendingOffset: 0,
+  playing: false,
+  startTime: 0,
+  loopAt: 0,
+  starts: [],
+  ends: [],
+  startIndex: 0,
+  endIndex: 0
+};
+
+// Keys held by the music, counted so overlapping notes on the same key don't
+// release it early. setKeyTarget is wired to the scene's setTarget in start().
+const musicHeld = new Map();
+const keyByMidi = new Map();
+let setKeyTarget = () => {};
+
+let TRACKS = null;
+let tracksPromise = null;
+
+function ensureTracks() {
+  if (TRACKS) return Promise.resolve(TRACKS);
+  if (!tracksPromise) {
+    tracksPromise = import("./vendor/tracks.js")
+      .then((module) => {
+        TRACKS = module.TRACKS;
+        return TRACKS;
+      })
+      .catch(() => null);
+  }
+  return tracksPromise;
+}
+
+function pressVisual(name) {
+  const count = musicHeld.get(name) || 0;
+  musicHeld.set(name, count + 1);
+  if (count === 0) setKeyTarget(name);
+}
+
+function releaseVisual(name) {
+  const count = musicHeld.get(name) || 0;
+  if (count <= 1) {
+    musicHeld.delete(name);
+    setKeyTarget(name);
+  } else {
+    musicHeld.set(name, count - 1);
+  }
+}
+
+function musicOutput() {
+  const ctx = audioContext();
+  if (!ctx) return null;
+  if (!music.gain) {
+    music.gain = ctx.createGain();
+    music.gain.gain.value = 0.0001;
+    music.gain.connect(mixer(ctx).dry);
+  }
+  return ctx;
+}
+
+function ensureMusicInstrument() {
+  const entry = sounds.get(currentSound);
+  if (!entry?.ready || !window.Piano) return null;
+  if (music.instrument && music.instrumentSound === currentSound) return music.instrument;
+
+  // Reuse the selected sound's decoded buffer instead of decoding the MP3
+  // twice: the background instrument needs its own Performer.
+  const instrument = new window.Piano.Instrument();
+  instrument._buffer = entry.instrument._buffer;
+  instrument._masterOffset = entry.instrument._masterOffset;
+  instrument.loadPreset(entry.zonePreset);
+  instrument.destination = music.gain;
+  music.instrument = instrument;
+  music.instrumentSound = currentSound;
+  return instrument;
+}
+
+function buildSequence(track, offset = 0) {
+  if (!offset && track.sequence) return track.sequence;
+  if (!window.Piano) return null;
+  const sequence = new window.Piano.Sequence();
+  for (const [midi, velocity, start, duration] of track.notes) {
+    if (start < offset) continue;
+    sequence.addNote(midi, velocity, start - offset, duration);
+  }
+  if (!offset) track.sequence = sequence;
+  return sequence;
+}
+
+// Where the piece is right now, so switching the sampler can pick it up there
+// instead of jumping back to the first bar.
+function musicOffset(track) {
+  if (!music.playing || !audio || !music.startTime || !track.duration) return 0;
+  const elapsed = (audio.currentTime - music.startTime) % track.duration;
+  return elapsed > track.duration - 2 ? 0 : Math.max(0, elapsed);
+}
+
+function prepareVisualEvents(track, offset = 0) {
+  music.starts = [];
+  music.ends = [];
+  for (const [midi, , start, duration] of track.notes) {
+    if (start < offset) continue;
+    const name = keyByMidi.get(midi);
+    if (!name) continue;
+    music.starts.push({ time: start - offset, name });
+    music.ends.push({ time: start - offset + duration, name });
+  }
+  music.starts.sort((a, b) => a.time - b.time);
+  music.ends.sort((a, b) => a.time - b.time);
+  music.startIndex = 0;
+  music.endIndex = 0;
+}
+
+// Driven by the frame loop, so the key dips follow the AudioContext clock
+// instead of drifting timers.
+function updateMusicVisuals() {
+  if (!music.playing || !audio) return;
+  const elapsed = audio.currentTime - music.startTime;
+
+  while (
+    music.startIndex < music.starts.length &&
+    music.starts[music.startIndex].time <= elapsed
+  ) {
+    pressVisual(music.starts[music.startIndex].name);
+    music.startIndex++;
+  }
+  while (
+    music.endIndex < music.ends.length &&
+    music.ends[music.endIndex].time <= elapsed
+  ) {
+    releaseVisual(music.ends[music.endIndex].name);
+    music.endIndex++;
+  }
+
+  if (elapsed >= music.loopAt) {
+    const track = TRACKS && TRACKS[music.track];
+    if (track) startIteration(track);
+  }
+}
+
+function startIteration(track, offset = 0) {
+  const instrument = ensureMusicInstrument();
+  if (!instrument) return;
+  const sequence = buildSequence(track, offset);
+  if (!sequence) return;
+
+  // Reset the previous iteration's visual state and voices; the loop boundary
+  // is a natural place to release the last chord.
+  for (const name of [...musicHeld.keys()]) {
+    musicHeld.delete(name);
+    setKeyTarget(name);
+  }
+
+  try {
+    instrument.stop();
+  } catch (e) {
+    // Already released.
+  }
+  instrument.start(sequence);
+  music.startTime = audio.currentTime;
+  music.loopAt = offset ? track.duration - offset : track.duration;
+  prepareVisualEvents(track, offset);
+}
+
+function playMusic(id, offset = 0) {
+  const track = TRACKS && TRACKS[id];
+  if (!track || !isSoundReady(currentSound)) return;
+  const ctx = musicOutput();
+  if (!ctx) return;
+  if (ctx.state !== "running") ctx.resume?.().catch?.(() => {});
+
+  music.pending = "";
+  music.pendingOffset = 0;
+  stopMusic(false);
+  music.track = id;
+  music.playing = true;
+
+  // A fresh start fades in from silence; swapping the sampler mid-piece keeps
+  // the bus where it is, so the old voices release under the new ones.
+  const t = ctx.currentTime;
+  music.gain.gain.cancelScheduledValues(t);
+  if (!offset) music.gain.gain.setValueAtTime(0.0001, t);
+  music.gain.gain.exponentialRampToValueAtTime(0.32, t + (offset ? 0.35 : 0.8));
+
+  startIteration(track, offset);
+  updateMusicUI();
+}
+
+function stopMusic(update = true) {
+  music.playing = false;
+  music.pending = "";
+  music.pendingOffset = 0;
+  music.startTime = 0;
+  music.loopAt = 0;
+  music.starts = [];
+  music.ends = [];
+  music.startIndex = 0;
+  music.endIndex = 0;
+
+  for (const name of [...musicHeld.keys()]) {
+    musicHeld.delete(name);
+    setKeyTarget(name);
+  }
+
+  if (music.instrument) {
+    try {
+      music.instrument.stop();
+    } catch (e) {
+      // Already released.
+    }
+  }
+  if (music.gain && audio) {
+    const t = audio.currentTime;
+    music.gain.gain.cancelScheduledValues(t);
+    music.gain.gain.setValueAtTime(Math.max(music.gain.gain.value || 0.0001, 0.0001), t);
+    music.gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+  }
+
+  if (update) updateMusicUI();
+}
+
+async function toggleMusic() {
+  const select = document.getElementById("music-track");
+  if (!select || !select.value) return;
+  if (music.playing) {
+    stopMusic();
+    return;
+  }
+
+  const tracks = await ensureTracks();
+  if (!tracks || !tracks[select.value]) return;
+  if (sounds.get(currentSound)?.failed) return;
+
+  if (!isSoundReady(currentSound)) {
+    music.pending = music.pending === select.value ? "" : select.value;
+    music.pendingOffset = 0;
+    updateMusicUI();
+    return;
+  }
+  playMusic(select.value);
+}
+
+// Changing the sampler keeps the music going: the piece picks up where it was
+// on the new instrument, or waits for it to load and then starts by itself.
+function setInstrument(name) {
+  if (!SOUNDS[name]) return;
+
+  const track = music.pending || music.track || "";
+  const offset = track && TRACKS && TRACKS[track] ? musicOffset(TRACKS[track]) : 0;
+  const keepPlaying = (music.playing || Boolean(music.pending)) && Boolean(track);
+
+  silence();
+  music.pending = "";
+  music.pendingOffset = 0;
+  currentSound = name;
+  ensureSound(name);
+
+  if (keepPlaying) {
+    music.track = track;
+    if (isSoundReady(name)) {
+      playMusic(track, offset);
+    } else if (!sounds.get(name)?.failed) {
+      stopMusic(false);
+      music.pending = track;
+      music.pendingOffset = offset;
+    }
+  }
+
+  updateMusicUI();
+}
+
+function updateMusicUI() {
+  const select = document.getElementById("music-track");
+  const button = document.getElementById("music-toggle");
+  if (!select || !button) return;
+  button.disabled = !select.value || Boolean(sounds.get(currentSound)?.failed);
+  button.setAttribute("aria-pressed", String(music.playing));
 }
 
 // --- three.js scene --------------------------------------------------------
@@ -523,7 +893,11 @@ function start() {
   const letterMeshes = [];
   const letterCache = new Map();
   const coverTools = document.getElementById("cover-tools");
-  const soundToggle = document.getElementById("sound-toggle");
+  const soundPicker = document.getElementById("sound-picker");
+  const musicPicker = document.getElementById("music-picker");
+  const soundSelect = document.getElementById("sound-select");
+  const musicSelect = document.getElementById("music-track");
+  const musicToggle = document.getElementById("music-toggle");
   const lettersToggle = document.getElementById("letters-toggle");
   let lettersOn = false;
   let lettersAlpha = 0;
@@ -567,8 +941,8 @@ function start() {
       depth: P.depth,
       height: P.thickness,
       bevel: P.bevel,
-      rFront: 0.05,
-      rBack: 0.04
+      rFront: P.radius,
+      rBack: P.radius * 0.8
     });
     const blackGeo = blockGeometry({
       width: P.blackWidth,
@@ -608,7 +982,7 @@ function start() {
         target: 0,
         p: 0,
         v: 0,
-        angle: key.black ? 0.02 : 0.024,
+        angle: (key.black ? P.pressAngle * 0.84 : P.pressAngle) * Math.PI / 180,
         top: mats[0],
         side: mats[1],
         baseTop: new THREE.Color(key.black ? COLOR.blackTop : COLOR.whiteTop),
@@ -646,24 +1020,12 @@ function start() {
     keybed.add(shadowLayer);
 
     byMidi.clear();
-    for (const name of keyStates.keys()) byMidi.set(midiOf(name), name);
-    buildLetters();
-
-    // Case cheeks at both ends: the keybed ends on a block, not mid-key. Their
-    // top edge lands on the keys' back edge so it meets the cover's bottom line.
-    const capWidth = 0.45;
-    const capTop = P.thickness / 2 + 0.02;
-    const capBottom = -P.thickness / 2 - 0.28;
-    const capGeo = new THREE.BoxGeometry(
-      capWidth,
-      capTop - capBottom,
-      P.depth + 0.02
-    );
-    for (const x of [-capWidth / 2, count + capWidth / 2]) {
-      const cap = new THREE.Mesh(capGeo, inkMaterial);
-      cap.position.set(x, (capTop + capBottom) / 2, -P.depth / 2 + 0.01);
-      keybed.add(cap);
+    keyByMidi.clear();
+    for (const name of keyStates.keys()) {
+      byMidi.set(midiOf(name), name);
+      keyByMidi.set(midiOf(name), name);
     }
+    buildLetters();
 
     scene.add(keybed);
     currentKeys = count;
@@ -703,7 +1065,7 @@ function start() {
   function sizeLetter(mesh, black) {
     const sin = Math.max(0.15, Math.sin((P.elevation * Math.PI) / 180));
     const maxDepth = black ? P.depth * P.blackDepth * 0.55 : P.depth * 0.32;
-    mesh.scale.set(LETTER_WIDTH, Math.min(LETTER_WIDTH / sin, maxDepth), 1);
+    mesh.scale.set(P.letterWidth, Math.min(P.letterWidth / sin, maxDepth), 1);
   }
 
   function sizeLetters() {
@@ -753,26 +1115,40 @@ function start() {
   }
 
   function updateTools() {
-    if (soundToggle) soundToggle.setAttribute("aria-pressed", String(!muted));
     if (lettersToggle) lettersToggle.setAttribute("aria-pressed", String(lettersOn));
   }
 
   function bindTools() {
     if (!coverTools) return;
-    if (soundToggle) soundToggle.hidden = false;
+    if (soundPicker) soundPicker.hidden = false;
+    if (musicPicker) musicPicker.hidden = false;
+    if (musicToggle) musicToggle.hidden = false;
     if (lettersToggle) lettersToggle.hidden = false;
 
-    soundToggle?.addEventListener("click", () => {
-      muted = !muted;
-      if (muted) {
-        silence();
-        releaseTyped();
-        for (const name of [...held]) unpress(name);
-      } else {
-        unlockAudio();
+    if (musicSelect) music.track = musicSelect.value;
+    soundSelect?.addEventListener("change", () => setInstrument(soundSelect.value));
+
+    musicSelect?.addEventListener("change", async () => {
+      const next = musicSelect.value;
+      const wasPlaying = music.playing;
+      music.pending = "";
+      music.pendingOffset = 0;
+      if (!next) {
+        if (wasPlaying) stopMusic();
+        else updateMusicUI();
+        return;
       }
-      updateTools();
+      await ensureTracks();
+      if (wasPlaying && isSoundReady(currentSound)) {
+        playMusic(next);
+      } else {
+        if (wasPlaying) stopMusic(false);
+        music.track = next;
+        updateMusicUI();
+      }
     });
+
+    musicToggle?.addEventListener("click", toggleMusic);
 
     lettersToggle?.addEventListener("click", () => {
       lettersOn = !lettersOn;
@@ -780,6 +1156,7 @@ function start() {
     });
 
     updateTools();
+    updateMusicUI();
   }
 
   // Projected extents in "tangent" space: u = x / -z, v = y / -z. Fitting the
@@ -787,8 +1164,8 @@ function start() {
   function tanExtents() {
     const half = P.thickness / 2;
     const box = new THREE.Box3(
-      new THREE.Vector3(-0.45 + P.bleed, -half - 0.17, -P.depth - 0.02),
-      new THREE.Vector3(currentKeys + 0.45 - P.bleed, half + P.blackHeight + 0.05, 0.02)
+      new THREE.Vector3(P.bleed, -half - 0.17, -P.depth - 0.02),
+      new THREE.Vector3(currentKeys - P.bleed, half + P.blackHeight + 0.05, 0.02)
     );
 
     let uMin = Infinity;
@@ -916,8 +1293,10 @@ function start() {
   function setTarget(name) {
     const state = keyStates.get(name);
     if (!state) return;
-    state.target = held.has(name) ? 1 : currentHover === name ? 0.3 : 0;
+    state.target = held.has(name) || musicHeld.has(name) ? 1 : currentHover === name ? 0.3 : 0;
   }
+
+  setKeyTarget = setTarget;
 
   function setHover(name) {
     if (currentHover === name) return false;
@@ -1156,9 +1535,11 @@ function start() {
     const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
     lastFrame = now;
 
+    updateMusicVisuals();
+
     let active = false;
     for (const state of keyStates.values()) {
-      // Held keys keep the hover colour too: a 1.37° dip is not enough
+      // Held keys keep the hover colour too: the press dip alone is not enough
       // feedback for a note played from the computer keyboard.
       const hoverTarget = state.name === currentHover || held.has(state.name) ? 1 : 0;
       const hoverDiff = hoverTarget - state.h;
@@ -1248,5 +1629,13 @@ function start() {
   }
 
   init();
-  loadSamples();
+  ensureSound(currentSound);
+}
+
+// Warm the music sequences when the page is idle: the visitor can press play
+// without waiting for the 65 KB of note data.
+if ("requestIdleCallback" in window) {
+  requestIdleCallback(() => ensureTracks(), { timeout: 4000 });
+} else {
+  setTimeout(() => ensureTracks(), 2000);
 }

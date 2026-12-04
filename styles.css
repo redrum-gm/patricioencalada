@@ -159,8 +159,8 @@ button {
 
 
 .cover {
-	--keys-spill-x: clamp(72px, 11vw, 116px);
-	--keys-spill-y: clamp(44px, 5vw, 72px);
+	--keys-spill-x: 84px;
+	--keys-spill-y: 40px;
 	background-color: var(--crimson);
 	color: var(--black);
 	min-height: 66vh;
@@ -191,23 +191,26 @@ button {
    keyboard. They stay hidden until the 3D scene is ready. */
 .cover-tools {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: flex-end;
-	gap: 4px;
-	min-height: 32px;
+	gap: 16px;
+	min-height: 24px;
 	margin: 4px 0 0;
 }
 
+/* One 24px box per control, so icons and labels share the same baseline and
+   the same gap: the row reads as a single line of type. */
 .cover-tool {
 	display: grid;
 	place-items: center;
-	width: 32px;
-	height: 32px;
+	width: 24px;
+	height: 24px;
 	padding: 0;
 	color: var(--black);
 	background: transparent;
 	border: 0;
-	opacity: 0.4;
+	opacity: 0.5;
 	cursor: pointer;
 	transition: opacity 0.2s ease;
 }
@@ -223,29 +226,80 @@ button {
 .cover-tool:focus-visible {
 	opacity: 0.9;
 	outline: 1px solid var(--black);
-	outline-offset: 1px;
+	outline-offset: 2px;
 }
 
 .cover-tool[aria-pressed="true"] {
-	opacity: 0.75;
+	opacity: 0.8;
+}
+
+.cover-tool:disabled,
+.cover-tool:disabled:hover {
+	opacity: 0.25;
+	cursor: default;
 }
 
 .cover-tool svg {
 	display: block;
-	width: 16px;
-	height: 16px;
+	width: 15px;
+	height: 15px;
 }
 
-.cover-tool .icon-off {
+.cover-tool .icon-stop {
 	display: none;
 }
 
-.cover-tool[aria-pressed="false"] .icon-on {
+.cover-tool[aria-pressed="true"] .icon-play {
 	display: none;
 }
 
-.cover-tool[aria-pressed="false"] .icon-off {
+.cover-tool[aria-pressed="true"] .icon-stop {
 	display: block;
+}
+
+/* The label is the control: a native select wearing the cover's type, so the
+   current sound and piece are readable without a chevron or a hidden menu. */
+.cover-select {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+}
+
+.cover-select[hidden] {
+	display: none;
+}
+
+.cover-select select {
+	height: 24px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	/* A select is as wide as its longest option, so the label is pushed to the
+	   right edge to keep the gap to the next control even. */
+	text-align: right;
+	text-align-last: right;
+	opacity: 0.5;
+	cursor: pointer;
+	appearance: none;
+	-webkit-appearance: none;
+	color-scheme: dark;
+}
+
+.cover-select select:hover,
+.cover-select select:focus-visible {
+	opacity: 0.95;
+}
+
+/* Chrome marks a select as :focus-visible even on click, and the ring would
+   draw the box, which is wider than the label: focus shows as full opacity. */
+.cover-select select:focus {
+	outline: none;
+}
+
+.cover-select select:focus-visible {
+	opacity: 1;
 }
 
 .kicker {
@@ -527,6 +581,28 @@ button {
 	}
 	.lang-opt + .lang-opt {
 		border-left: 0;
+	}
+	.cover-tool {
+		width: 32px;
+		height: 32px;
+	}
+	.cover-select select {
+		height: 32px;
+	}
+}
+
+/* The controls are a full row now, so the foot stacks before it runs out of
+   width. */
+@media (max-width: 767px) {
+	.cover-foot {
+		flex-direction: column;
+		gap: 14px;
+	}
+	.cover-foot .right {
+		text-align: left;
+	}
+	.cover-tools {
+		justify-content: flex-start;
 	}
 }
 
