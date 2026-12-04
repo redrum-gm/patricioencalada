@@ -12,11 +12,12 @@ Inglés por defecto, con switch EN/ES en el cover.
 | `styles/*.css` | Estilos, partidos por sección. |
 | `i18n/es.js` | Diccionario ES que consume el motor de idioma. |
 | `script.js` | Idioma, visor de medios, anillado, formulario. |
-| `piano.js` | Teclado 3D del hero (three.js, teclas procedurales). |
+| `piano.js`, `piano/` | Teclado 3D del hero (three.js, teclas procedurales) y su core. |
 | `piano-lab/` | Laboratorio del teclado, en `/piano-lab/` (noindex). |
 | `api/contact.js` | Función serverless que manda el formulario por Gmail SMTP. |
 | `img/`, `vendor/` | Fotos del sitio y terceros (`three/`, `piano/`, `samples/`, `tracks.js`). |
 | `tools/dev-server.js` | Servidor local con live reload (`npm run dev`). |
+| `tools/piano-parity.mjs` | Arnés de paridad del piano (`npm run check:piano`). |
 
 ## En local
 

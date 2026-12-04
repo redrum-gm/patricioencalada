@@ -5,7 +5,8 @@
     "node": "22.x"
   },
   "scripts": {
-    "dev": "node tools/dev-server.js"
+    "dev": "node tools/dev-server.js",
+    "check:piano": "node tools/piano-parity.mjs"
   },
   "dependencies": {
     "nodemailer": "10.6.1"

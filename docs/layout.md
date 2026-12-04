@@ -9,10 +9,10 @@ styles/about.css    styles/works.css    styles/method.css
 styles/contact.css  styles/viewer.css   styles/sheets.css
 i18n/es.js          (window.ES, script clásico, se carga antes de script.js)
 script.js
-piano.js
-piano-lab/{index.html,piano-lab.css,piano-lab.js}
+piano.js            piano/{config,geometry,audio,music,labels,input,scene}.js
+piano-lab/{index.html,piano-lab.css,piano-lab.js,lab-voices.js}
 api/contact.js
-img/  vendor/  tools/dev-server.js
+img/  vendor/  tools/{dev-server.js,piano-parity.mjs}
 specs/  refs/  docs/
 ```
 
@@ -70,15 +70,35 @@ specs/  refs/  docs/
   - filas del índice (`.toc-row`) y botón flotante (`#fab`);
   - envío del formulario con fallback a `mailto`.
 
-## `piano.js`
+## `piano.js` y `piano/`
 
-- Módulo ES: escena three.js del teclado del hero. Detalle completo en
-  `docs/piano.md`.
+- `piano.js` es el **entry** del sitio (~130 líneas): crea el renderer, decide el
+  layout (cantidad de teclas según el ancho), ata los controles del pie del cover y
+  arranca la escena. `index.html` lo carga igual que antes, con `type="module"`.
+- `piano/` es el core compartido con el laboratorio, sin build y sin DOM a nivel de
+  módulo (se puede importar en Node):
+  - `config.js` — constantes (`PITCH`, `WHITE_KEYS`, `TYPED_*`, `MAX_KEYS`,
+    `TARGET_KEY_WIDTH`, `TOUCH_SLOP`, `HOVER_GAP`, velocity, `TAP_MS`) y
+    `createConfig(overrides)`, que devuelve `{ P, COLOR, HOVER }` mutables.
+  - `geometry.js` — `clamp`, `midiOf`, `keyShape`, `blockGeometry`,
+    `topSideMaterials`, `whiteLayout`.
+  - `audio.js` — contexto y mezcla, voz de piano sintetizada, sampler, motor de notas
+    (`playNote` / `stopNote` / `silence`) y `createAudio({ voices, base, enabled })`.
+  - `music.js` — piezas de `vendor/tracks.js`, `play` / `stop` / `toggle`,
+    `setInstrument` y el bucle visual de las teclas.
+  - `labels.js` — texturas de las letras y su tamaño.
+  - `input.js` — puntero y teclado de la computadora.
+  - `scene.js` — `createScene(...)`: keybed, cámara, letras, puntero y frame loop.
+- Detalle de comportamiento en `docs/piano.md`.
 
 ## `piano-lab/`
 
 - `index.html`, `piano-lab.css` y `piano-lab.js`: laboratorio publicado en
-  `/piano-lab/` (noindex), independiente del sitio. Detalle en `docs/piano.md`.
+  `/piano-lab/` (noindex). Es la **UI** del core (`piano/`): sliders, presets, rango,
+  recorte, tapas, medidas y el objeto copiable.
+- `lab-voices.js`: sintetizadores de Rhodes y Hammond, que solo usa el laboratorio
+  (el sitio los deja en silencio hasta que carga el sample).
+- Detalle en `docs/piano.md`.
 
 ## `api/contact.js`
 
@@ -99,6 +119,14 @@ specs/  refs/  docs/
 - `samples/` — samples de Rhodes y Hammond del laboratorio.
 - `tracks.js` — secuencias de la música de fondo (~65 KB).
 - Licencias en `THIRD_PARTY_NOTICES.md`.
+
+## `tools/piano-parity.mjs`
+
+- Arnés de paridad (`npm run check:piano`): compara `piano/` y `piano-lab/` contra un
+  fixture capturado del código monolítico anterior (geometría, keybed, cámara,
+  proyección, presets del lab y secuencias de las seis piezas) con tolerancia `1e-9`.
+- Corre en Node con un DOM y un renderer falsos; no necesita navegador.
+- El fixture va embebido en el archivo, así que no hay dependencias ni datos aparte.
 
 ## `tools/dev-server.js`
 

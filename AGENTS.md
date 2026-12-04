@@ -23,11 +23,13 @@ operativo; el detalle vive en `docs/`.
 | `styles/*.css` | 9 hojas por sección; `tokens` primero, `viewer`/`sheets` al final. |
 | `i18n/es.js` | Diccionario `ES` (`window.ES`), script clásico antes de `script.js`. |
 | `script.js` | Idioma, visor, anillado, grano, formulario. |
-| `piano.js` | Teclado 3D del hero (three.js). |
-| `piano-lab/` | Laboratorio del teclado, en `/piano-lab/` (noindex). |
+| `piano.js` | Entry del teclado 3D del hero (three.js): layout y controles del pie. |
+| `piano/` | Core del teclado, compartido con el lab: config, geometría, audio, música, letras, input y escena. |
+| `piano-lab/` | Laboratorio del teclado, en `/piano-lab/` (noindex); `lab-voices.js` es su Rhodes/Hammond. |
 | `api/contact.js` | Función serverless del formulario (Gmail SMTP). |
 | `img/` `vendor/` | Fotos del sitio y terceros. |
 | `tools/dev-server.js` | Servidor local con live reload. |
+| `tools/piano-parity.mjs` | Arnés de paridad del piano (`npm run check:piano`). |
 | `specs/` `refs/` `docs/` | Specs de diseño, archivo y documentación. `refs/` es **local**: está en `.gitignore` y no se versiona ni se despliega. |
 
 Responsabilidades de cada archivo: `docs/layout.md`.
@@ -39,8 +41,13 @@ Responsabilidades de cada archivo: `docs/layout.md`.
   `i18n/`.
 - No sirve `/api/contact`: para probar el envío usar `vercel dev` con `.env.local`.
 - Alternativa sin reload: `python3 -m http.server` desde la raíz.
-- No hay lint, typecheck ni tests. Verificación rápida: `node --check script.js`,
-  `node --check i18n/es.js`, `node --check api/contact.js` y `node --check piano.js`.
+- No hay lint ni typecheck. Verificación rápida: `node --check script.js`,
+  `node --check i18n/es.js`, `node --check api/contact.js`, `node --check piano.js`,
+  `node --check piano-lab/piano-lab.js` y `for f in piano/*.js; do node --check "$f"; done`.
+- **`npm run check:piano`** corre el arnés de paridad: compara `piano/` y `piano-lab/`
+  contra el fixture del código monolítico anterior (geometría, keybed, cámara,
+  proyección, presets y secuencias) con tolerancia `1e-9`. Tarda un par de segundos y
+  no necesita navegador; dejarlo en verde al tocar el teclado.
 - La verificación visual la hace el usuario en un navegador real. No correr Playwright
   ni capturas salvo que se pida explícitamente.
 - Deploy: Vercel zero-config, sin build; detalle en `docs/deploy.md`.
@@ -76,9 +83,9 @@ Responsabilidades de cada archivo: `docs/layout.md`.
 
 ## Documentación
 
-- `docs/piano.md` — teclado del hero y laboratorio: geometría, cámara, teclas, letras,
-  teclado de la computadora, sonido, música de fondo, controles del pie, `piano-lab/`,
-  pesos y alternativas.
+- `docs/piano.md` — teclado del hero y laboratorio: módulos de `piano/`, geometría,
+  cámara, teclas, letras, teclado de la computadora, sonido, música de fondo, controles
+  del pie, `piano-lab/`, pesos y alternativas.
 - `docs/content.md` — i18n, visor de medios, fichas de clase, collage, tarjetas de
   video, silueta, formulario, año dinámico y anillado.
 - `docs/deploy.md` — Vercel, variables de entorno, `api/contact.js`, SEO y metadata,

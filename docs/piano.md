@@ -3,9 +3,46 @@
 Todo lo que toca el teclado 3D del cover y el laboratorio publicado. La geometría es
 la misma en los dos: `piano-lab/` es el banco de pruebas del sitio.
 
-Archivos: `piano.js` (escena del hero), `piano-lab/` (laboratorio), `vendor/three/`,
-`vendor/piano/`, `vendor/samples/`, `vendor/tracks.js`, y en `styles/` las reglas del
-keybed y del pie del cover (`styles/cover.css`).
+Archivos: `piano.js` (entry del hero) y `piano/` (core compartido), `piano-lab/`
+(laboratorio), `vendor/three/`, `vendor/piano/`, `vendor/samples/`,
+`vendor/tracks.js`, y en `styles/` las reglas del keybed y del pie del cover
+(`styles/cover.css`).
+
+## Módulos
+
+El teclado está partido en un core sin DOM (`piano/`) y dos entries que deciden el
+layout: `piano.js` (sitio) y `piano-lab/piano-lab.js` (laboratorio).
+
+| Archivo | Qué hace |
+|---|---|
+| `piano/config.js` | Constantes y `createConfig(overrides)` → `{ P, COLOR, HOVER }`. |
+| `piano/geometry.js` | `keyShape`, `blockGeometry`, `whiteLayout`, `midiOf`, `clamp`. |
+| `piano/audio.js` | Mezcla, voz de piano, sampler, motor de notas, `createAudio`. |
+| `piano/music.js` | Piezas de `vendor/tracks.js` y el bucle visual de las teclas. |
+| `piano/labels.js` | Canvas de las letras y su tamaño en pantalla. |
+| `piano/input.js` | Puntero y teclado de la computadora. |
+| `piano/scene.js` | `createScene(...)`: keybed, cámara, letras y frame loop. |
+
+Reglas que sostienen el split:
+
+- **Sin build**: módulos ES nativos. `piano.js` y `piano-lab.js` se cargan con
+  `type="module"`; nada de `document` ni `window` a nivel de módulo en `piano/`, para
+  que el arnés de paridad los importe en Node.
+- **La config se inyecta**: `createConfig()` devuelve objetos mutables. El sitio usa
+  los defaults y el lab los muta desde los sliders; `build()` los lee en cada llamada.
+- **La escena renderiza, el entry decide el layout**: el sitio deriva la cantidad de
+  teclas del ancho (`round(width / 39)`, 7–28); el lab de `P.keys` + `P.start` +
+  `P.caps` + `P.bleed`.
+- **Las voces de sintetizador se inyectan**: `createAudio({ voices })` recibe
+  `{ piano, rhodes, hammond }`. El sitio pasa **solo** la voz de piano, así que Rhodes
+  y Hammond siguen mudos hasta que carga su sample; el lab agrega las suyas desde
+  `piano-lab/lab-voices.js`. La voz de piano es siempre la del sitio
+  (`createPianoVoice`: `PeriodicWave` + ruido de martillo + reverb por convolución +
+  pan), también en el lab: ahí reemplaza al triángulo simple que había antes.
+- **Un objeto `keys`** (`{ byMidi, target, held }`) rompe el ciclo escena ↔ música: la
+  música avisa qué teclas pisa y la escena las pinta.
+- El arnés `tools/piano-parity.mjs` (`npm run check:piano`) compara geometría, keybed,
+  cámara, proyección, presets del lab y secuencias contra el código anterior.
 
 ## Render: three.js y materiales
 
@@ -34,11 +71,11 @@ keybed y del pie del cover (`styles/cover.css`).
 - A 1440 son **28 teclas de 39px sobre 1096px** (56px más ancho que el cover de
   1040).
 - En mobile el keybed queda full-bleed de 0 al viewport y no ensancha el documento.
-- `piano.js` reconstruye las mallas cuando cambia la cantidad.
+- `piano/scene.js` reconstruye las mallas cuando cambia la cantidad.
 
 ## Geometría (medida en anchos de tecla blanca, `P`)
 
-Todo en `piano.js` se mide en `P` = ancho de una tecla blanca:
+Todo se mide en `P` = ancho de una tecla blanca (`piano/config.js`):
 
 - elevación **58°**
 - campo de visión horizontal **28°** (el ojo de pez: a 19° casi no hay abanico, a 53°
@@ -78,7 +115,7 @@ La tabla calibrada del raster queda como referencia histórica en
 - El hover suma un **cambio de color** además de la rotación: cada tecla tiene
   materiales propios y `state.h` interpola de la tapa/canto base al tono de hover.
   Las negras pasan de `#352b26` a `#584840`, que es lo que las hace legibles.
-- `piano.js` mapea cada nota a su `THREE.Group` y `keyStates`; no hay SVG ni clases
+- La escena mapea cada nota a su `THREE.Group` y `keyStates`; no hay SVG ni clases
   `is-hover` / `is-pressed`.
 - La escena solo renderiza cuando una tecla se mueve (`dirty` / spring) y respeta
   `prefers-reduced-motion` (salto instantáneo).
@@ -171,15 +208,17 @@ La tabla calibrada del raster queda como referencia histórica en
 
 ## Peso y alternativas
 
-- three.js ~194 KB gzip + `piano.js` ~11 KB + sampler ~3.4 KB + MP3 314 KB.
+- three.js ~194 KB gzip + `piano.js` + `piano/` ~20 KB gzip (core compartido, algo
+  más pesado que el `piano.js` monolítico porque ahora también trae lo que usa el lab)
+  + sampler ~3.4 KB + MP3 314 KB.
 - El peso es deliberado. Si importa, la alternativa liviana es el prototipo CSS 3D de
   `refs/piano3d/` (~7 KB de JS, sin three.js); el prototipo del look actual es
   `refs/piano3d/toon.html`.
 
 ## `piano-lab/`
 
-- Laboratorio publicado del teclado en `/piano-lab/` (**noindex**), con la misma
-  geometría que `piano.js`.
+- Laboratorio publicado del teclado en `/piano-lab/` (**noindex**): la UI del mismo
+  core (`piano/`), con los sliders, presets, rango y medidas que el sitio no tiene.
 - Controles: sliders de cámara/teclas/color/layout, toggles de sombra/letras/audio,
   **Restablecer** a los valores del sitio y **Copiar ajustes**, que copia
   `const PIANO_LAB = {…}` con todas las settings.
@@ -211,7 +250,8 @@ El pie del póster elige el sonido del mismo teclado:
 - **Hammond** — FreePats Drawbar Organ, CC0.
 
 Los samples de Rhodes/Hammond viven en `vendor/samples/` y los sintetizadores Web Audio
-quedan como fallback mientras cargan.
+(`piano-lab/lab-voices.js`) quedan como fallback mientras cargan. Esos dos
+sintetizadores son **solo del lab**: en el sitio solo el piano tiene fallback.
 
 ### Pie del póster
 
