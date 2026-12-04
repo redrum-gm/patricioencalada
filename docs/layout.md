@@ -3,10 +3,11 @@
 Un archivo por responsabilidad. Nada se compila: se sirve tal cual.
 
 ```
-index.html
+index.html          404.html
 styles/tokens.css   styles/cover.css    styles/contents.css
 styles/about.css    styles/works.css    styles/method.css
 styles/contact.css  styles/viewer.css   styles/sheets.css
+styles/not-found.css   (solo del 404)
 i18n/es.js          (window.ES, script clásico, se carga antes de script.js)
 script.js
 piano.js            piano/{config,geometry,audio,music,labels,input,scene}.js
@@ -30,6 +31,17 @@ specs/  refs/  docs/
 - Al final del body, en orden: `i18n/es.js` (clásico), `script.js`,
   `vendor/piano/piano.js` y `piano.js` (`type="module"`).
 
+## `404.html`
+
+- La página de error. Vercel sirve la `404.html` de la raíz, con estado **404 real**, en
+  cualquier ruta que no exista; no hay rewrite en `vercel.json` porque devolvería 200.
+- Carga solo `tokens.css` y `not-found.css` (no las hojas de las secciones) y, al final,
+  `i18n/es.js` + `script.js`: el idioma, el grano y el reveal de `.page` vienen de ahí.
+- **Todas las rutas son absolutas** (`/styles/…`, `/img/…`, `/`): se sirve a cualquier
+  profundidad (`/a/b/c`), así que `./` se resolvería contra la ruta inexistente.
+- `noindex, follow`, fuera de `sitemap.xml` y con `Disallow: /404` en `robots.txt`
+  (`cleanUrls` deja `/404` accesible con 200).
+
 ## `styles/*.css`
 
 - `tokens.css` — custom properties (color, tipografía, espaciado), reset, base y piezas
@@ -50,6 +62,8 @@ specs/  refs/  docs/
   una imagen en link (`.contents-open`, `.contact-open`).
 - `sheets.css` — el modo `.viewer--class` y la hoja (`.class-sheet`, `.class-copy`,
   `.class-photo`).
+- `not-found.css` — solo `404.html`: la tarjeta (`.not-found*`), el switch de idioma
+  sobre papel y el enlace de vuelta.
 
 ## `i18n/es.js`
 

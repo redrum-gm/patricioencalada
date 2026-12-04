@@ -2,6 +2,17 @@
   "cleanUrls": true,
   "redirects": [
     {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "patricioencalada.vercel.app"
+        }
+      ],
+      "destination": "https://www.patricioencalada.cl/$1",
+      "permanent": true
+    },
+    {
       "source": "/refs/piano3d/toon.html",
       "destination": "/piano-lab/",
       "permanent": false

@@ -71,7 +71,7 @@ AGENTS.md
 ## SEO y metadata
 
 - `index.html` `<head>`: title/description, canonical
-  (`https://patricioencalada.vercel.app/`), robots, Open Graph y Twitter Card
+  (`https://www.patricioencalada.cl/`), robots, Open Graph y Twitter Card
   (`summary_large_image`).
 - Imagen social `img/og.jpg` (1200×630): foto B&N de `img/6.jpg` + panel crimson con el
   wordmark.
@@ -82,14 +82,20 @@ AGENTS.md
 - `robots.txt` y `sitemap.xml` en la raíz; `robots.txt` incluye `Disallow: /piano-lab/`
   (además del noindex del lab).
 - El toggle ES no cambia la URL, así que los metadatos sociales quedan en inglés; solo
-  `<title>` se traduce vía el diccionario `ES`.
+  `<title>` se traduce vía el diccionario `ES`. La `description` cierra con keywords en
+  español (`clases de piano, guitarra y canto`) para no perder esas búsquedas.
 
 ## Dominio propio
 
-Si el sitio pasa a un dominio propio, actualizar:
+El sitio vive en `https://www.patricioencalada.cl/` (Vercel redirige el apex al `www`
+con un 308). Todas las URLs absolutas —`canonical`, `og:url`, `og:image`,
+`twitter:image`, los `@id` del JSON-LD, `sitemap.xml` y el `Sitemap:` de
+`robots.txt`— usan ese host, así que un cambio de dominio obliga a actualizarlas todas:
 
 - `canonical`
 - `og:url` y `og:image`
 - `twitter:image`
+- los `@id`/`url`/`image` del JSON-LD
 - `sitemap.xml`
 - el `Sitemap:` de `robots.txt`
+- el redirect por host de `patricioencalada.vercel.app` en `vercel.json`

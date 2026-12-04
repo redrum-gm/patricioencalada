@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<title>Page not found – Patricio Encalada</title>
+		<meta name="robots" content="noindex, follow">
+		<meta name="theme-color" content="#1a1a1a">
+
+		<!-- Absolute paths: a 404 is served at any depth (/a/b/c), so "./" would
+		     resolve against the missing path and the page would come unstyled. -->
+		<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+		<link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png">
+		<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+		<link rel="stylesheet" href="/styles/tokens.css">
+		<link rel="stylesheet" href="/styles/not-found.css">
+	</head>
+	<body>
+		<div class="grain"></div>
+
+		<div class="binder">
+			<main>
+				<section class="page not-found">
+					<div class="page-grain"></div>
+					<div class="page-content">
+						<button type="button" class="lang-switch" id="lang" aria-label="Language / Idioma" title="English / Español" aria-pressed="false" data-i18n-skip>
+							<span class="lang-opt is-active" data-lang="en">EN</span>
+							<span class="lang-opt" data-lang="es">ES</span>
+						</button>
+						<p class="not-found-kicker">Page not found</p>
+						<h1 class="not-found-code">404</h1>
+						<div class="not-found-rule"></div>
+						<p class="not-found-copy">This page is out of tune.</p>
+						<a class="not-found-back" href="/">
+							Back to the cover
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+								focusable="false"
+							>
+								<line x1="5" y1="12" x2="19" y2="12"></line>
+								<polyline points="12 5 19 12 12 19"></polyline>
+							</svg>
+						</a>
+					</div>
+				</section>
+			</main>
+		</div>
+
+		<script src="/i18n/es.js"></script>
+		<script src="/script.js"></script>
+	</body>
+</html>

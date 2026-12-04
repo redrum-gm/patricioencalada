@@ -1,0 +1,128 @@
+/* The page of the notebook that shouldn't exist: one paper sheet on the ink
+   binder, with the cover's crimson kept for the number alone. */
+
+.not-found {
+	background-color: var(--paper);
+	color: var(--black);
+	min-height: 62vh;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+}
+
+/* The cover's language switch is styled in contents.css; this page loads only
+   tokens and this sheet, so the same control is restated here, on paper and
+   without the chip background the crimson cover needs. */
+.lang-switch {
+	display: flex;
+	width: max-content;
+	margin: 0 0 28px auto;
+	padding: 0;
+	border: 1px solid var(--black);
+}
+
+.lang-opt {
+	display: flex;
+	align-items: center;
+	padding: 5px 8px;
+	font-family: var(--mono);
+	font-size: 0.56rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--black);
+	background: transparent;
+	border-left: 1px solid var(--black);
+	transition:
+		background 0.25s ease,
+		color 0.25s ease;
+}
+
+.lang-opt:first-child {
+	border-left: 0;
+}
+
+.lang-switch:hover .lang-opt:not(.is-active) {
+	background: rgba(0, 0, 0, 0.06);
+}
+
+.lang-opt.is-active {
+	background: var(--crimson);
+	color: var(--paper);
+}
+
+@media (hover: none) and (pointer: coarse) {
+	.lang-switch {
+		align-items: center;
+	}
+	.lang-opt {
+		min-height: 44px;
+		padding: 0 10px;
+	}
+}
+
+.not-found-kicker {
+	font-family: var(--mono);
+	font-size: 0.66rem;
+	letter-spacing: 0.32em;
+	text-transform: uppercase;
+	opacity: 0.72;
+}
+
+.not-found-code {
+	font-weight: 900;
+	letter-spacing: -0.04em;
+	line-height: 0.82;
+	font-size: clamp(6rem, 26vw, 13rem);
+	color: var(--crimson);
+	margin-top: 12px;
+}
+
+.not-found-rule {
+	width: 100%;
+	height: 1px;
+	background: var(--black);
+	opacity: 0.22;
+	margin: 20px 0;
+}
+
+.not-found-copy {
+	font-family: var(--mono);
+	font-size: 0.86rem;
+	line-height: 1.7;
+	max-width: 44ch;
+}
+
+.not-found-back {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	width: max-content;
+	margin-top: 30px;
+	font-family: var(--mono);
+	font-size: 0.68rem;
+	font-weight: 700;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--black);
+	text-decoration: none;
+	transition: color 0.25s ease;
+}
+
+.not-found-back svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	color: var(--crimson);
+	transition: transform 0.25s ease;
+}
+
+.not-found-back:hover,
+.not-found-back:focus-visible {
+	color: var(--crimson);
+}
+
+.not-found-back:hover svg,
+.not-found-back:focus-visible svg {
+	transform: translateX(4px);
+}

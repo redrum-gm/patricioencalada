@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /piano-lab/
+Disallow: /404
 
-Sitemap: https://patricioencalada.vercel.app/sitemap.xml
+Sitemap: https://www.patricioencalada.cl/sitemap.xml

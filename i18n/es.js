@@ -134,5 +134,11 @@ window.ES = {
   "Patricio on keyboards in teal stage light": "Patricio en los teclados bajo luz verde azulada",
   "Patricio playing a keyboard on an outdoor stage, seen from behind": "Patricio tocando un teclado en un escenario al aire libre, de espaldas",
   "Patricio singing and playing guitar, black and white": "Patricio cantando y tocando guitarra, en blanco y negro",
-  "A band playing outdoors for a crowd of families and children": "Una banda tocando al aire libre para una audiencia de familias y niños"
+  "A band playing outdoors for a crowd of families and children": "Una banda tocando al aire libre para una audiencia de familias y niños",
+
+  // --- 404 ---
+  "Page not found – Patricio Encalada": "Página no encontrada – Patricio Encalada",
+  "Page not found": "Página no encontrada",
+  "This page is out of tune.": "Esta página está desafinada.",
+  "Back to the cover": "Volver a la portada"
 };
