@@ -111,12 +111,14 @@ El teclado y el laboratorio viven en `docs/piano.md`.
 ## Reserva (`#live` y `#book`)
 
 - La última tarjeta (`#live`) usa `min-height: 62vh`; `.contact` es flex column y
-  `.contact-grid` toma `flex: 1` (con `grid-template-rows: 1fr` desde 768), así que las
-  columnas se estiran al alto de la tarjeta.
-- Dos columnas 1fr/1fr desde 768; bajo 768 el grid es una columna y todo se apila.
-- `.contact-left` y `.contact-right` son flex column con `space-between`: el retrato,
-  el titular y el blurb quedan arriba y los botones al pie de la izquierda; el
-  formulario arriba y los links/copyright al pie de la derecha.
+  `.contact-grid` toma `flex: 1`.
+- Dos columnas (1fr/1fr en 768–1023 y 1.2fr/0.8fr desde 1024) y una fila de pie
+  full-width.
+- Desde 1024 la foto (220×290) y el copy van lado a lado y centrados; el form + botones
+  viven en `.contact-right` con la regla de 4px a la izquierda, y los links/copyright
+  forman la franja al pie con `border-top` (socials a la izquierda, copyright a la
+  derecha desde 768).
+- Bajo 768 el grid es una columna y todo se apila.
 
 ### Formulario
 
