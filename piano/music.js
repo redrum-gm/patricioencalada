@@ -107,6 +107,16 @@ export function createMusic({
     if (!entry?.ready || !window.Piano) return null;
     if (music.instrument && music.instrumentSound === audio.current()) return music.instrument;
 
+    // Dropping the reference is the only way to lose a running Performer, and
+    // its scheduled voices never cancel themselves: stop it before replacing it.
+    if (music.instrument) {
+      try {
+        music.instrument.stop();
+      } catch (e) {
+        // Already released.
+      }
+    }
+
     // Reuse the selected sound's decoded buffer instead of decoding the MP3
     // twice: the background instrument needs its own Performer.
     const instrument = new window.Piano.Instrument();
@@ -310,10 +320,14 @@ export function createMusic({
       music.track = track;
       if (audio.isReady()) {
         play(track, offset);
-      } else if (!audio.state(name)?.failed) {
+      } else {
+        // The sampler changed under a running piece: stop it either way, and
+        // only leave a pending start when the new one can still load.
         stop(false);
-        music.pending = track;
-        music.pendingOffset = offset;
+        if (!audio.state(name)?.failed) {
+          music.pending = track;
+          music.pendingOffset = offset;
+        }
       }
     }
 

@@ -48,6 +48,9 @@ Responsabilidades de cada archivo: `docs/layout.md`.
   contra el fixture del código monolítico anterior (geometría, keybed, cámara,
   proyección, presets y secuencias) con tolerancia `1e-9`. Tarda un par de segundos y
   no necesita navegador; dejarlo en verde al tocar el teclado.
+- **`npm run check:music`** simula la música de fondo con un `window.Piano` falso y
+  afirma que nunca suena más de una secuencia a la vez (cambio de sampler, cambio de
+  pista, play/pausa rápido, cargas tardías y samplers que fallan). También sin navegador.
 - La verificación visual la hace el usuario en un navegador real. No correr Playwright
   ni capturas salvo que se pida explícitamente.
 - Deploy: Vercel zero-config, sin build; detalle en `docs/deploy.md`.

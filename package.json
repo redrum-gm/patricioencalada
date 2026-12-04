@@ -6,7 +6,8 @@
   },
   "scripts": {
     "dev": "node tools/dev-server.js",
-    "check:piano": "node tools/piano-parity.mjs"
+    "check:piano": "node tools/piano-parity.mjs",
+    "check:music": "node tools/piano-music-check.mjs"
   },
   "dependencies": {
     "nodemailer": "10.6.1"

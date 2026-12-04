@@ -43,6 +43,12 @@ Reglas que sostienen el split:
   música avisa qué teclas pisa y la escena las pinta.
 - El arnés `tools/piano-parity.mjs` (`npm run check:piano`) compara geometría, keybed,
   cámara, proyección, presets del lab y secuencias contra el código anterior.
+- `tools/piano-music-check.mjs` (`npm run check:music`) simula la música con un
+  `window.Piano` falso y afirma que nunca suena más de una secuencia a la vez. Cubre el
+  caso que se colaba: cambiar a un sampler que falló dejaba sonando el anterior, y el
+  siguiente cambio creaba un instrumento nuevo sin parar el viejo. `ensureMusicInstrument`
+  para el instrumento saliente antes de reemplazarlo y `setInstrument` para la música
+  cuando el sampler elegido no puede cargar.
 
 ## Render: three.js y materiales
 
