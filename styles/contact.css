@@ -16,15 +16,14 @@
 @media (min-width: 768px) {
 	.contact-grid {
 		grid-template-columns: 1fr 1fr;
-		grid-template-rows: 1fr auto;
-		row-gap: 40px;
-		align-items: start;
+		grid-template-rows: 1fr;
 	}
 }
 
-.contact-intro {
+.contact-left {
 	display: flex;
 	flex-direction: column;
+	justify-content: space-between;
 }
 
 .contact-portrait {
@@ -35,29 +34,6 @@
 	border: 2px solid var(--black);
 	transform: rotate(-2deg);
 	margin-bottom: 26px;
-}
-
-@media (min-width: 1024px) {
-	.contact-grid {
-		grid-template-columns: 1.2fr 0.8fr;
-		column-gap: 48px;
-		align-items: center;
-	}
-	.contact-intro {
-		flex-direction: row;
-		align-items: center;
-		gap: 28px;
-	}
-	.contact-portrait {
-		width: 220px;
-		height: 290px;
-		margin-bottom: 0;
-	}
-}
-
-.contact-copy {
-	flex: 1;
-	min-width: 0;
 }
 
 .contact-left h2 {
@@ -72,21 +48,19 @@
 	font-family: var(--mono);
 	font-size: 0.82rem;
 	max-width: 42ch;
-	margin-bottom: 0;
+	margin-bottom: 32px;
 	line-height: 1.6;
 }
 
 .contact-btns {
 	display: flex;
-	flex-direction: column;
 	gap: 14px;
-	margin-top: 28px;
+	flex-wrap: wrap;
 }
 
 .btn {
 	padding: 14px 28px;
 	font-weight: 700;
-	text-align: center;
 	text-transform: uppercase;
 	font-size: 0.82rem;
 	letter-spacing: 0.02em;
@@ -115,6 +89,13 @@
 }
 
 .contact-right {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 36px;
+}
+
+.query {
 	border-left: 4px solid var(--black);
 	padding-left: 22px;
 }
@@ -225,24 +206,9 @@
 }
 
 .contact-links {
-	grid-column: 1 / -1;
 	display: flex;
 	flex-direction: column;
-	gap: 18px;
-	border-top: 1px solid var(--black);
-	padding-top: 20px;
-}
-
-@media (min-width: 768px) {
-	.contact-links {
-		flex-direction: row;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: 30px;
-	}
-	.contact-links .copyright {
-		text-align: right;
-	}
+	gap: 30px;
 }
 
 .socials {
