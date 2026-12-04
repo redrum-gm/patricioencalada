@@ -1,5 +1,6 @@
 refs/
 specs/
+docs/
 tools/
 .DS_Store
 .env

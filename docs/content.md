@@ -1,0 +1,157 @@
+# Contenido: idioma, visor, fichas, collage, videos y reserva
+
+Lo que se edita en el markup y en `script.js` cuando cambia el contenido del sitio.
+El teclado y el laboratorio viven en `docs/piano.md`.
+
+## Idioma (EN/ES)
+
+- **Inglés por defecto.** El switch EN/ES está en el cover, arriba a la derecha.
+- El diccionario `ES` vive en `i18n/es.js`: script clásico que define `window.ES` y se
+  carga **antes** de `script.js`.
+- Para bloques con markup se usa el atributo `data-es` con el HTML español; para texto
+  plano, la clave es el propio texto inglés.
+- Es **un solo `<button id="lang">`**: click en cualquier parte del control cambia de
+  idioma y los spans internos (`data-lang="en|es"`) solo marcan el activo con
+  `is-active`.
+- El botón se excluye del motor i18n con `data-i18n-skip` y su `aria-pressed` refleja
+  si el español está activo.
+- El motor recorre `document.body` **y el contenido de cada `<template>`** (las fichas
+  de clase viven ahí), así que sus `data-es` y textos también se traducen.
+- Detalles del motor:
+  - Guarda el HTML inglés de cada `[data-es]` en `data-en` y lo reemplaza entero, así
+    sobreviven `<br>` y `<span>`.
+  - Las claves de texto se normalizan (whitespace colapsado), porque el markup envuelve
+    las frases en varias líneas.
+  - Traduce también los atributos `aria-label`, `alt`, `placeholder` y `title`.
+  - Salta lo que está dentro de `script`, `style`, `[data-es]`, `[data-i18n-skip]` y
+    del visor (`#viewer-body`, `#viewer-title`); el visor se refresca aparte.
+  - Cambia `document.title` y `document.documentElement.lang`, y guarda la elección en
+    `localStorage.lang`. Al cargar, si no hay valor guardado, usa el idioma del
+    navegador (`es` o `en`).
+- En punteros coarse el botón conserva 44px de alto de área táctil, pero el chip
+  visible EN/ES mantiene el tamaño de desktop (51×20): el fondo, borde y sombra pasan a
+  los spans y el botón queda transparente.
+- El toggle **no cambia la URL**, así que los metadatos sociales quedan en inglés (ver
+  `docs/deploy.md`).
+
+## Visor de medios
+
+- Es un único `<dialog id="viewer">` que abre:
+  - imágenes — `data-viewer="image"`
+  - videos de YouTube — `data-viewer="video"` + `data-video`
+  - fichas de clase — `data-viewer="class"` + `data-sheet`
+- Navegación: prev/next y ←/→, con **wrap-around dentro del mismo tipo**, contador y
+  `aria-live`; cierra con botón, Escape o backdrop y devuelve el foco al trigger.
+- Cada trigger es un link real: sin JS el click navega al `href`. Los clicks con
+  modificador o botón central se dejan al navegador.
+- El set de imágenes es **todo** `[data-viewer="image"]` en orden de DOM, así que el
+  collage del cover, el retrato del índice y el retrato de contacto comparten carrusel.
+- Videos: iframe a `https://www.youtube-nocookie.com/embed/<id>?autoplay=1&rel=0`; el
+  `src` se setea al final, así que no se pide nada hasta abrir. Incluye el link
+  "Watch on YouTube".
+- El ancho de la barra se sincroniza con el del media (`syncInnerWidth`), no con el
+  caption más ancho; en modo `class` se suelta y manda el `max-width` de la hoja.
+- Los títulos se leen del DOM (`h3`, `span` de `.fig`, `.name-tag` o el `alt`) para que
+  sigan el idioma activo.
+- El contador `n / total` se oculta cuando hay un solo ítem, y cada cambio se anuncia
+  una vez en `#viewer-status`.
+
+## Fichas de clase
+
+- Las fichas de `#classes` son
+  `<a class="method-card" href="#book" data-viewer="class" data-sheet="sheet-…">`: sin
+  JS el click cae al formulario de reserva.
+- Su contenido vive en cuatro `<template>` inertes: **las fotos no se descargan hasta
+  abrir**.
+- El visor las renderiza en modo `class` (`viewer--class`): hoja paper, foto 4:5, copy,
+  meta strip negra y CTA.
+- El frame tiene altura fija (`min(820px, alto disponible)`) y la hoja la llena, así
+  que al pasar de ficha no cambian ni la altura ni la posición de la barra; si el copy
+  no entra, scrollea dentro de la columna.
+- En mobile (<900px) la hoja se apila y scrollea entera; el close es `absolute` (el que
+  scrollea es `.viewer-body`) y la barra queda fija.
+- Fotos: `13.jpg` (instrumento), `7.jpg` (composición), `8.jpg` (niños) y `1.jpg`
+  (inclusiva, recorte 4:5; única reutilizada del collage).
+
+## Collage del cover
+
+- `#collage` vive dentro de `#cover` y es una grilla de `.fig`:
+  `<a class="fig-open" href="img/N.jpg" data-viewer="image">` + `<span>` con el nombre
+  del proyecto.
+- Cada `<img>` lleva sus dimensiones intrínsecas y un `object-position` inline para el
+  recorte; las últimas cargan con `loading="lazy"`.
+- Los nombres visibles (Cuerda Floja, Big Band Concepción, Acoustic duo, Classical
+  piano, Calle Autista, Fábula, Neo Sol Jet) se traducen por el diccionario `ES`.
+
+## Tarjetas de video (`#videos`)
+
+- Usan stills locales curados en `img/videos/` (AVIF + WebP + JPEG, 1x y 2x, `<picture>`
+  con `srcset` y `picture { display: contents }`), ya compuestos en la proporción de la
+  tarjeta; **no** se usa el `maxresdefault` de YouTube.
+- La primera es destacada 16:9 (`.work.featured`), las otras siguen 4:5 / 1:1, y el
+  bloque "Más videos" es una franja de cierre (`.work-archive.banner`).
+- Las imágenes llevan duotono crimson (`.work-media.duotone`, se apaga en hover) y el
+  play es una pastilla abajo a la izquierda con la duración real (`12:11`, `8:49`,
+  `14:17`); el tag "Live session" va arriba a la izquierda y se traduce con `data-es`.
+- Los stills salen de frames de 1080p elegidos a mano: 3:00 en `BVpChuTALRk`, 1:15 en
+  `-LJb8rKNplU` y 8:00 en `7AAXXZAqIAY`.
+- Para re-exportar:
+  `yt-dlp -f 137 --download-sections "*00:03:00-00:03:01"` + `ffmpeg -ss 0.4 -frames:v 1`
+  y el crop de `specs/video-thumbnails.md`.
+
+## Silueta de `#classes`
+
+- `#classes` lleva una silueta decorativa de Pato (`img/pato-silhouette.png`, recorte de
+  `refs/Fotos Músico/7.JPG`) anclada al borde inferior de la tarjeta: `.method-cutout`
+  con `left: 42px`, `bottom: -8px` y alto `clamp(140px, 22vh, 260px)`.
+- El `overflow: hidden` de `.page` la recorta y se oculta bajo 768px.
+- Es absoluta con `z-index: 2`, así que no mueve el layout ni tapa el texto
+  (`z-index: 3`). Detalle en `specs/method-cutout.md`.
+
+## Reserva (`#live` y `#book`)
+
+- La última tarjeta (`#live`) usa `min-height: 62vh`; `.contact` es flex column y
+  `.contact-grid` toma `flex: 1`.
+- Dos columnas (1fr/1fr en 768–1023 y 1.2fr/0.8fr desde 1024) y una fila de pie
+  full-width.
+- Desde 1024 la foto (220×290) y el copy van lado a lado y centrados; el form + botones
+  viven en `.contact-right` con la regla de 4px a la izquierda, y los links/copyright
+  forman la franja al pie con `border-top` (socials a la izquierda, copyright a la
+  derecha desde 768).
+- Bajo 768 el grid es una columna y todo se apila.
+
+### Formulario
+
+- `#query-form` hace `POST /api/contact` con `name`, `email`, `message` y el honeypot
+  `company` (que la función descarta).
+- Valida en cliente nombre y email con la misma forma de regex que la función; mientras
+  envía, deshabilita el botón y evita doble submit.
+- Los mensajes de estado van a `#q-note` (clase `is-ok` cuando sale bien) y se traducen
+  con el diccionario: "Sending…", "Thanks! I'll get back to you soon.",
+  "Couldn't send. Opening your email app…".
+- Si el POST falla, cae a
+  `mailto:patricioencaladar@gmail.com?subject=Class booking – <nombre>&body=…` con
+  nombre, email y mensaje en el cuerpo.
+- En punteros coarse los inputs suben a 16px (evita el auto-zoom de iOS) y el send tiene
+  un hit area de 41px.
+- El servidor está en `docs/deploy.md` y `api/contact.js`.
+- Todas las direcciones visibles y los `mailto:` del sitio usan
+  `patricioencaladar@gmail.com`; la única referencia vieja a `patosnw@gmail.com` queda
+  en `refs/` (material de archivo, fuera del deploy).
+
+## Año dinámico
+
+- El año de "Available for live dates" en el cover no se edita a mano: `<span
+  data-year>` lo rellena `script.js` con `new Date().getFullYear()`.
+- El valor del HTML es solo el fallback sin JS.
+
+## Anillado entre secciones
+
+- Es un SVG generado en `script.js` para cada `.spiral`: una anilla vertical de 18×52 px
+  (rx 9, ry 30), paso 34, alambre 4.2 y perforación 3.4 a 10 px del borde, dibujada
+  sobre las tarjetas.
+- `.spiral` mide 76 px con margen -18/-26 (gap neto 32; los 8 px extra de abajo dejan
+  salir la sombra, que va corrida 2.4 px hacia abajo).
+- No hay mask: solo se dibujan las anillas que entran completas, con 28 px de margen
+  mínimo por extremo y el sobrado repartido entre ambos (el borde queda simétrico en
+  todos los anchos); se re-renderiza al cambiar el ancho.

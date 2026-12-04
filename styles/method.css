@@ -1,0 +1,133 @@
+.method {
+	background-color: var(--crimson);
+	color: var(--black);
+	min-height: 80vh;
+	display: flex;
+	align-items: center;
+}
+
+.method .page-grain {
+	opacity: 0.26;
+}
+
+.method-grid {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 44px;
+	width: 100%;
+}
+
+@media (min-width: 768px) {
+	.method-grid {
+		grid-template-columns: 1fr 1fr;
+		gap: 56px;
+	}
+}
+
+.method-lead {
+	border-left: 4px solid var(--black);
+	padding-left: 28px;
+}
+
+.method-lead h2 {
+	font-weight: 900;
+	text-transform: uppercase;
+	letter-spacing: -0.045em;
+	line-height: 0.82;
+	font-size: clamp(3.4rem, 10vw, 7rem);
+	margin-bottom: 28px;
+}
+
+.method-lead p {
+	font-weight: 800;
+	font-size: clamp(1rem, 2.4vw, 1.35rem);
+	max-width: 24ch;
+}
+
+.method-steps {
+	display: flex;
+	flex-direction: column;
+	gap: 18px;
+}
+
+.method-card {
+	background: var(--black);
+	padding: 22px 24px;
+	transition: transform 0.3s ease;
+}
+
+.method-card:hover {
+	transform: translateX(16px);
+}
+
+.method-card h3 {
+	font-family: var(--mono);
+	font-weight: 700;
+	color: var(--crimson);
+	font-size: 1.15rem;
+	margin-bottom: 8px;
+}
+
+.method-card p {
+	color: var(--white);
+	opacity: 0.9;
+	font-size: 0.92rem;
+}
+
+/* The whole card is the trigger: a real link that falls back to #book. */
+.method-card {
+	display: block;
+	color: inherit;
+	text-decoration: none;
+}
+
+.method-open {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 14px;
+	font-family: var(--mono);
+	font-size: 0.68rem;
+	font-weight: 700;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--paper);
+	opacity: 0.72;
+	transition: opacity 0.25s ease;
+}
+
+.method-open svg {
+	width: 16px;
+	height: 16px;
+	color: var(--crimson);
+	transition: transform 0.25s ease;
+}
+
+.method-card:hover .method-open,
+.method-card:focus-visible .method-open {
+	opacity: 1;
+}
+
+.method-card:hover .method-open svg,
+.method-card:focus-visible .method-open svg {
+	transform: translateX(4px);
+}
+
+.method-cutout {
+	position: absolute;
+	left: 42px;
+	bottom: -8px;
+	height: clamp(140px, 22vh, 260px);
+	width: auto;
+	z-index: 2;
+	pointer-events: none;
+}
+
+@media (max-width: 767px) {
+	.method-cutout {
+		display: none;
+	}
+}
+
+

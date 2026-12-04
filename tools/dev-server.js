@@ -37,7 +37,8 @@ const RELOAD_SCRIPT = `<script>
     if (data.type === "css") {
       document.querySelectorAll('link[rel="stylesheet"]').forEach((link) => {
         const url = new URL(link.href, location.href);
-        if (!url.pathname.endsWith("/styles.css")) return;
+        const isSplit = url.pathname.startsWith("/styles/");
+        if (!isSplit && !url.pathname.endsWith("styles.css")) return;
         url.searchParams.set("t", Date.now());
         link.href = url.pathname + url.search;
       });
@@ -119,20 +120,29 @@ const server = http.createServer((req, res) => {
   });
 });
 
-// Watch the repo root only, so image/ref changes don't trigger reloads.
+// Watch the repo root plus the split asset folders, so image/ref changes don't
+// trigger reloads but styles/*.css and i18n/*.js do.
+const WATCH_DIRS = [ROOT, path.join(ROOT, "styles"), path.join(ROOT, "i18n")];
+
 let timer;
-fs.watch(ROOT, (event, filename) => {
-  if (!filename) return;
-  const ext = path.extname(filename).toLowerCase();
-  if (!WATCH_EXT.has(ext)) return;
-  if (!fs.existsSync(path.join(ROOT, filename))) return;
-  clearTimeout(timer);
-  timer = setTimeout(() => {
-    const type = filename === "styles.css" ? "css" : "reload";
-    console.log(`changed ${filename} -> ${type === "css" ? "css update" : "full reload"}`);
-    sendEvent({ type, file: filename });
-  }, 80);
-});
+let pending = "";
+for (const dir of WATCH_DIRS) {
+  if (!fs.existsSync(dir)) continue;
+  fs.watch(dir, (event, filename) => {
+    if (!filename) return;
+    const ext = path.extname(filename).toLowerCase();
+    if (!WATCH_EXT.has(ext)) return;
+    const full = path.join(dir, filename);
+    if (!fs.existsSync(full)) return;
+    pending = path.relative(ROOT, full).split(path.sep).join("/");
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const type = path.extname(pending).toLowerCase() === ".css" ? "css" : "reload";
+      console.log(`changed ${pending} -> ${type === "css" ? "css update" : "full reload"}`);
+      sendEvent({ type, file: pending });
+    }, 80);
+  });
+}
 
 setInterval(() => {
   for (const res of clients) {
@@ -154,5 +164,5 @@ server.on("error", (err) => {
 
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`Dev server: http://localhost:${PORT}`);
-  console.log("Live reload: watching .html, .css and .js in the repo root");
+  console.log("Live reload: watching .html, .css and .js in the repo root, styles/ and i18n/");
 });

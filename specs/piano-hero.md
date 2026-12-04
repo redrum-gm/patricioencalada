@@ -8,7 +8,7 @@
 | Archivos | `index.html`, `styles.css`, `img/piano-keys.jpg` (nuevo), `.vercelignore` |
 | Fuera de deploy | `refs/` y `specs/` quedan excluidos por `.vercelignore` |
 
-Iteración interactiva con la librería PianoKeys: ver `specs/piano-hero-interactive.md`.
+Iteración interactiva con la librería PianoKeys: ver `specs/archive/piano-hero-interactive.md`.
 
 ## 1. Objetivo
 

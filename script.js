@@ -1,135 +1,7 @@
 (() => {
-  var ES = {
-    // --- head / cover ---
-    "Patricio Encalada – Pianist, Songwriter & Music Teacher": "Patricio Encalada – Pianista, compositor y profesor de música",
-    "Pianist · Songwriter · Teacher": "Pianista · Compositor · Profesor",
-    "Live shows in Chile & online classes": "Shows en vivo en Chile y clases online",
-    "Concepción, Chile": "Concepción, Chile",
-    "Classes online": "Clases online",
-    "Available for live dates": "Disponible para fechas en vivo",
-    "Piano sound": "Sonido del piano",
-    "Key letters": "Letras de las teclas",
-    "Background music": "Música de fondo",
-    "Play music": "Reproducir música",
-    "No music": "Sin música",
-    "Prelude BWV 846": "Preludio BWV 846",
-    "Prelude Op. 28 No. 4": "Preludio Op. 28 No. 4",
+  var ES = window.ES || {};
 
-    // --- collage labels ---
-    "Acoustic duo": "Dúo acústico",
-    "Classical piano": "Piano clásico",
-
-    // --- contents ---
-    "Contents": "Indice",
-    "About": "Sobre mí",
-    "Start Here": "Empieza aquí",
-    "Classes": "Clases",
-    "What I Teach": "Qué enseño",
-    "Performances": "Presentaciones",
-    "On Stage": "En escena",
-    "Photos": "Fotos",
-    "Live Dates": "Fechas en vivo",
-    "Booking": "Reservas",
-    "Book a Class": "Reserva una clase",
-    "Contact": "Contacto",
-
-    // --- about ---
-    "I'm a musician and music teacher from Concepción, Chile, with over 10 years of teaching and live performance. I play piano, guitar and sing, and I spent more than 5 years as the pianist of a jazz big band. In 2018 I studied at the Berklee Latin Music summer camp in Santiago, and I trained in classical piano at the Conservatorio Laurencia Contreras.": "Soy músico y profesor de música de Concepción, Chile, con más de 10 años enseñando y tocando en vivo. Toco piano, guitarra y canto, y fui pianista de una big band de jazz por más de 5 años. En 2018 estudié en el campamento de verano Berklee Latin Music en Santiago, y me formé en piano clásico en el Conservatorio Laurencia Contreras.",
-    "My teaching is flexible, supportive and built around your goals. I'd rather you understand what you're playing than memorise it: ear, rhythm, harmony and your own expression. I usually play along with you — if you're on piano, I'll accompany on guitar so you feel the rhythm next to someone else.": "Mi enseñanza es flexible, cercana y se arma en torno a tus objetivos. Prefiero que entiendas lo que tocas antes que memorizarlo: oído, ritmo, armonía y tu propia expresión. Normalmente toco contigo: si estás en el piano, te acompaño con guitarra para que sientas el ritmo junto a alguien más.",
-
-    // --- works ---
-    "Sunset acoustic session": "Sesión acústica al atardecer",
-    "Guitar & voice / Michael Araneda on trumpet": "Guitarra y voz / Michael Araneda en trompeta",
-    "Cuerda Floja, live": "Cuerda Floja en vivo",
-    "Jazz standards & originals / piano": "Standards de jazz y temas originales / piano",
-    "With Calle Autista": "Con Calle Autista",
-    "Songs by Ivan Verdugo / xylophone": "Temas de Ivan Verdugo / xilófono",
-    "A deeper look at live sets, sessions and collaborations from over the years.": "Una mirada más profunda a shows en vivo, sesiones y colaboraciones de estos años.",
-    "Watch: Sunset acoustic session": "Ver: Sesión acústica al atardecer",
-    "Watch: Cuerda Floja, live": "Ver: Cuerda Floja en vivo",
-    "Watch: With Calle Autista": "Ver: Con Calle Autista",
-    "Patricio and Michael Araneda playing guitar and trumpet on a rooftop at sunset": "Patricio y Michael Araneda tocando guitarra y trompeta en una azotea al atardecer",
-    "Patricio playing keyboard with Cuerda Floja on the street": "Patricio tocando teclado con Cuerda Floja en la calle",
-    "A guitarist of Calle Autista playing outdoors": "Un guitarrista de Calle Autista tocando al aire libre",
-
-    // --- classes ---
-    "A flexible method: Thompson, Bastien, Bartók and Czerny for reading and technique, with repertoire from Bach to Chopin, Satie and Scott Joplin.": "Un método flexible: Thompson, Bastien, Bartók y Czerny para lectura y técnica, con repertorio desde Bach hasta Chopin, Satie y Scott Joplin.",
-    "01. Instrument lessons": "01. Clases de instrumento",
-    "One-to-one, 45 minutes over video call. Piano, guitar and voice, beginner to intermediate.": "Personalizadas, 45 minutos por videollamada. Piano, guitarra y canto, nivel principiante a intermedio.",
-    "02. Songwriting": "02. Composición de canciones",
-    "Turn ideas into finished songs: chords, melody, lyrics and recording at home.": "Convierte ideas en canciones terminadas: acordes, melodía, letra y grabación en casa.",
-    "03. Music for kids": "03. Música para niños",
-    "Playful lessons for primary-school students, with guides and quizzes.": "Clases lúdicas para estudiantes de primaria, con guías y quizzes.",
-    "04. Inclusive music": "04. Música inclusiva",
-    "Seven years running group music workshops and theory lessons for children with ASD in an inclusive school.": "Siete años haciendo talleres grupales de música y clases de teoría para niños con TEA en una escuela inclusiva.",
-    "Format": "Formato",
-    "Length": "Duración",
-    "Level": "Nivel",
-    "Language": "Idioma",
-    "Ages": "Edades",
-    "Experience": "Experiencia",
-    "Setting": "Contexto",
-    "One-to-one": "Personalizada",
-    "Beginner to intermediate": "Principiante a intermedio",
-    "Open level": "Todos los niveles",
-    "Spanish": "Español",
-    "Groups": "Grupos",
-    "7 years": "7 años",
-    "Inclusive school": "Escuela inclusiva",
-
-    // --- live / booking ---
-    "I'm booking live dates in Chile: acoustic sets with guitar and voice, jazz piano, and keys with bands. Online classes are $30 USD for 30 minutes — 5% off when you book 5 or more, 10% off from 10.": "Estoy agendando fechas en vivo en Chile: sets acústicos con guitarra y voz, piano de jazz y teclados con bandas. Las clases online son $30 USD por 30 minutos — 5% de descuento desde 5 clases, 10% desde 10.",
-    "Book a class": "Reserva una clase",
-    "Email me": "Escríbeme",
-    "Book a class · $30 / 30 min": "Reserva una clase · $30 / 30 min",
-    "Instagram": "Instagram",
-    "Email": "Email",
-    "© Patricio Encalada. Concepción, Chile.": "© Patricio Encalada. Concepción, Chile.",
-    "Classes online worldwide.": "Clases online para todo el mundo.",
-
-    // --- form ---
-    "NAME": "NOMBRE",
-    "EMAIL": "CORREO",
-    "CLASS, DAY & TIME?": "¿CLASE, DÍA Y HORA?",
-    "Send query": "Enviar consulta",
-    "Back to contents": "Volver al índice",
-    "Please add a name & email.": "Agrega un nombre y un correo.",
-    "That email looks off.": "Ese correo no parece válido.",
-    "Sending…": "Enviando…",
-    "Thanks! I'll get back to you soon.": "¡Gracias! Te responderé pronto.",
-    "Couldn't send. Opening your email app…": "No se pudo enviar. Abriendo tu app de correo…",
-
-    // --- media viewer ---
-    "Close": "Cerrar",
-    "Previous": "Anterior",
-    "Next": "Siguiente",
-    "Watch on YouTube": "Ver en YouTube",
-    "View class": "Ver ficha",
-    "Image {n} of {total}": "Imagen {n} de {total}",
-    "Video {n} of {total}": "Vídeo {n} de {total}",
-    "Class {n} of {total}": "Clase {n} de {total}",
-
-    // --- image alt text ---
-    "Three members of Cuerda Floja holding a trophy at night": "Tres integrantes de Cuerda Floja con un trofeo, de noche",
-    "Patricio at the keyboard with his trio at Casa de Salud": "Patricio en el teclado con su trío en Casa de Salud",
-    "Portrait of the duo with guitar and trumpet": "Retrato del dúo con guitarra y trompeta",
-    "Patricio with guitar and Michael Araneda with trumpet, back to back": "Patricio con guitarra y Michael Araneda con trompeta, espalda con espalda",
-    "Patricio at the piano and Michael Araneda on trumpet": "Patricio al piano y Michael Araneda en trompeta",
-    "Patricio playing a grand piano at the conservatory": "Patricio tocando un piano de cola en el conservatorio",
-    "Cuerda Floja live on a venue stage": "Cuerda Floja en vivo en el escenario de un local",
-    "The five members of Calle Autista outdoors": "Los cinco integrantes de Calle Autista al aire libre",
-    "Hands playing a xylophone with mallets": "Manos tocando un xilófono con baquetas",
-    "Fábula playing in a bar with colored lights": "Fábula tocando en un bar con luces de colores",
-    "Patricio singing and playing keyboards, black and white": "Patricio cantando y tocando teclados, en blanco y negro",
-    "Patricio singing with Neo Sol Jet at the REC festival, the sea behind": "Patricio cantando con Neo Sol Jet en el festival REC, con el mar de fondo",
-    "Neo Sol Jet on stage at the REC festival": "Neo Sol Jet en el escenario del festival REC",
-    "Patricio at the piano with the big band, live in a theater": "Patricio al piano con la big band, en vivo en un teatro",
-    "Patricio on keyboards in teal stage light": "Patricio en los teclados bajo luz verde azulada",
-    "Patricio playing a keyboard on an outdoor stage, seen from behind": "Patricio tocando un teclado en un escenario al aire libre, de espaldas",
-    "Patricio singing and playing guitar, black and white": "Patricio cantando y tocando guitarra, en blanco y negro",
-    "A band playing outdoors for a crowd of families and children": "Una banda tocando al aire libre para una audiencia de familias y niños"
-  };
-
+  // --- i18n engine ----------------------------------------------------------
   function t(key) {
     return Object.prototype.hasOwnProperty.call(ES, key) ? ES[key] : key;
   }
@@ -505,6 +377,7 @@
     openViewer(a);
   });
 
+  // --- spiral binder --------------------------------------------------------
   function makeNoise(size, alpha) {
     var c = document.createElement("canvas");
     c.width = c.height = size;
@@ -586,6 +459,8 @@
     clearTimeout(spiralTimer);
     spiralTimer = setTimeout(renderSpirals, 150);
   });
+
+  // --- reveal/toc/fab -------------------------------------------------------
   var pages = document.querySelectorAll(".page");
   if ("IntersectionObserver" in window) {
     var io = new IntersectionObserver(entries => {
@@ -634,6 +509,8 @@
       passive: true
     });
   }
+
+  // --- contact form ---------------------------------------------------------
   var form = document.getElementById("query-form");
   var note = document.getElementById("q-note");
   if (form) {

@@ -5,8 +5,65 @@ const MAX_EMAIL = 200;
 const MAX_MESSAGE = 2000;
 const EMAIL_RE = /^[^\s@,;<>()"\[\]\\]+@[^\s@,;<>()"\[\]\\]+\.[^\s@,;<>()"\[\]\\]+$/;
 
+const MAX_BODY_BYTES = 8 * 1024;
+const RATE_LIMIT_MAX = 5;
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const RATE_LIMIT_MAX_KEYS = 500;
+
+// Best-effort only: serverless instances don't share memory, so this throttles
+// a single warm instance and resets on cold starts.
+const rateBuckets = new Map();
+
 function clean(value) {
   return typeof value === "string" ? value.trim() : "";
+}
+
+function clientKey(req) {
+  const forwarded = req.headers && req.headers["x-forwarded-for"];
+  const value = Array.isArray(forwarded) ? forwarded[0] : forwarded;
+  if (typeof value === "string" && value.trim()) {
+    const first = value.split(",")[0].trim();
+    if (first) return first;
+  }
+  const socketIp = req.socket && req.socket.remoteAddress;
+  return socketIp || "unknown";
+}
+
+function pruneBuckets(now) {
+  for (const [key, bucket] of rateBuckets) {
+    if (now >= bucket.reset) rateBuckets.delete(key);
+  }
+  // Still over the cap (many live keys): drop the oldest ones. Map keeps
+  // insertion order, so the first key is the least recently created.
+  while (rateBuckets.size > RATE_LIMIT_MAX_KEYS) {
+    rateBuckets.delete(rateBuckets.keys().next().value);
+  }
+}
+
+// Returns 0 when the request is allowed, or the seconds to wait when limited.
+function rateLimit(key, now) {
+  const bucket = rateBuckets.get(key);
+  if (!bucket || now >= bucket.reset) {
+    rateBuckets.set(key, { count: 1, reset: now + RATE_LIMIT_WINDOW_MS });
+    if (rateBuckets.size > RATE_LIMIT_MAX_KEYS) pruneBuckets(now);
+    return 0;
+  }
+  bucket.count += 1;
+  if (bucket.count > RATE_LIMIT_MAX) {
+    return Math.max(1, Math.ceil((bucket.reset - now) / 1000));
+  }
+  return 0;
+}
+
+function bodyBytes(body) {
+  if (body === undefined || body === null) return 0;
+  if (Buffer.isBuffer(body)) return body.length;
+  if (typeof body === "string") return Buffer.byteLength(body, "utf8");
+  try {
+    return Buffer.byteLength(JSON.stringify(body), "utf8");
+  } catch (e) {
+    return MAX_BODY_BYTES + 1;
+  }
 }
 
 function escapeHtml(value) {
@@ -23,6 +80,16 @@ module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const retryAfter = rateLimit(clientKey(req), Date.now());
+  if (retryAfter > 0) {
+    res.setHeader("Retry-After", String(retryAfter));
+    return res.status(429).json({ error: "Too many requests" });
+  }
+
+  if (bodyBytes(req.body) > MAX_BODY_BYTES) {
+    return res.status(413).json({ error: "Payload too large" });
   }
 
   let body = req.body;

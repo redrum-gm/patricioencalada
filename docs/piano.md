@@ -1,0 +1,239 @@
+# Piano: teclado del hero y laboratorio
+
+Todo lo que toca el teclado 3D del cover y el laboratorio publicado. La geometría es
+la misma en los dos: `piano-lab/` es el banco de pruebas del sitio.
+
+Archivos: `piano.js` (escena del hero), `piano-lab/` (laboratorio), `vendor/three/`,
+`vendor/piano/`, `vendor/samples/`, `vendor/tracks.js`, y en `styles/` las reglas del
+keybed y del pie del cover (`styles/cover.css`).
+
+## Render: three.js y materiales
+
+- **three.js r186** vendorizado en `vendor/three/` (`three.module.min.js` +
+  `three.core.min.js`, MIT).
+- Las teclas son **procedurales, sin textura**.
+- Cada blanca es un bloque crema extruido con bisel, apoyado en una **placa negra**
+  más ancha: el borde de la placa es la línea de tinta entre teclas y el borde
+  inferior es el labio bajo el canto.
+- Cada negra es un bloque redondeado encima, con sombra de contacto.
+- Materiales `MeshBasicMaterial` planos, **sin luces** (el color del dibujo se
+  mantiene exacto):
+  - tapa `#f7ead3`
+  - canto `#dcc49c`
+  - negras `#352b26` / `#16100f`
+  - tinta `#120d0c`
+- `img/piano-keys.jpg` sigue siendo el fallback sin JS. El vendor de PianoKeys
+  (`@jesperdj/pianokeys`, la versión SVG) ya no está en el repo.
+
+## Cantidad de teclas y ancho del keybed
+
+- La cantidad de teclas visibles se adapta al **ancho del keybed**: 7–28, objetivo
+  39px por blanca, rango C2–B5.
+- El canvas es el contenido del cover más `--keys-bleed-x` por lado (el spill
+  clampeado a `(100vw - 100%) / 2`).
+- A 1440 son **28 teclas de 39px sobre 1096px** (56px más ancho que el cover de
+  1040).
+- En mobile el keybed queda full-bleed de 0 al viewport y no ensancha el documento.
+- `piano.js` reconstruye las mallas cuando cambia la cantidad.
+
+## Geometría (medida en anchos de tecla blanca, `P`)
+
+Todo en `piano.js` se mide en `P` = ancho de una tecla blanca:
+
+- elevación **58°**
+- campo de visión horizontal **28°** (el ojo de pez: a 19° casi no hay abanico, a 53°
+  los extremos se acuestan)
+- profundidad **4.4**
+- canto **0.96**
+- negra **0.58**
+- tinta **0.045**
+- bisel **0.05**
+- redondeo **0.085**
+- presión **3°**
+
+El keybed termina en la primera y la última tecla, **sin tapas de caja**: el borde se
+lee como un corte del póster.
+
+La tabla calibrada del raster queda como referencia histórica en
+`specs/archive/piano-tracing-eval.md`. La implementación vigente está en
+`specs/piano-3d.md`.
+
+## Cámara
+
+- `PerspectiveCamera` con **frustum asimétrico armado a mano**
+  (`projectionMatrix.makePerspective` sobre las esquinas del keybed en espacio
+  tangente): así el keystone queda exacto y el teclado entra completo en cualquier
+  ancho.
+- La distancia sale del FOV (`visible / 2 / tan(fov/2)`).
+- La cámara va **centrada en el keybed** (`x = keys / 2`): con la cámara en el borde
+  la perspectiva sale asimétrica.
+- Si se toca la cámara, recalcular `tanExtents()` y **no** llamar
+  `updateProjectionMatrix()` después.
+
+## Teclas: press y hover
+
+- El efecto es 3D: cada tecla (con su placa de tinta y su sombra de contacto) gira
+  sobre su borde trasero (`rotation.x` positivo, spring de **240/24**), **3°** las
+  blancas y **2.52°** las negras.
+- El hover suma un **cambio de color** además de la rotación: cada tecla tiene
+  materiales propios y `state.h` interpola de la tapa/canto base al tono de hover.
+  Las negras pasan de `#352b26` a `#584840`, que es lo que las hace legibles.
+- `piano.js` mapea cada nota a su `THREE.Group` y `keyStates`; no hay SVG ni clases
+  `is-hover` / `is-pressed`.
+- La escena solo renderiza cuando una tecla se mueve (`dirty` / spring) y respeta
+  `prefers-reduced-motion` (salto instantáneo).
+
+## Letras de las teclas
+
+- Son **decals**: `PlaneGeometry` + `CanvasTexture` de 64×64, cacheadas, hijas del
+  `Group` de cada tecla.
+- Siguen la perspectiva y el press; el plano se estira en z por `1/sin(58°)` para
+  compensar el escorzo.
+- El "grabado" es una sombra horneada en el canvas.
+- Se muestran con el botón de letras (`#letters-toggle`), **apagadas por defecto**.
+
+## Teclado de la computadora
+
+- El hero responde al teclado físico mientras el keybed esté en pantalla o hasta
+  medio viewport por debajo.
+- Usa el layout **MAX de Virtual Piano / ScreenPiano** (el estándar de las letter
+  sheets): blancas en `1–0`, `Q–P`, `A–L`, `Z–M` de C2 a C7 y `Shift` para la negra de
+  arriba (E y B no tienen sostenido).
+- Todo por `event.code` (posición física; en LatAm `;` es `ñ`, por eso no hay
+  puntuación).
+- El keybed termina en B5, así que usa las primeras **28 blancas**, y **todas las
+  teclas renderizadas tienen etiqueta** (48 a 1440, con las 28 blancas C2–B5 + 20
+  negras).
+- Ignora `event.repeat`, `meta`/`ctrl`/`alt`, campos de texto
+  (`document.activeElement`) y `<dialog open>`; `blur` / `visibilitychange` liberan
+  todo.
+- `keydown` / `keyup` llaman a `press` / `unpress`, y una nota sostenida mantiene el
+  color de hover porque el giro solo no basta.
+
+## Sonido
+
+- Piano **sampleado**: `vendor/piano/piano.js` (MIT de musictheory.net) +
+  `piano.mp3` de 314 KB (CC BY 4.0 de Mats Helgesson).
+- Fallback sintetizado Web Audio (`PeriodicWave`, reverb por convolución) mientras el
+  MP3 carga o si falla; el hover usa el sintetizado.
+- **No hay librería de audio**: Tone.js se descartó por peso y el sampler es el módulo
+  MIT copiado en `vendor/piano/`.
+- El MP3 se precarga al cargar la página; el `AudioContext` se desbloquea en el primer
+  `pointerdown`.
+- El hover de mouse también suena (más suave, al cambiar de tecla y con un piso de
+  **40ms**). El primer `pointerdown` en cualquier parte desbloquea el `AudioContext`,
+  así que el hover previo a ese gesto puede quedar silencioso.
+- Una nota dura lo que dura el click (con release real) y su volumen depende de dónde
+  se golpee la tecla (UV del raycaster); un tap en touch se amortigua a los **700ms**.
+
+## Música de fondo
+
+- Toca seis piezas de dominio público: Gymnopédie No. 1, Clair de Lune (16 compases),
+  Träumerei, Preludio BWV 846, Preludio Op. 28 No. 4 y Für Elise.
+- Suena con el sampler del sonido elegido, en un segundo `Performer`, y anima las
+  teclas desde el reloj del `AudioContext`.
+- Las secuencias viven en `vendor/tracks.js` (sin audio grabado, ~65 KB), compartidas
+  por el lab y el landing; se cargan con `import()` en tiempo ocioso.
+- Salen de MIDI de Mutopia/Commons convertidos con
+  `[midi, velocity, start, duration]`.
+- Los MIDI de Mutopia traen velocidad fija y ningún CC64, así que al generarlas se les
+  sintetiza **un pedal por compás** (tope 2–3 s según la pieza) y la dinámica por
+  acento métrico + voz superior.
+- Las notas fuera del sampler (34–96) se mueven de octava.
+- Elegir otro tema mientras suena cambia de tema sin parar.
+- Cambiar de sonido retoma la misma pieza **en el mismo punto** con el sampler nuevo:
+  `musicOffset()` arma una secuencia parcial desde el compás en curso; si el sampler
+  todavía carga, queda en cola y arranca sola.
+
+## Controles del pie del cover
+
+- El pie del cover tiene la misma fila de controles que el lab: `#sound-select`,
+  `#music-track`, `#music-toggle` y `#letters-toggle`, todos **ocultos hasta que la
+  escena 3D arranca**.
+- Sonido y tema son `<select>` nativos vestidos con la tipografía del cover; el
+  play/stop y las letras son iconos de 24px.
+- El **mute del hero se quitó**: el visitante silencia el teclado con el volumen del
+  dispositivo.
+
+## El teclado se sale del cover
+
+- `.cover` usa `overflow: visible`, `padding-bottom: 0` y un `margin-bottom` que
+  reserva la salida inferior.
+- `.cover-keys` toma márgenes negativos (`--keys-bleed-x` / `--keys-spill-y`), con
+  `--keys-bleed-x: min(var(--keys-spill-x), (100vw - 100%) / 2)`, y baja por debajo
+  del borde con el canto sobre el fondo oscuro.
+- **No es full-bleed a 1440**: el keybed solo sobresale ~28px por lado (84px de spill
+  sobre el contenido, 56px más ancho que el cover de 1040).
+- En mobile el clamp lo deja full-bleed (0…viewport) para que no se corten las teclas.
+- `html { overflow-x: hidden }` evita que un overflow ensanche el layout y descoloque
+  los `fixed`.
+- El grano del papel (`.cover-keys::after`) se apaga en 3D.
+
+## Peso y alternativas
+
+- three.js ~194 KB gzip + `piano.js` ~11 KB + sampler ~3.4 KB + MP3 314 KB.
+- El peso es deliberado. Si importa, la alternativa liviana es el prototipo CSS 3D de
+  `refs/piano3d/` (~7 KB de JS, sin three.js); el prototipo del look actual es
+  `refs/piano3d/toon.html`.
+
+## `piano-lab/`
+
+- Laboratorio publicado del teclado en `/piano-lab/` (**noindex**), con la misma
+  geometría que `piano.js`.
+- Controles: sliders de cámara/teclas/color/layout, toggles de sombra/letras/audio,
+  **Restablecer** a los valores del sitio y **Copiar ajustes**, que copia
+  `const PIANO_LAB = {…}` con todas las settings.
+- **Medidas** muestra px por blanca, ancho del keybed, aspecto y fps.
+- El **teclado de la computadora** del lab toca con el mismo layout MAX del sitio.
+
+### Rango, recorte y tapas
+
+- **Rango** elige 1–4 octavas y mueve la ventana con los botones `◀ 8va` / `8va ▶`
+  (tope C2–B5, el del sampler; la ventana siempre empieza en un C).
+- **Recorte** corta a mitad de tecla en cada borde.
+- **Tapas** prende/apaga los bloques de tinta de los extremos (apagadas, el borde se
+  lee como un corte del póster). Cuando están prendidas van **fuera del keybed
+  (0.45)**; el sitio ya no las usa.
+
+### Presets
+
+- Los presets **Sitio / Cómic / Poster / Bloque / Finas** cambian solo teclas y cámara.
+- Se pueden guardar con nombre en `localStorage` (`piano-lab:presets`).
+- **Comic Piano** (la config de Pato) va fijo entre los guardados y no se borra; si un
+  preset local ya usa ese nombre se renombra a `Comic Piano-1`, `-2`, … al cargar.
+
+### Sonidos del lab
+
+El pie del póster elige el sonido del mismo teclado:
+
+- **Yamaha CF-3** — Maestro Concert Grand de Mats Helgesson, CC BY 4.0.
+- **Rhodes** — jRhodes3c de Jeff Learman, CC BY 4.0.
+- **Hammond** — FreePats Drawbar Organ, CC0.
+
+Los samples de Rhodes/Hammond viven en `vendor/samples/` y los sintetizadores Web Audio
+quedan como fallback mientras cargan.
+
+### Pie del póster
+
+- Es una sola línea tipográfica, de izquierda a derecha: **sonido** y **tema** como
+  `<select>` nativos vestidos con la tipografía del póster.
+- El rótulo muestra la elección y cambia al click; la opacidad es el único hover y
+  foco (sin subrayado ni anillo: los dos dibujaban la caja, que es más ancha que el
+  texto, y Chrome marca `:focus-visible` en un select incluso al clickear).
+- Sin chevron ni menú propio, con el texto alineado a la derecha para que el hueco de
+  la opción más larga no rompa el gap.
+- Al final van los dos iconos, **play/stop** (cuadrado al sonar) y **letras**; todo en
+  cajas de 24px con el mismo `gap`, así que los iconos y los rótulos comparten línea
+  base y ritmo.
+- El pie del lab **no** lleva la línea superior que sí tiene `.cover-foot` en el sitio.
+- El **mute** ya no vive en el pie: es el checkbox **Sonido del teclado y la música**
+  del panel de Audio.
+
+## Referencias
+
+- `specs/piano-3d.md` — implementación actual (three.js + samples).
+- `specs/piano-hero.md` — spec del teclado al pie del hero.
+- `specs/archive/piano-hero-interactive.md` — versión con capa SVG (superseded).
+- `specs/archive/piano-tracing-eval.md` — tabla calibrada del raster (histórica).
+- `refs/piano3d/toon.html` — prototipo histórico del look; `vercel.json` redirige esa
+  URL a `/piano-lab/`.

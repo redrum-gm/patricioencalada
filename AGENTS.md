@@ -1,66 +1,89 @@
 # AGENTS.md
 
-Contexto del proyecto para agentes que trabajen en este repo.
+Contexto del proyecto para agentes que trabajen en este repo. Este archivo es el índice
+operativo; el detalle vive en `docs/`.
 
 ## Proyecto
 
-- Sitio estático de una página para **Patricio Encalada** (pianista, compositor y profesor de música, Concepción, Chile).
-- **Sin build ni tests.** El sitio usa `index.html` + `styles.css` + `script.js` (template Crimson Press Kit, vanilla HTML/CSS/JS). La única dependencia npm es `nodemailer`, usada por la función `api/contact.js` que envía el formulario; `package.json`/`package-lock.json` existen solo para eso.
-- El formulario de reserva (`#query-form`) hace `POST /api/contact` y, si falla, cae a `mailto:patricioencaladar@gmail.com`. La función valida nombre/email/mensaje, descarta el honeypot `company` y envía por Gmail SMTP a `CONTACT_TO` (por defecto `GMAIL_USER`). En punteros coarse los inputs suben a 16px (evita el auto-zoom de iOS) y el send tiene un hit area de 41px.
-- La última tarjeta (`#live`) usa `min-height: 62vh`; `.contact` es flex column y `.contact-grid` toma `flex: 1` (con `grid-template-rows: 1fr` en ≥768), así que las columnas se estiran al alto de la tarjeta y los botones de la izquierda y los links/copyright de la derecha quedan anclados al pie del papel. Bajo 768px el grid es una sola columna y las filas son auto.
-- Todas las direcciones visibles y los `mailto:` del sitio usan `patricioencaladar@gmail.com`; la única referencia vieja a `patosnw@gmail.com` queda en `refs/` (material de archivo, fuera del deploy).
-- Inglés por defecto; el switch EN/ES está en el cover, arriba a la derecha, y alterna con el diccionario `ES` de `script.js` y atributos `data-es` para los bloques con markup. Es **un solo `<button id="lang">`**: click en cualquier parte del control cambia de idioma y los spans internos (`data-lang="en|es"`) solo marcan el activo con `is-active`; el botón se excluye del motor i18n con `data-i18n-skip` y su `aria-pressed` refleja si el español está activo. El motor recorre `document.body` **y el contenido de cada `<template>`** (las fichas de clase viven ahí), así que sus `data-es` y textos también se traducen. En punteros coarse el botón conserva 44px de alto de área táctil, pero el chip visible EN/ES mantiene el tamaño de desktop (51×20): el fondo, borde y sombra pasan a los spans y el botón queda transparente.
-- El año de "Available for live dates" en el cover no se edita a mano: `<span data-year>` lo rellena `script.js` con `new Date().getFullYear()`; el valor del HTML es solo el fallback sin JS.
-- El anillado entre secciones es un SVG generado en `script.js` para cada `.spiral`: una anilla vertical de 18×52 px (rx 9, ry 30), paso 34, alambre 4.2 y perforación 3.4 a 10 px del borde, dibujada sobre las tarjetas. `.spiral` mide 76 px con margen -18/-26 (gap neto 32; los 8 px extra de abajo dejan salir la sombra, que va corrida 2.4 px hacia abajo). No hay mask: solo se dibujan las anillas que entran completas, con 28 px de margen mínimo por extremo y el sobrante repartido entre ambos (el borde queda simétrico en todos los anchos); se re-renderiza al cambiar el ancho.
-- El visor de medios es un único `<dialog id="viewer">`: abre imágenes (`data-viewer="image"`), videos de YouTube (`data-viewer="video"` + `data-video`) y fichas de clase (`data-viewer="class"` + `data-sheet`), con prev/next y ←/→, wrap-around dentro del mismo tipo, contador y `aria-live`; cierra con botón, Escape o backdrop y devuelve el foco al trigger.
-- Las fichas de `#classes` son `<a class="method-card" href="#book" data-viewer="class" data-sheet="sheet-…">` (sin JS el click cae al formulario de reserva) y su contenido vive en cuatro `<template>` inertes: las fotos no se descargan hasta abrir. El visor las renderiza en modo `class` (`viewer--class`): hoja paper, foto 4:5, copy, meta strip negra y CTA. El frame tiene altura fija (`min(820px, alto disponible)`) y la hoja la llena, así que al pasar de ficha no cambian ni la altura ni la posición de la barra; si el copy no entra, scrollea dentro de la columna. En mobile (<900px) la hoja se apila y scrollea entera; el close es `absolute` (el que scrollea es `.viewer-body`) y la barra queda fija. Fotos: `13.jpg` (instrumento), `7.jpg` (composición), `8.jpg` (niños) y `1.jpg` (inclusiva, recorte 4:5; única reutilizada del collage).
-- Las tarjetas de `#videos` usan stills locales curados en `img/videos/` (AVIF + WebP + JPEG, 1x y 2x, `<picture>` con `srcset` y `picture { display: contents }`), ya compuestos en la proporción de la tarjeta; no se usa el `maxresdefault` de YouTube. La primera es destacada 16:9 (`.work.featured`), las otras siguen 4:5 / 1:1, y el bloque "Más videos" es una franja de cierre (`.work-archive.banner`).
-- Las imágenes de video llevan duotono crimson (`.work-media.duotone`, se apaga en hover) y el play es una pastilla abajo a la izquierda con la duración real (`12:11`, `8:49`, `14:17`); el tag "Live session" va arriba a la izquierda y se traduce con `data-es`.
-- Los stills salen de frames de 1080p elegidos a mano: 3:00 en `BVpChuTALRk`, 1:15 en `-LJb8rKNplU` y 8:00 en `7AAXXZAqIAY`. Para re-exportar: `yt-dlp -f 137 --download-sections "*00:03:00-00:03:01"` + `ffmpeg -ss 0.4 -frames:v 1` y el crop de `specs/video-thumbnails.md`.
-- La sección `#classes` lleva una silueta decorativa de Pato (`img/pato-silhouette.png`, recorte de `refs/Fotos Músico/7.JPG`) anclada al borde inferior de la tarjeta (`.method-cutout`: `left: 42px`, `bottom: -8px`, alto `clamp(140px, 22vh, 260px)`); el `overflow: hidden` de `.page` la recorta y se oculta bajo 768px. Es absoluta con `z-index: 2`, así que no mueve el layout ni tapa el texto (`z-index: 3`).
-- Assets del sitio en `img/`. Todo el material de archivo/referencia vive en `refs/` (sitio viejo, `Fotos Músico/`, snapshot de Lessonface, `design/hero.jpeg`, `design/piano.jpeg`, `pianokeys/`, `piano3d/`).
-- `refs/` está excluido del deploy por `.vercelignore`; no se sirve públicamente.
-- Las specs de cambios de diseño viven en `specs/` (también excluido del deploy); las del teclado del hero son `specs/piano-hero.md`, `specs/piano-hero-interactive.md` (histórica, superseded) y `specs/piano-3d.md` (implementación actual), la de los videos es `specs/video-thumbnails.md` y la del recorte de clases es `specs/method-cutout.md`.
-- `piano-lab/` es el laboratorio publicado del teclado (`/piano-lab/`, noindex): misma geometría que `piano.js`, con sliders de cámara/teclas/color/layout, toggles de sombra/letras/audio, **Restablecer** a los valores del sitio y **Copiar ajustes** que copia `const PIANO_LAB = {…}` con todas las settings. Además: **Rango** elige 1–4 octavas y mueve la ventana con botones `◀ 8va` / `8va ▶` (tope C2–B5, el del sampler; la ventana siempre empieza en un C), **Recorte** corta a mitad de tecla en cada borde y **Tapas** prende/apaga los bloques de tinta de los extremos (apagadas, el borde se lee como un corte del póster), los **presets** (Sitio/Cómic/Poster/Bloque/Finas) cambian solo teclas y cámara y se pueden guardar con nombre en `localStorage` (`piano-lab:presets`); **Comic Piano** (la config de Pato) va fijo entre los guardados y no se borra, y si un preset local ya usa ese nombre se renombra a `Comic Piano-1`, `-2`, … al cargar, el **teclado de la computadora** toca con el mismo layout MAX del sitio y **Medidas** muestra px por blanca, ancho del keybed, aspecto y fps. El pie del póster elige el sonido del mismo teclado entre **Yamaha CF-3** (Maestro Concert Grand de Mats Helgesson, CC BY 4.0), **Rhodes** (jRhodes3c de Jeff Learman, CC BY 4.0) y **Hammond** (FreePats Drawbar Organ, CC0); los samples de Rhodes/Hammond viven en `vendor/samples/` y los sintetizadores Web Audio quedan como fallback mientras cargan. **Música de fondo** toca seis piezas de dominio público (Gymnopédie No. 1, Clair de Lune —16 compases—, Träumerei, Preludio BWV 846, Preludio Op. 28 No. 4 y Für Elise) con el sampler del sonido elegido y las teclas animadas desde el reloj de audio; las secuencias viven en `vendor/tracks.js` (sin audio grabado, ~65 KB), compartidas por el lab y el landing y salen de MIDI de Mutopia/Commons convertidos con `[midi, velocity, start, duration]`. Los MIDI de Mutopia traen velocidad fija y ningún CC64, así que al generarlas se les sintetiza **un pedal por compás** (tope 2–3 s según la pieza) y la dinámica por acento métrico + voz superior; las notas fuera del sampler (34–96) se mueven de octava. El pie del póster es una sola línea tipográfica, de izquierda a derecha: **sonido** y **tema** como `<select>` nativos vestidos con la tipografía del póster (el rótulo muestra la elección y cambia al click, con la opacidad como único hover y foco (sin subrayado ni anillo: los dos dibujaban la caja, que es más ancha que el texto, y Chrome marca `:focus-visible` en un select incluso al clickear): sin chevron ni menú propio, con el texto alineado a la derecha para que el hueco de la opción más larga no rompa el gap) y al final los dos iconos, **play/stop** (cuadrado al sonar) y **letras**; todo en cajas de 24px con el mismo `gap`, así que los iconos y los rótulos comparten línea base y ritmo. El pie del lab **no** lleva la línea superior que sí tiene `.cover-foot` en el sitio. El **mute** ya no vive en el pie: es el checkbox **Sonido del teclado y la música** del panel de Audio. Elegir otro tema mientras suena cambia de tema sin parar, y cambiar de sonido retoma la misma pieza **en el mismo punto** con el sampler nuevo (`musicOffset()` arma una secuencia parcial desde el compás en curso; si el sampler todavía carga, queda en cola y arranca sola). Las tapas del lab, cuando están prendidas, van fuera del keybed (0.45); el sitio ya no las usa. El prototipo histórico sigue en `refs/piano3d/toon.html`; `vercel.json` redirige esa URL a `/piano-lab/`.
-- El teclado interactivo del hero usa **three.js r186** vendorizado en `vendor/three/` (`three.module.min.js` + `three.core.min.js`, MIT), pero las teclas son **procedurales, sin textura**: cada blanca es un bloque crema extruido con bisel apoyado en una **placa negra** más ancha (el borde de la placa es la línea de tinta entre teclas, el borde inferior el labio bajo el canto) y cada negra un bloque redondeado encima con sombra de contacto. Materiales `MeshBasicMaterial` planos (tapa `#f7ead3`, canto `#dcc49c`, negras `#352b26`/`#16100f`, tinta `#120d0c`), sin luces: el color del dibujo se mantiene exacto. `img/piano-keys.jpg` sigue siendo el fallback sin JS y `vendor/pianokeys/` quedó sin uso.
-- La cantidad de teclas visibles del hero se adapta al **ancho del keybed** (7–28, objetivo 39px por blanca, rango C2–B5): el canvas es el contenido del cover más `--keys-bleed-x` por lado (el spill clampeado a `(100vw - 100%) / 2`), así que a 1440 son 28 teclas de 39px sobre 1096px (56px más ancho que el cover de 1040); en mobile el keybed queda full-bleed de 0 al viewport y no ensancha el documento. `piano.js` reconstruye las mallas cuando cambia la cantidad.
-- La geometría es procedural y se mide en **anchos de tecla blanca** (`P` en `piano.js`): elevación 58°, campo de visión horizontal 28° (el ojo de pez: a 19° casi no hay abanico, a 53° los extremos se acuestan), profundidad 4.4, canto 0.96, negra 0.58, tinta 0.045, bisel 0.05, redondeo 0.085 y presión 3°. El keybed termina en la primera y la última tecla, sin tapas de caja: el borde se lee como un corte del póster. La tabla calibrada del raster (`specs/piano-tracing-eval.md`) queda como referencia histórica; ver `specs/piano-3d.md`.
-- El sonido de las teclas usa un piano **sampleado** (`vendor/piano/piano.js`, MIT de musictheory.net, + `piano.mp3` de 314 KB, CC BY 4.0 de Mats Helgesson) con fallback sintetizado Web Audio (`PeriodicWave`, reverb por convolución) mientras el MP3 carga o si falla; el hover usa el sintetizado. **No hay librería de audio**: Tone.js se descartó por peso y el sampler es el módulo MIT copiado en `vendor/piano/`; ver `specs/piano-3d.md`. El MP3 se precarga al cargar la página; el `AudioContext` se desbloquea en el primer `pointerdown`.
-- El hover de mouse también suena (más suave, al cambiar de tecla y con un piso de 40ms); el primer `pointerdown` en cualquier parte desbloquea el `AudioContext`, así que el hover previo a ese gesto puede quedar silencioso. Una nota dura lo que dura el click (con release real) y su volumen depende de dónde se golpee la tecla (UV del raycaster); un tap en touch se amortigua a los 700ms.
-- El efecto de tecla es 3D: cada tecla (con su placa de tinta y su sombra de contacto) gira sobre su borde trasero (`rotation.x` positivo, spring de 240/24), 3° las blancas y 2.52° las negras. El hover suma un **cambio de color** además de la rotación: cada tecla tiene materiales propios y `state.h` interpola de la tapa/canto base al tono de hover (las negras pasan de `#352b26` a `#584840`, que es lo que las hace legibles). `piano.js` mapea cada nota a su `THREE.Group` y `keyStates`; no hay SVG ni clases `is-hover`/`is-pressed`.
-- El teclado del hero también responde al **teclado de la computadora** mientras el keybed esté en pantalla o hasta medio viewport por debajo: usa el layout **MAX de Virtual Piano / ScreenPiano** (el estándar de las letter sheets), con las blancas en `1–0`, `Q–P`, `A–L`, `Z–M` de C2 a C7 y `Shift` para la negra de arriba (E y B no tienen sostenido), todo por `event.code` (posición física; en LatAm `;` es `ñ`, por eso no hay puntuación). El keybed termina en B5, así que usa las primeras 28 blancas y **todas las teclas renderizadas tienen etiqueta** (48 a 1440, con las 28 blancas C2–B5 + 20 negras). Ignora `event.repeat`, `meta/ctrl/alt`, campos de texto (`document.activeElement`) y `<dialog open>`; `blur`/`visibilitychange` liberan todo. `keydown`/`keyup` llaman a `press`/`unpress`, y una nota sostenida mantiene el color de hover porque el giro solo no basta. Las letras son **decals** (`PlaneGeometry` + `CanvasTexture` de 64×64, cacheadas) hijos del `Group` de cada tecla: siguen la perspectiva y el press, el plano se estira en z por `1/sin(58°)` para compensar el escorzo y el "grabado" es una sombra horneada en el canvas. Se muestran con el botón de letras (`#letters-toggle`, apagadas por defecto). El pie del cover tiene la misma fila de controles que el lab (`#sound-select`, `#music-track`, `#music-toggle`, `#letters-toggle`, todos ocultos hasta que la escena 3D arranca): el sonido y el tema como `<select>` nativos vestidos con la tipografía del cover, el play/stop y las letras como iconos de 24px. La música suena con el sampler elegido en un segundo `Performer` y anima las teclas desde el reloj del `AudioContext`; `vendor/tracks.js` (65 KB) se carga con `import()` en tiempo ocioso. El mute del hero se quitó: el visitante silencia el teclado con el volumen del dispositivo.
-- El teclado **se sale un poco del cover**: `.cover` usa `overflow: visible`, `padding-bottom: 0` y un `margin-bottom` que reserva la salida inferior; `.cover-keys` toma márgenes negativos (`--keys-bleed-x` / `--keys-spill-y`), con `--keys-bleed-x: min(var(--keys-spill-x), (100vw - 100%) / 2)`, y baja por debajo del borde con el canto sobre el fondo oscuro. **No es full-bleed a 1440**: el keybed solo sobresale ~28px por lado (84px de spill sobre el contenido, 56px más ancho que el cover de 1040); en mobile el clamp lo deja full-bleed (0…viewport) para que no se corten las teclas. `html { overflow-x: hidden }` evita que un overflow ensanche el layout y descoloque los `fixed`. El grano del papel (`.cover-keys::after`) se apaga en 3D.
-- La cámara es una `PerspectiveCamera` con **frustum asimétrico armado a mano** (`projectionMatrix.makePerspective` sobre las esquinas del keybed en espacio tangente): así el keystone queda exacto y el teclado entra completo en cualquier ancho. La distancia sale del FOV (`visible / 2 / tan(fov/2)`) y la cámara va **centrada en el keybed** (`x = keys / 2`): con la cámara en el borde la perspectiva sale asimétrica. Si se toca la cámara, recalcular `tanExtents()` y no llamar `updateProjectionMatrix()` después.
-- El peso es deliberado: three.js ~194 KB gzip + `piano.js` ~11 KB + sampler ~3.4 KB + MP3 314 KB; la escena solo renderiza cuando una tecla se mueve (`dirty`/spring) y respeta `prefers-reduced-motion` (salto instantáneo). Si el peso importa, la alternativa liviana es el prototipo CSS 3D de `refs/piano3d/` (~7 KB de JS, sin three.js); el prototipo del look actual es `refs/piano3d/toon.html`.
+- Sitio estático de una página para **Patricio Encalada** (pianista, compositor y
+  profesor de música, Concepción, Chile).
+- **Sin build ni tests.** HTML, CSS y JS vanilla (template Crimson Press Kit), servidos
+  tal cual.
+- La única dependencia npm es `nodemailer`, usada por `api/contact.js`;
+  `package.json` / `package-lock.json` existen solo para eso.
+- Inglés por defecto, con switch EN/ES en el cover.
+- Todas las direcciones visibles y los `mailto:` usan `patricioencaladar@gmail.com`; la
+  única referencia vieja a `patosnw@gmail.com` queda en `refs/` (fuera del deploy).
 
-## SEO y metadata
+## Archivos
 
-- `index.html` `<head>`: title/description, canonical (`https://patricioencalada.vercel.app/`), robots, Open Graph y Twitter Card (`summary_large_image`).
-- Imagen social `img/og.jpg` (1200×630): foto B&N de `img/6.jpg` + panel crimson con el wordmark. Favicons: `img/favicon.svg`, `img/favicon-32.png` y `img/apple-touch-icon.png`.
-- JSON-LD (`WebSite`, `Person`, `Service`) embebido en `index.html`; validar con el Rich Results Test después de cada deploy.
-- `robots.txt` y `sitemap.xml` en la raíz; `cleanUrls` no los afecta.
-- Si el sitio pasa a un dominio propio, actualizar canonical, `og:url`, `og:image`, `twitter:image`, `sitemap.xml` y el `Sitemap:` de `robots.txt`.
-- El toggle ES no cambia la URL, así que los metadatos sociales quedan en inglés; solo `<title>` se traduce vía `ES`.
+| Ruta | Qué es |
+|---|---|
+| `index.html` | La página entera (una sola). |
+| `styles/*.css` | 9 hojas por sección; `tokens` primero, `viewer`/`sheets` al final. |
+| `i18n/es.js` | Diccionario `ES` (`window.ES`), script clásico antes de `script.js`. |
+| `script.js` | Idioma, visor, anillado, grano, formulario. |
+| `piano.js` | Teclado 3D del hero (three.js). |
+| `piano-lab/` | Laboratorio del teclado, en `/piano-lab/` (noindex). |
+| `api/contact.js` | Función serverless del formulario (Gmail SMTP). |
+| `img/` `vendor/` | Fotos del sitio y terceros. |
+| `tools/dev-server.js` | Servidor local con live reload. |
+| `specs/` `refs/` `docs/` | Specs de diseño, archivo y documentación. `refs/` es **local**: está en `.gitignore` y no se versiona ni se despliega. |
+
+Responsabilidades de cada archivo: `docs/layout.md`.
+
+## Correr y verificar
+
+- `npm run dev` (equivale a `node tools/dev-server.js`; puerto 3000, o
+  `node tools/dev-server.js 8080`). Live reload por SSE; vigila la raíz, `styles/` e
+  `i18n/`.
+- No sirve `/api/contact`: para probar el envío usar `vercel dev` con `.env.local`.
+- Alternativa sin reload: `python3 -m http.server` desde la raíz.
+- No hay lint, typecheck ni tests. Verificación rápida: `node --check script.js`,
+  `node --check i18n/es.js`, `node --check api/contact.js` y `node --check piano.js`.
+- La verificación visual la hace el usuario en un navegador real. No correr Playwright
+  ni capturas salvo que se pida explícitamente.
+- Deploy: Vercel zero-config, sin build; detalle en `docs/deploy.md`.
+
+## Reglas de edición
+
+- **El español es obligatorio** en texto nuevo: toda cadena visible en inglés necesita
+  su clave en `i18n/es.js` o su `data-es` en el markup, y lo mismo para `alt`,
+  `aria-label`, `placeholder` y `title`. Si falta, la versión en español queda en
+  inglés.
+- Nada de commit ni push sin que el usuario lo pida.
 
 ## Git y cuentas
 
-- Remote: `git@github.com:redrum-gm/patricioencalada.git` (público), branch por defecto `main`.
-- Dueño del repo: cuenta `redrum-gm` (Patricio). El clon local vive en `~/jnazar/patricioencalada`, así que aplica la identidad personal: `JP Nazar <jp.nazar@gmail.com>` y `~/.ssh/id_ed25519_personal` (no la de ICE).
-- No commitear ni pushear sin que el usuario lo pida.
+- Remote: `git@github.com:redrum-gm/patricioencalada.git` (público), branch por defecto
+  `main`.
+- Dueño del repo: cuenta `redrum-gm` (Patricio). El clon local vive en
+  `~/jnazar/patricioencalada`, así que aplica la identidad personal:
+  `JP Nazar <jp.nazar@gmail.com>` y `~/.ssh/id_ed25519_personal` (no la de ICE).
 
 ## Secretos y env
 
-- `.env` (ignorado por git) contiene el placeholder `GITHUB_PAT` para el PAT de la cuenta `redrum-gm`. Se rellena solo en local y **nunca se versiona**.
-- `.env.example` es la plantilla versionable de `GITHUB_PAT` y de las variables del formulario.
-- El formulario usa `GMAIL_USER` (la cuenta de Pato) y `GMAIL_APP_PASSWORD` (App Password de 16 caracteres, no la contraseña normal) como env vars del proyecto Vercel de Pato. `CONTACT_TO` es opcional. Se cargan en Vercel → Settings → Environment Variables y requieren redeploy; nunca se commitean.
-- El App Password se genera en https://myaccount.google.com/apppasswords y requiere 2FA activa en la cuenta. Si se filtra, se revoca en la misma página.
-- Para probar el formulario en local hace falta `vercel dev` con `.env.local` (ignorado por git) o las variables exportadas en la shell. Sin `GMAIL_APP_PASSWORD`, la función responde 500 y el cliente abre el `mailto` como fallback.
-- Git **no** lee `.env` automáticamente: cualquier script que lo use debe cargarlo explícito (p. ej. `set -a; . ./.env; set +a`) o pasarlo vía credential helper / `GIT_ASKPASS`. No incrustar el token en la URL del remote.
-- `.gitignore` ignora `.DS_Store`, `node_modules/` y `.vercel/`; ya no hay `.DS_Store` trackeados en el sitio (el de `refs/Fotos Músico/` queda dentro de `refs/`).
+- `.env` (ignorado por git) contiene el placeholder `GITHUB_PAT` para el PAT de la
+  cuenta `redrum-gm`. Se rellena solo en local y **nunca se versiona**.
+- `.env.example` es la plantilla versionable de `GITHUB_PAT` y de las variables del
+  formulario.
+- El formulario usa `GMAIL_USER` y `GMAIL_APP_PASSWORD` (App Password de 16 caracteres,
+  no la contraseña normal) como env vars del proyecto Vercel de Pato; `CONTACT_TO` es
+  opcional. Requieren redeploy y nunca se commitean. Detalle en `docs/deploy.md`.
+- Git **no** lee `.env` automáticamente: cualquier script que lo use debe cargarlo
+  explícito (p. ej. `set -a; . ./.env; set +a`) o pasarlo vía credential helper /
+  `GIT_ASKPASS`. No incrustar el token en la URL del remote.
 
-## Edición y verificación
+## Documentación
 
-- Al agregar o cambiar texto visible en inglés, agregar también su clave en `ES` (`script.js`) o su `data-es` (sirve en cualquier elemento: el motor guarda el HTML inglés y lo reemplaza entero); si falta, la versión en español queda en inglés. Lo mismo para `alt`/`aria-label`/`placeholder`.
-- Preview con hot reload: `npm run dev` (equivale a `node tools/dev-server.js`; puerto 3000, o `node tools/dev-server.js 8080`). Sirve el sitio estático e inyecta un cliente SSE: los cambios en HTML/JS recargan el navegador y los de `styles.css` se aplican sin recargar. No sirve `/api/contact`; para probar el envío usar `vercel dev` con `.env.local`. Alternativa sin reload: `python3 -m http.server` desde la raíz. `tools/` está excluido del deploy por `.vercelignore`.
-- No hay lint/typecheck/tests. Verificación rápida: `node --check api/contact.js`, `node --check script.js` y `node --check piano.js`. La verificación visual la hace el usuario en un navegador real; no correr Playwright ni capturas salvo que se pida explícitamente.
-- Deploy: Vercel zero-config (preset Other, sin build), proyecto en la cuenta de Pato. Vercel detecta `api/contact.js` y lo compila como función Node. `vercel.json` define `cleanUrls` y cache de `/img/` y `/vendor/`.
+- `docs/piano.md` — teclado del hero y laboratorio: geometría, cámara, teclas, letras,
+  teclado de la computadora, sonido, música de fondo, controles del pie, `piano-lab/`,
+  pesos y alternativas.
+- `docs/content.md` — i18n, visor de medios, fichas de clase, collage, tarjetas de
+  video, silueta, formulario, año dinámico y anillado.
+- `docs/deploy.md` — Vercel, variables de entorno, `api/contact.js`, SEO y metadata,
+  cache, `.vercelignore` y dominio propio.
+- `docs/layout.md` — estructura de archivos y responsabilidades.
+- `specs/` — specs de diseño (excluido del deploy). Vigentes: `piano-3d.md`,
+  `piano-hero.md`, `video-thumbnails.md` y `method-cutout.md`; históricas en
+  `specs/archive/`.

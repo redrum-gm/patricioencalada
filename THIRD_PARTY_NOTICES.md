@@ -133,13 +133,3 @@ from the [Keyboardia](https://github.com/adewale/keyboardia) conversion of the
 FreePats **Drawbar Organ Emulation** (setBfree) bank, released under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Source:
 <https://freepats.zenvoid.org/Organ/electric-organ.html>.
-
-## PianoKeys (no longer used)
-
-`vendor/pianokeys/` is kept in the repository but is no longer loaded by the
-hero keyboard, which now uses three.js. It remains a copy of
-[`@jesperdj/pianokeys`](https://github.com/jesperdj/pianokeys) version 1.0.7,
-used under the MIT License. The full license text is included in the file
-header and in `vendor/pianokeys/LICENSE`.
-
-Copyright (c) 2021 Jesper de Jong.

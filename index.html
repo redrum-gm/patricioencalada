@@ -47,7 +47,15 @@
 		<link rel="icon" href="./img/favicon.svg" type="image/svg+xml">
 		<link rel="icon" href="./img/favicon-32.png" sizes="32x32" type="image/png">
 		<link rel="apple-touch-icon" href="./img/apple-touch-icon.png">
-		<link rel="stylesheet" href="./styles.css">
+		<link rel="stylesheet" href="./styles/tokens.css">
+		<link rel="stylesheet" href="./styles/cover.css">
+		<link rel="stylesheet" href="./styles/contents.css">
+		<link rel="stylesheet" href="./styles/about.css">
+		<link rel="stylesheet" href="./styles/works.css">
+		<link rel="stylesheet" href="./styles/method.css">
+		<link rel="stylesheet" href="./styles/contact.css">
+		<link rel="stylesheet" href="./styles/viewer.css">
+		<link rel="stylesheet" href="./styles/sheets.css">
 <script type="application/ld+json">
 {
 	"@context": "https://schema.org",
@@ -102,6 +110,12 @@
 </script>
 </head>
 	<body>
+		<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+			<symbol id="icon-play-mark" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="8 5 19 12 8 19"></polygon></symbol>
+			<symbol id="icon-arrow-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></symbol>
+			<symbol id="icon-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></symbol>
+			<symbol id="icon-arrow-right-cta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></symbol>
+		</svg>
 		<div class="grain"></div>
 
 		<div class="binder">
@@ -110,8 +124,8 @@
 					<div class="page-grain"></div>
 					<div class="page-content cover-head">
 						<button type="button" class="lang-switch" id="lang" aria-label="Language / Idioma" title="English / Español" aria-pressed="false" data-i18n-skip>
-							<span class="lang-opt is-active" data-lang="en"><span class="lang-code">EN</span></span>
-							<span class="lang-opt" data-lang="es"><span class="lang-code">ES</span></span>
+							<span class="lang-opt is-active" data-lang="en">EN</span>
+							<span class="lang-opt" data-lang="es">ES</span>
 						</button>
 						<p class="kicker">Pianist · Songwriter · Teacher</p>
 						<h1 class="wordmark" data-es="Patricio&lt;br&gt;Encalada">Patricio<br>Encalada</h1>
@@ -124,18 +138,18 @@
 					<div class="page-content collage" id="collage">
 						<div class="fig"><a class="fig-open" href="img/15.jpg" data-viewer="image"><img class="procedural-visual" src="img/15.jpg" alt="Three members of Cuerda Floja holding a trophy at night" width="768" height="1024" style="object-position:50% 50%"></a><span>Cuerda Floja</span></div>
 						<div class="fig"><a class="fig-open" href="img/big-band.jpg" data-viewer="image"><img class="procedural-visual" src="img/big-band.jpg" alt="Patricio at the piano with the big band, live in a theater" width="843" height="843" style="object-position:50% 45%"></a><span>Big Band Concepción</span></div>
-						<div class="fig"><a class="fig-open" href="img/trio-casa-de-salud.jpg" data-viewer="image"><img class="procedural-visual" src="img/trio-casa-de-salud.jpg" alt="Patricio at the keyboard with his trio at Casa de Salud" width="300" height="300" style="object-position:35% 50%"></a><span>Big Band Concepción</span></div>
+						<div class="fig"><a class="fig-open" href="img/trio-casa-de-salud.jpg" data-viewer="image"><img class="procedural-visual" src="img/trio-casa-de-salud.jpg" alt="Patricio at the keyboard with his trio at Casa de Salud" width="300" height="300" style="object-position:35% 50%"></a><span>Casa de Salud trio</span></div>
 						<div class="fig"><a class="fig-open" href="img/4.jpg" data-viewer="image"><img class="procedural-visual" src="img/4.jpg" alt="Portrait of the duo with guitar and trumpet" width="1600" height="1366" style="object-position:50% 40%"></a><span>Acoustic duo</span></div>
 						<div class="fig"><a class="fig-open" href="img/3.jpg" data-viewer="image"><img class="procedural-visual" src="img/3.jpg" alt="Patricio with guitar and Michael Araneda with trumpet, back to back" width="1600" height="1200" style="object-position:55% 40%"></a><span>Acoustic duo</span></div>
 						<div class="fig"><a class="fig-open" href="img/5.jpg" data-viewer="image"><img class="procedural-visual" src="img/5.jpg" alt="Patricio at the piano and Michael Araneda on trumpet" width="1600" height="1200" style="object-position:45% 50%"></a><span>Acoustic duo</span></div>
 						<div class="fig"><a class="fig-open" href="img/9.jpg" data-viewer="image"><img class="procedural-visual" src="img/9.jpg" alt="Patricio playing a grand piano at the conservatory" width="1032" height="774" style="object-position:35% 55%"></a><span>Classical piano</span></div>
-						<div class="fig"><a class="fig-open" href="img/10.jpg" data-viewer="image"><img class="procedural-visual" src="img/10.jpg" alt="Cuerda Floja live on a venue stage" width="1280" height="960" loading="lazy" style="object-position:35% 50%"></a><span>Cuerda Floja</span></div>
-						<div class="fig"><a class="fig-open" href="img/0.jpg" data-viewer="image"><img class="procedural-visual" src="img/0.jpg" alt="The five members of Calle Autista outdoors" width="1080" height="720" loading="lazy" style="object-position:50% 45%"></a><span>Calle Autista</span></div>
-						<div class="fig"><a class="fig-open" href="img/1.jpg" data-viewer="image"><img class="procedural-visual" src="img/1.jpg" alt="Hands playing a xylophone with mallets" width="1080" height="720" loading="lazy" style="object-position:55% 50%"></a><span>Calle Autista</span></div>
-						<div class="fig"><a class="fig-open" href="img/2.jpg" data-viewer="image"><img class="procedural-visual" src="img/2.jpg" alt="Fábula playing in a bar with colored lights" width="1600" height="1063" loading="lazy" style="object-position:75% 50%"></a><span>Fábula</span></div>
-						<div class="fig"><a class="fig-open" href="img/6.jpg" data-viewer="image"><img class="procedural-visual" src="img/6.jpg" alt="Patricio singing and playing keyboards, black and white" width="1600" height="1066" loading="lazy" style="object-position:50% 50%"></a><span>Fábula</span></div>
-						<div class="fig"><a class="fig-open" href="img/12.jpg" data-viewer="image"><img class="procedural-visual" src="img/12.jpg" alt="Patricio singing with Neo Sol Jet at the REC festival, the sea behind" width="1280" height="853" loading="lazy" style="object-position:30% 50%"></a><span>Neo Sol Jet</span></div>
-						<div class="fig"><a class="fig-open" href="img/14.jpg" data-viewer="image"><img class="procedural-visual" src="img/14.jpg" alt="Neo Sol Jet on stage at the REC festival" width="1280" height="853" loading="lazy" style="object-position:55% 45%"></a><span>Neo Sol Jet</span></div>
+						<div class="fig"><a class="fig-open" href="img/10.jpg" data-viewer="image"><img class="procedural-visual" src="img/10.jpg" alt="Cuerda Floja live on a venue stage" width="1280" height="960" loading="lazy" decoding="async" style="object-position:35% 50%"></a><span>Cuerda Floja</span></div>
+						<div class="fig"><a class="fig-open" href="img/0.jpg" data-viewer="image"><img class="procedural-visual" src="img/0.jpg" alt="The five members of Calle Autista outdoors" width="1080" height="720" loading="lazy" decoding="async" style="object-position:50% 45%"></a><span>Calle Autista</span></div>
+						<div class="fig"><a class="fig-open" href="img/1.jpg" data-viewer="image"><img class="procedural-visual" src="img/1.jpg" alt="Hands playing a xylophone with mallets" width="1080" height="720" loading="lazy" decoding="async" style="object-position:55% 50%"></a><span>Calle Autista</span></div>
+						<div class="fig"><a class="fig-open" href="img/2.jpg" data-viewer="image"><img class="procedural-visual" src="img/2.jpg" alt="Fábula playing in a bar with colored lights" width="1600" height="1063" loading="lazy" decoding="async" style="object-position:75% 50%"></a><span>Fábula</span></div>
+						<div class="fig"><a class="fig-open" href="img/6.jpg" data-viewer="image"><img class="procedural-visual" src="img/6.jpg" alt="Patricio singing and playing keyboards, black and white" width="1600" height="1066" loading="lazy" decoding="async" style="object-position:50% 50%"></a><span>Fábula</span></div>
+						<div class="fig"><a class="fig-open" href="img/12.jpg" data-viewer="image"><img class="procedural-visual" src="img/12.jpg" alt="Patricio singing with Neo Sol Jet at the REC festival, the sea behind" width="1280" height="853" loading="lazy" decoding="async" style="object-position:30% 50%"></a><span>Neo Sol Jet</span></div>
+						<div class="fig"><a class="fig-open" href="img/14.jpg" data-viewer="image"><img class="procedural-visual" src="img/14.jpg" alt="Neo Sol Jet on stage at the REC festival" width="1280" height="853" loading="lazy" decoding="async" style="object-position:55% 45%"></a><span>Neo Sol Jet</span></div>
 					</div>
 
 					<div class="page-content cover-foot">
@@ -194,7 +208,7 @@
 
 					<div class="page-content contents-body">
 						<div class="contents-portrait">
-							<a class="contents-open" href="img/big-band.jpg" data-viewer="image"><img class="procedural-visual" src="img/big-band.jpg" alt="Patricio at the piano with the big band, live in a theater" width="843" height="843" style="object-position:50% 45%"></a>
+							<a class="contents-open" href="img/big-band.jpg" data-viewer="image"><img class="procedural-visual" src="img/big-band.jpg" alt="Patricio at the piano with the big band, live in a theater" width="843" height="843" style="object-position:50% 45%" loading="lazy" decoding="async"></a>
 							<span class="name-tag">Patricio Encalada</span>
 						</div>
 
@@ -300,7 +314,7 @@
 							<div class="work-media duotone">
 								<div class="work-wash"></div>
 								<span class="work-tag" data-es="Sesión en vivo">Live session</span>
-								<span class="work-pill"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="8 5 19 12 8 19"></polygon></svg>12:11</span>
+								<span class="work-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-play-mark"></use></svg>12:11</span>
 								<picture>
 									<source type="image/avif" srcset="img/videos/sunset-16x9.avif 1x, img/videos/sunset-16x9@2x.avif 2x">
 									<source type="image/webp" srcset="img/videos/sunset-16x9.webp 1x, img/videos/sunset-16x9@2x.webp 2x">
@@ -312,18 +326,7 @@
 									<h3>Sunset acoustic session</h3>
 									<p>Guitar &amp; voice / Michael Araneda on trumpet</p>
 								</div>
-								<svg
-									class="work-arrow"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-								>
-									<line x1="7" y1="17" x2="17" y2="7"></line>
-									<polyline points="7 7 17 7 17 17"></polyline>
-								</svg>
+								<svg class="work-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-out"></use></svg>
 							</div>
 						</a>
 
@@ -331,7 +334,7 @@
 							<div class="work-media duotone">
 								<div class="work-wash"></div>
 								<span class="work-tag" data-es="Sesión en vivo">Live session</span>
-								<span class="work-pill"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="8 5 19 12 8 19"></polygon></svg>8:49</span>
+								<span class="work-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-play-mark"></use></svg>8:49</span>
 								<picture>
 									<source type="image/avif" srcset="img/videos/cuerda-floja-4x5.avif 1x, img/videos/cuerda-floja-4x5@2x.avif 2x">
 									<source type="image/webp" srcset="img/videos/cuerda-floja-4x5.webp 1x, img/videos/cuerda-floja-4x5@2x.webp 2x">
@@ -343,18 +346,7 @@
 									<h3>Cuerda Floja, live</h3>
 									<p>Jazz standards &amp; originals / piano</p>
 								</div>
-								<svg
-									class="work-arrow"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-								>
-									<line x1="7" y1="17" x2="17" y2="7"></line>
-									<polyline points="7 7 17 7 17 17"></polyline>
-								</svg>
+								<svg class="work-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-out"></use></svg>
 							</div>
 						</a>
 
@@ -362,7 +354,7 @@
 							<div class="work-media square duotone">
 								<div class="work-wash"></div>
 								<span class="work-tag" data-es="Sesión en vivo">Live session</span>
-								<span class="work-pill"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="8 5 19 12 8 19"></polygon></svg>14:17</span>
+								<span class="work-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-play-mark"></use></svg>14:17</span>
 								<picture>
 									<source type="image/avif" srcset="img/videos/calle-autista-1x1.avif 1x, img/videos/calle-autista-1x1@2x.avif 2x">
 									<source type="image/webp" srcset="img/videos/calle-autista-1x1.webp 1x, img/videos/calle-autista-1x1@2x.webp 2x">
@@ -374,22 +366,10 @@
 									<h3>With Calle Autista</h3>
 									<p>Songs by Ivan Verdugo / xylophone</p>
 								</div>
-								<svg
-									class="work-arrow"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-								>
-									<line x1="7" y1="17" x2="17" y2="7"></line>
-									<polyline points="7 7 17 7 17 17"></polyline>
-								</svg>
+								<svg class="work-arrow" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-out"></use></svg>
 							</div>
 						</a>
 
-						<!-- TODO: replace with the YouTube channel URL once available. -->
 						<article class="work-archive banner">
 							<div class="archive-copy">
 								<h3 data-es="Más videos">More videos</h3>
@@ -398,18 +378,6 @@
 									over the years.
 								</p>
 							</div>
-							<svg
-								class="archive-arrow"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="1.6"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-							>
-								<line x1="5" y1="12" x2="19" y2="12"></line>
-								<polyline points="12 5 19 12 12 19"></polyline>
-							</svg>
 						</article>
 					</div>
 				</section>
@@ -429,22 +397,22 @@
 							<a class="method-card" href="#book" data-viewer="class" data-sheet="sheet-instrument" aria-haspopup="dialog" aria-controls="viewer">
 								<h3>01. Instrument lessons</h3>
 								<p>One-to-one, 45 minutes over video call. Piano, guitar and voice, beginner to intermediate.</p>
-								<span class="method-open" aria-hidden="true">View class<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
+								<span class="method-open" aria-hidden="true">View class<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></span>
 							</a>
 							<a class="method-card" href="#book" data-viewer="class" data-sheet="sheet-songwriting" aria-haspopup="dialog" aria-controls="viewer">
 								<h3>02. Songwriting</h3>
 								<p>Turn ideas into finished songs: chords, melody, lyrics and recording at home.</p>
-								<span class="method-open" aria-hidden="true">View class<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
+								<span class="method-open" aria-hidden="true">View class<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></span>
 							</a>
 							<a class="method-card" href="#book" data-viewer="class" data-sheet="sheet-kids" aria-haspopup="dialog" aria-controls="viewer">
 								<h3>03. Music for kids</h3>
 								<p>Playful lessons for primary-school students, with guides and quizzes.</p>
-								<span class="method-open" aria-hidden="true">View class<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
+								<span class="method-open" aria-hidden="true">View class<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></span>
 							</a>
 							<a class="method-card" href="#book" data-viewer="class" data-sheet="sheet-inclusive" aria-haspopup="dialog" aria-controls="viewer">
 								<h3>04. Inclusive music</h3>
 								<p>Seven years running group music workshops and theory lessons for children with ASD in an inclusive school.</p>
-								<span class="method-open" aria-hidden="true">View class<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
+								<span class="method-open" aria-hidden="true">View class<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></span>
 							</a>
 						</div>
 
@@ -471,7 +439,7 @@
 										<div><dt>Level</dt><dd>Beginner to intermediate</dd></div>
 										<div><dt>Language</dt><dd>ES / EN</dd></div>
 									</dl>
-									<a class="btn btn-solid class-cta" href="#book"><span data-es="Reservar esta clase">Book this class</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></a>
+									<a class="btn btn-solid class-cta" href="#book"><span data-es="Reservar esta clase">Book this class</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right-cta"></use></svg></a>
 									<p class="class-note" data-es="Desde $30 USD · 5% de descuento desde 5 clases, 10% desde 10.">From $30 USD · 5% off from 5 classes, 10% from 10.</p>
 								</div>
 							</article>
@@ -500,7 +468,7 @@
 										<div><dt>Level</dt><dd>Open level</dd></div>
 										<div><dt>Language</dt><dd>ES / EN</dd></div>
 									</dl>
-									<a class="btn btn-solid class-cta" href="#book"><span data-es="Reservar esta clase">Book this class</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></a>
+									<a class="btn btn-solid class-cta" href="#book"><span data-es="Reservar esta clase">Book this class</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right-cta"></use></svg></a>
 									<p class="class-note" data-es="Desde $30 USD · 5% de descuento desde 5 clases, 10% desde 10.">From $30 USD · 5% off from 5 classes, 10% from 10.</p>
 								</div>
 							</article>
@@ -529,7 +497,7 @@
 										<div><dt>Format</dt><dd>One-to-one</dd></div>
 										<div><dt>Language</dt><dd>Spanish</dd></div>
 									</dl>
-									<a class="btn btn-solid class-cta" href="#book"><span data-es="Reservar una clase">Book a class</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></a>
+									<a class="btn btn-solid class-cta" href="#book"><span data-es="Reservar una clase">Book a class</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right-cta"></use></svg></a>
 									<p class="class-note" data-es="Desde $30 USD · 5% de descuento desde 5 clases, 10% desde 10.">From $30 USD · 5% off from 5 classes, 10% from 10.</p>
 								</div>
 							</article>
@@ -558,7 +526,7 @@
 										<div><dt>Setting</dt><dd>Inclusive school</dd></div>
 										<div><dt>Language</dt><dd>Spanish</dd></div>
 									</dl>
-									<a class="btn btn-solid class-cta" href="#book"><span data-es="Preguntar por talleres">Ask about a workshop</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></a>
+									<a class="btn btn-solid class-cta" href="#book"><span data-es="Preguntar por talleres">Ask about a workshop</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-right-cta"></use></svg></a>
 									<p class="class-note" data-es="En persona, Concepción · Consultar disponibilidad.">In person, Concepción · Ask for availability.</p>
 								</div>
 							</article>
@@ -572,7 +540,7 @@
 					<div class="page-content contact-grid">
 						<div class="contact-left">
 							<div>
-								<a class="contact-open" href="img/neo-sol-jet.png" data-viewer="image"><img class="contact-portrait procedural-visual" src="img/neo-sol-jet.png" alt="Patricio on keyboards in teal stage light" width="424" height="638"></a>
+								<a class="contact-open" href="img/neo-sol-jet.jpg" data-viewer="image"><img class="contact-portrait procedural-visual" src="img/neo-sol-jet.jpg" alt="Patricio on keyboards in teal stage light" width="424" height="638" loading="lazy" decoding="async"></a>
 								<h2 data-es="Vamos a&lt;br&gt;tocar">Let's<br>Play</h2>
 								<p class="blurb">
 									I'm booking live dates in Chile: acoustic sets with guitar and
@@ -595,22 +563,28 @@
 								<div class="q-fields">
 									<input type="text" name="company" class="q-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
 									<div class="q-row">
+										<label class="sr-only" for="query-name">Name</label>
 										<input
 											type="text"
+											id="query-name"
 											name="name"
 											placeholder="NAME"
 											autocomplete="name"
 										>
+										<label class="sr-only" for="query-email">Email</label>
 										<input
 											type="email"
+											id="query-email"
 											name="email"
 											placeholder="EMAIL"
 											autocomplete="email"
 										>
 									</div>
 									<div class="q-msg">
+										<label class="sr-only" for="query-message">Class, day &amp; time?</label>
 										<input
 											type="text"
+											id="query-message"
 											name="message"
 											placeholder="CLASS, DAY &amp; TIME?"
 										>
@@ -638,25 +612,6 @@
 
 							<div class="contact-links">
 								<div class="socials">
-									<!-- TODO: replace with the Instagram URL once available. -->
-									<a href="#" aria-label="Instagram">
-										<span>Instagram</span>
-										<svg
-											viewBox="0 0 24 24"
-											fill="none"
-											stroke="currentColor"
-											stroke-width="1.8"
-											stroke-linecap="round"
-											stroke-linejoin="round"
-										>
-											<path
-												d="M7 17L17 7M7 7H17V17"
-												fill="none"
-												stroke="currentColor"
-												stroke-width="1.8"
-											/>
-										</svg>
-									</a>
 									<a href="mailto:patricioencaladar@gmail.com" aria-label="Email">
 										<span>patricioencaladar@gmail.com</span>
 										<svg
@@ -756,6 +711,7 @@
 			</div>
 		</dialog>
 
+		<script src="./i18n/es.js"></script>
 		<script src="./script.js"></script>
 		<script src="./vendor/piano/piano.js"></script>
 		<script type="module" src="./piano.js"></script>

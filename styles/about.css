@@ -1,0 +1,50 @@
+.intro {
+	background-color: var(--white);
+	color: var(--black);
+	border-top: 8px solid var(--hot-red);
+	padding-top: 56px;
+}
+
+.intro-wrap {
+	max-width: 820px;
+}
+
+.intro h2 {
+	font-weight: 900;
+	text-transform: uppercase;
+	line-height: 1.05;
+	letter-spacing: -0.02em;
+	font-size: clamp(1.8rem, 5vw, 3.2rem);
+	margin-bottom: 34px;
+}
+
+.intro h2 .accent {
+	color: var(--hot-red);
+	font-family: Georgia, serif;
+	font-style: italic;
+	text-transform: lowercase;
+	font-weight: 400;
+	letter-spacing: 0;
+}
+
+.intro-cols {
+	display: flex;
+	flex-direction: column;
+	gap: 26px;
+	font-family: var(--mono);
+	font-size: 0.86rem;
+	line-height: 1.7;
+}
+
+@media (min-width: 768px) {
+	.intro-cols {
+		flex-direction: row;
+		gap: 36px;
+	}
+}
+
+.intro-cols p {
+	flex: 1;
+}
+
+

@@ -1,0 +1,95 @@
+# Deploy, entorno y metadata
+
+Cómo se publica el sitio, qué variables necesita y qué se indexa.
+
+## Vercel (zero-config)
+
+- Deploy **zero-config**: preset Other, **sin build**. El proyecto vive en la cuenta de
+  Pato.
+- Vercel detecta `api/contact.js` y lo compila como función Node (`package.json` declara
+  `engines.node: 22.x` y la única dependencia es `nodemailer` 10.6.1).
+- `vercel.json` define:
+  - `cleanUrls: true` (sirve `/piano-lab/` sin `.html`); no afecta a `robots.txt` ni a
+    `sitemap.xml`.
+  - `Cache-Control: public, max-age=3600, stale-while-revalidate=86400` para `/img/(.*)`
+    y `/vendor/(.*)`.
+  - Headers de seguridad en `/(.*)`: `X-Content-Type-Options: nosniff`,
+    `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`
+    (`geolocation`, `microphone` y `camera` en `()`) y `X-Frame-Options: SAMEORIGIN`.
+  - Redirects `permanent: false` de `/refs/piano3d/toon.html` y `/refs/piano3d/toon` a
+    `/piano-lab/` (la URL histórica del prototipo).
+- `piano-lab/` se publica en `/piano-lab/` con **noindex**.
+
+## Qué excluye `.vercelignore`
+
+```
+refs/
+specs/
+docs/
+tools/
+.DS_Store
+.env
+.env.*
+AGENTS.md
+```
+
+- `refs/` (material de archivo), `specs/` y `docs/` no se sirven públicamente.
+- `tools/` (el dev server) tampoco.
+- `AGENTS.md` y los `.env*` no se publican.
+- `.gitignore` ignora `.env`, `.env.*` (con `!.env.example`), `node_modules/`,
+  `.vercel/`, `.DS_Store` y `refs/` (que queda fuera del versionado aunque viva en
+  disco).
+
+## Variables de entorno del formulario
+
+- `GMAIL_USER` — la cuenta de Pato (envía y recibe).
+- `GMAIL_APP_PASSWORD` — App Password de 16 caracteres, **no** la contraseña normal.
+- `CONTACT_TO` — opcional; por defecto `GMAIL_USER`.
+- Se cargan en Vercel → Settings → Environment Variables y **requieren redeploy**; nunca
+  se commitean.
+- El App Password se genera en https://myaccount.google.com/apppasswords y requiere 2FA
+  activa en la cuenta. Si se filtra, se revoca en la misma página.
+- Sin `GMAIL_APP_PASSWORD`, la función responde 500 y el cliente abre el `mailto` como
+  fallback.
+- Para probar el formulario en local hace falta `vercel dev` con `.env.local` (ignorado
+  por git) o las variables exportadas en la shell. El dev server propio no sirve
+  `/api/contact`.
+
+## `api/contact.js`
+
+- Solo `POST` (si no, 405 con `Allow: POST`).
+- Rate limit best-effort por IP (`x-forwarded-for` o el socket): **5 envíos por 10
+  minutos**, con 429 y `Retry-After`. Es por instancia: no se comparte entre instancias
+  serverless y se reinicia en cada cold start.
+- Cuerpo máximo **8 KB** (413 si se pasa) y JSON inválido → 400.
+- Valida nombre (≤100), email (≤200, con regex) y mensaje (≤2000, truncado); descarta el
+  honeypot `company` con un 200 silencioso.
+- Envía por Gmail SMTP (`smtp.gmail.com:465`, TLS) a `CONTACT_TO` o `GMAIL_USER`, con
+  `replyTo` del visitante, asunto `Class booking – <nombre>` y texto + HTML escapado.
+- Si el envío falla, responde 502 y el cliente cae al `mailto`.
+
+## SEO y metadata
+
+- `index.html` `<head>`: title/description, canonical
+  (`https://patricioencalada.vercel.app/`), robots, Open Graph y Twitter Card
+  (`summary_large_image`).
+- Imagen social `img/og.jpg` (1200×630): foto B&N de `img/6.jpg` + panel crimson con el
+  wordmark.
+- Favicons: `img/favicon.svg`, `img/favicon-32.png` y `img/apple-touch-icon.png`.
+- JSON-LD (`WebSite`, `Person`, `Service`, más la `EducationalOrganization` del
+  `alumniOf`) embebido en `index.html`; validar con el Rich Results Test después de cada
+  deploy.
+- `robots.txt` y `sitemap.xml` en la raíz; `robots.txt` incluye `Disallow: /piano-lab/`
+  (además del noindex del lab).
+- El toggle ES no cambia la URL, así que los metadatos sociales quedan en inglés; solo
+  `<title>` se traduce vía el diccionario `ES`.
+
+## Dominio propio
+
+Si el sitio pasa a un dominio propio, actualizar:
+
+- `canonical`
+- `og:url` y `og:image`
+- `twitter:image`
+- `sitemap.xml`
+- el `Sitemap:` de `robots.txt`

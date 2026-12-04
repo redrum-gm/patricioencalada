@@ -4,7 +4,7 @@
 |---|---|
 | Estado | v2.9 — implementado; pendiente revisión visual del usuario |
 | Fecha | 2026-12-04 |
-| Base | `specs/piano-hero-interactive.md` (histórica, superseded), `specs/piano-tracing-eval.md` (geometría del raster, histórica) y v1.0 de esta spec (raster como textura) |
+| Base | `specs/archive/piano-hero-interactive.md` (histórica, superseded), `specs/archive/piano-tracing-eval.md` (geometría del raster, histórica) y v1.0 de esta spec (raster como textura) |
 | Archivos | `piano.js`, `styles.css`, `index.html`, `script.js`, `vendor/three/`, `vendor/piano/`, `piano-lab/`, `vercel.json`, `THIRD_PARTY_NOTICES.md`, `AGENTS.md` |
 | Fuera de deploy | `refs/` (prototipos históricos: CSS 3D, three.js con raster y `toon.html`) y `specs/`; el laboratorio vivo es `piano-lab/` (publicado en `/piano-lab/`, noindex) |
 
