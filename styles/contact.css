@@ -76,13 +76,6 @@
 	line-height: 1.6;
 }
 
-.contact-btns {
-	display: flex;
-	flex-direction: column;
-	gap: 14px;
-	margin-top: 28px;
-}
-
 .btn {
 	padding: 14px 28px;
 	font-weight: 700;
@@ -104,16 +97,6 @@
 	background: var(--hot-red);
 }
 
-.btn-outline {
-	border: 2px solid var(--black);
-	color: var(--black);
-}
-
-.btn-outline:hover {
-	background: var(--black);
-	color: var(--white);
-}
-
 .contact-right {
 	border-left: 4px solid var(--black);
 	padding-left: 22px;
@@ -125,13 +108,13 @@
 	font-size: 0.66rem;
 	letter-spacing: 0.16em;
 	opacity: 0.7;
-	margin-bottom: 18px;
+	margin-bottom: 14px;
 }
 
 .q-fields {
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
+	gap: 14px;
 }
 
 .q-row {
@@ -140,7 +123,8 @@
 	gap: 16px;
 }
 
-.query input {
+.query input,
+.query textarea {
 	width: 100%;
 	background: transparent;
 	border: none;
@@ -153,49 +137,39 @@
 	transition: border-color 0.25s ease;
 }
 
-.query input::placeholder {
+.query textarea {
+	display: block;
+	line-height: 1.55;
+	resize: none;
+	overflow-y: auto;
+}
+
+.query input::placeholder,
+.query textarea::placeholder {
 	color: rgba(0, 0, 0, 0.4);
 	letter-spacing: 0.04em;
 }
 
-.query input:focus {
+.query input:focus,
+.query textarea:focus {
 	border-color: var(--black);
 }
 
-.q-msg {
-	position: relative;
-}
-
-.q-msg input {
-	padding-right: 30px;
-}
-
-.q-send {
-	position: absolute;
-	right: 0;
-	bottom: 8px;
-	color: var(--black);
-	transition: color 0.25s ease;
-}
-
-.q-send:hover {
-	color: var(--hot-red);
-}
-
-.q-send svg {
-	width: 17px;
-	height: 17px;
+.q-submit {
 	display: block;
+	width: 100%;
+	margin-top: 20px;
+}
+
+.q-submit:disabled {
+	opacity: 0.45;
+	cursor: default;
 }
 
 @media (hover: none) and (pointer: coarse) {
-	.query input {
+	.query input,
+	.query textarea {
 		font-size: 16px;
-	}
-	.q-send {
-		padding: 12px;
-		right: -12px;
-		bottom: -4px;
 	}
 }
 
@@ -209,11 +183,6 @@
 
 .q-note.is-ok {
 	color: var(--ink);
-}
-
-.q-send:disabled {
-	opacity: 0.45;
-	cursor: default;
 }
 
 .q-hp {
@@ -251,7 +220,8 @@
 	gap: 9px;
 }
 
-.socials a {
+.socials a,
+.socials button {
 	display: flex;
 	align-items: center;
 	gap: 9px;
@@ -264,7 +234,19 @@
 	transition: color 0.25s ease;
 }
 
-.socials a:hover {
+.socials button {
+	position: relative;
+	background: none;
+	border: 0;
+	padding: 0;
+	font-family: inherit;
+	line-height: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.socials a:hover,
+.socials button:hover {
 	color: var(--hot-red);
 }
 
@@ -273,12 +255,56 @@
 	height: 18px;
 }
 
+.copy-tip {
+	position: absolute;
+	left: 0;
+	bottom: calc(100% + 9px);
+	padding: 4px 8px;
+	background: var(--black);
+	color: var(--white);
+	font-family: var(--mono);
+	font-size: 0.58rem;
+	letter-spacing: 0.08em;
+	white-space: nowrap;
+	opacity: 0;
+	transform: translateY(4px);
+	pointer-events: none;
+	transition:
+		opacity 0.2s ease,
+		transform 0.2s ease;
+}
+
+.copy-tip::after {
+	content: "";
+	position: absolute;
+	top: 100%;
+	left: 10px;
+	border: 5px solid transparent;
+	border-top-color: var(--black);
+}
+
+.copy-tip.is-on {
+	opacity: 1;
+	transform: translateY(0);
+}
+
 .copyright {
 	font-family: var(--mono);
 	font-size: 0.6rem;
 	text-transform: uppercase;
 	opacity: 0.5;
 	line-height: 1.7;
+}
+
+.copyright a {
+	color: inherit;
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 2px;
+}
+
+.copyright a:hover {
+	color: var(--hot-red);
 }
 
 

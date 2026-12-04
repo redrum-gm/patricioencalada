@@ -109,9 +109,12 @@
   }
   apply(cur);
 
-  // The cover foot shows the current year so the copy never goes stale.
+  // The cover foot shows the current year so the copy never goes stale. It
+  // rolls to the next one in December, a month before the calendar does.
+  var now = new Date();
+  var liveYear = new Date(now.getFullYear(), now.getMonth() + 1, 1).getFullYear();
   document.querySelectorAll("[data-year]").forEach(el => {
-    el.textContent = new Date().getFullYear();
+    el.textContent = liveYear;
   });
 
   // --- media viewer ---------------------------------------------------------
@@ -518,8 +521,19 @@
       var el = form.querySelector('[name="' + n + '"]');
       return el ? el.value.trim() : "";
     };
-    var send = form.querySelector(".q-send");
+    var send = form.querySelector(".q-submit");
     var sending = false;
+    // The message box grows with its content, up to a scrollable cap.
+    var msg = form.querySelector('textarea[name="message"]');
+    var grow = () => {
+      if (!msg) return;
+      msg.style.height = "auto";
+      msg.style.height = Math.min(msg.scrollHeight + 2, 180) + "px";
+    };
+    if (msg) {
+      msg.addEventListener("input", grow);
+      grow();
+    }
     var setNote = function (key, ok) {
       note.textContent = tv(key);
       note.classList.toggle("is-ok", !!ok);
@@ -559,6 +573,7 @@
       }).then(res => {
         if (!res.ok) throw new Error("HTTP " + res.status);
         form.reset();
+        grow();
         setNote("Thanks! I'll get back to you soon.", true);
       }).catch(() => {
         setNote("Couldn't send. Opening your email app…");
@@ -567,6 +582,50 @@
         sending = false;
         if (send) send.disabled = false;
       });
+    });
+  }
+
+  // --- copy the footer email ------------------------------------------------
+  // The footer address copies instead of opening a mail client; the tip above it
+  // confirms the copy and clears itself, so nothing shifts on the page.
+  var copyBtn = document.querySelector("[data-copy]");
+  if (copyBtn) {
+    var copyTip = copyBtn.querySelector(".copy-tip");
+    var copyTimer;
+    var copyDone = () => {
+      if (copyTip) {
+        copyTip.textContent = tv("Copied");
+        copyTip.classList.add("is-on");
+      }
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => {
+        if (copyTip) {
+          copyTip.classList.remove("is-on");
+          copyTip.textContent = "";
+        }
+      }, 1600);
+    };
+    var copyFallback = value => {
+      var box = document.createElement("textarea");
+      box.value = value;
+      box.setAttribute("readonly", "");
+      box.style.position = "fixed";
+      box.style.opacity = "0";
+      document.body.appendChild(box);
+      box.select();
+      try {
+        if (document.execCommand("copy")) copyDone();
+      } finally {
+        document.body.removeChild(box);
+      }
+    };
+    copyBtn.addEventListener("click", () => {
+      var value = copyBtn.getAttribute("data-copy");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(value).then(copyDone, () => copyFallback(value));
+      } else {
+        copyFallback(value);
+      }
     });
   }
 })();

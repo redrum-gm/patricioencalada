@@ -44,7 +44,7 @@ specs/  refs/  docs/
 - `works.css` — `#videos`: `.works`, `.work*`, `.glow-orb`, stills, duotono y la franja
   "Más videos".
 - `method.css` — `#classes` (`.method*`) y `.method-cutout` (la silueta).
-- `contact.css` — `#live`, `#book`, `.btn*`, el formulario (`.query`, `.q-send`,
+- `contact.css` — `#live`, `#book`, `.btn*`, el formulario (`.query`, `.q-submit`,
   `.q-note`) y el `.fab`.
 - `viewer.css` — el `<dialog id="viewer">`, sus tres modos y los wrappers que convierten
   una imagen en link (`.contents-open`, `.contact-open`).

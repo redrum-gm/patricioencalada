@@ -114,16 +114,22 @@ El teclado y el laboratorio viven en `docs/piano.md`.
   `.contact-grid` toma `flex: 1`.
 - Dos columnas (1fr/1fr en 768–1023 y 1.2fr/0.8fr desde 1024) y una fila de pie
   full-width.
-- Desde 1024 la foto (220×290) y el copy van lado a lado y centrados; el form + botones
-  viven en `.contact-right` con la regla de 4px a la izquierda, y los links/copyright
-  forman la franja al pie con `border-top` (socials a la izquierda, copyright a la
-  derecha desde 768).
+- Desde 1024 la foto (220×290) y el copy van lado a lado y centrados; el form vive en
+  `.contact-right` con la regla de 4px a la izquierda, y los links/copyright forman la
+  franja al pie con `border-top` (socials a la izquierda, copyright a la derecha desde
+  768).
 - Bajo 768 el grid es una columna y todo se apila.
 
 ### Formulario
 
 - `#query-form` hace `POST /api/contact` con `name`, `email`, `message` y el honeypot
-  `company` (que la función descarta).
+  `company` (que la función descarta). El submit es el botón sólido "Book a class"
+  (`.q-submit`), de ancho completo; no hay botones `mailto:` aparte, el correo del pie
+  es la alternativa.
+- `message` es un `<textarea rows="3">` que crece con el contenido (`input`) hasta
+  180 px y después scrollea; se recalcula al limpiar el form después de un envío.
+- Los placeholders son `NAME`, `EMAIL` y un ejemplo en el mensaje
+  ("E.G. PIANO LESSONS, TUESDAYS AFTER 6PM"). Las etiquetas son `.sr-only`.
 - Valida en cliente nombre y email con la misma forma de regex que la función; mientras
   envía, deshabilita el botón y evita doble submit.
 - Los mensajes de estado van a `#q-note` (clase `is-ok` cuando sale bien) y se traducen
@@ -132,18 +138,22 @@ El teclado y el laboratorio viven en `docs/piano.md`.
 - Si el POST falla, cae a
   `mailto:patricioencaladar@gmail.com?subject=Class booking – <nombre>&body=…` con
   nombre, email y mensaje en el cuerpo.
-- En punteros coarse los inputs suben a 16px (evita el auto-zoom de iOS) y el send tiene
-  un hit area de 41px.
+- En punteros coarse los campos suben a 16px para evitar el auto-zoom de iOS.
 - El servidor está en `docs/deploy.md` y `api/contact.js`.
 - Todas las direcciones visibles y los `mailto:` del sitio usan
   `patricioencaladar@gmail.com`; la única referencia vieja a `patosnw@gmail.com` queda
   en `refs/` (material de archivo, fuera del deploy).
+- El correo del pie (`.socials`) no es un `mailto:`: es un `button` que copia la
+  dirección con `navigator.clipboard` (fallback `execCommand`) y muestra el tooltip
+  `.copy-tip` (`role="status"`) con "Copied" / "Copiado", que se limpia solo a los
+  1.6 s. El `mailto:` solo queda en el fallback del formulario.
 
 ## Año dinámico
 
 - El año de "Available for live dates" en el cover no se edita a mano: `<span
-  data-year>` lo rellena `script.js` con `new Date().getFullYear()`.
-- El valor del HTML es solo el fallback sin JS.
+  data-year>` lo rellena `script.js` con el año de la fecha actual + 1 mes, así que
+  en diciembre ya muestra el año siguiente (`new Date(y, m + 1, 1).getFullYear()`).
+- El valor del HTML es solo el fallback sin JS, y debe ir con el año que toca hoy.
 
 ## Anillado entre secciones
 

@@ -85,6 +85,7 @@
 				"addressCountry": "CL"
 			},
 			"knowsAbout": ["Piano", "Jazz piano", "Guitar", "Singing", "Songwriting", "Music theory", "Music education"],
+			"sameAs": ["https://www.instagram.com/patricio.encaladar/"],
 			"alumniOf": {
 				"@type": "EducationalOrganization",
 				"name": "Conservatorio Laurencia Contreras"
@@ -115,6 +116,7 @@
 			<symbol id="icon-arrow-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></symbol>
 			<symbol id="icon-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></symbol>
 			<symbol id="icon-arrow-right-cta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></symbol>
+			<symbol id="icon-instagram" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></symbol>
 		</svg>
 		<div class="grain"></div>
 
@@ -155,7 +157,7 @@
 					<div class="page-content cover-foot">
 						<div>Concepción, Chile<br>Classes online</div>
 						<div class="right">
-							Available for live dates <span data-year>2026</span>
+							Available for live dates <span data-year>2027</span>
 							<div class="cover-tools" id="cover-tools">
 								<label class="cover-select" id="sound-picker" hidden>
 									<select id="sound-select" aria-label="Piano sound" title="Piano sound">
@@ -555,7 +557,7 @@
 
 						<div class="contact-right" id="book">
 							<form class="query" id="query-form" novalidate>
-								<p class="q-label">Book a class · $30 / 30 min</p>
+								<p class="q-label">Book a class</p>
 								<div class="q-fields">
 									<input type="text" name="company" class="q-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
 									<div class="q-row">
@@ -576,48 +578,22 @@
 											autocomplete="email"
 										>
 									</div>
-									<div class="q-msg">
-										<label class="sr-only" for="query-message">Class, day &amp; time?</label>
-										<input
-											type="text"
-											id="query-message"
-											name="message"
-											placeholder="CLASS, DAY &amp; TIME?"
-										>
-										<button
-											class="q-send"
-											type="submit"
-											aria-label="Send query"
-										>
-											<svg
-												viewBox="0 0 24 24"
-												fill="none"
-												stroke="currentColor"
-												stroke-width="2"
-												stroke-linecap="round"
-												stroke-linejoin="round"
-											>
-												<line x1="22" y1="2" x2="11" y2="13"></line>
-												<polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-											</svg>
-										</button>
-									</div>
+									<label class="sr-only" for="query-message">Message</label>
+									<textarea
+										id="query-message"
+										name="message"
+										rows="3"
+										placeholder="E.G. PIANO LESSONS, TUESDAYS AFTER 6PM"
+									></textarea>
 									<p class="q-note" id="q-note" role="status"></p>
 								</div>
+								<button class="btn btn-solid q-submit" type="submit">Book a class</button>
 							</form>
-
-							<div class="contact-btns">
-								<a class="btn btn-solid" href="mailto:patricioencaladar@gmail.com?subject=Class%20booking">Book a class</a>
-								<a class="btn btn-outline" href="mailto:patricioencaladar@gmail.com"
-									>Email me</a
-								>
-							</div>
 						</div>
 
 						<div class="contact-links">
 							<div class="socials">
-								<a href="mailto:patricioencaladar@gmail.com" aria-label="Email">
-									<span>patricioencaladar@gmail.com</span>
+								<button type="button" data-copy="patricioencaladar@gmail.com" aria-label="Copy email patricioencaladar@gmail.com">
 									<svg
 										viewBox="0 0 24 24"
 										fill="none"
@@ -625,17 +601,23 @@
 										stroke-width="2"
 										stroke-linecap="round"
 										stroke-linejoin="round"
+										aria-hidden="true"
 									>
 										<rect x="2" y="4" width="20" height="16" rx="2"></rect>
 										<polyline points="22,6 12,13 2,6"></polyline>
 									</svg>
+									<span>patricioencaladar@gmail.com</span>
+									<span class="copy-tip" role="status"></span>
+								</button>
+								<a href="https://www.instagram.com/patricio.encaladar/" target="_blank" rel="noopener" aria-label="Instagram">
+									<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-instagram"></use></svg>
+									<span>patricio.encaladar</span>
 								</a>
 							</div>
 
 							<p class="copyright">
 								© Patricio Encalada. Concepción, Chile.<br>
-								Classes online worldwide.<br>
-								patricioencaladar@gmail.com
+								Built by <a href="https://www.theappfactory.cl/" target="_blank" rel="noopener">The App Factory</a>
 							</p>
 						</div>
 					</div>

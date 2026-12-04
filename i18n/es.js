@@ -82,20 +82,20 @@ window.ES = {
 
   // --- live / booking ---
   "I'm booking live dates in Chile: acoustic sets with guitar and voice, jazz piano, and keys with bands. Online classes are $30 USD for 30 minutes — 5% off when you book 5 or more, 10% off from 10.": "Estoy agendando fechas en vivo en Chile: sets acústicos con guitarra y voz, piano de jazz y teclados con bandas. Las clases online son $30 USD por 30 minutos — 5% de descuento desde 5 clases, 10% desde 10.",
-  "Book a class": "Reserva una clase",
-  "Email me": "Escríbeme",
-  "Book a class · $30 / 30 min": "Reserva una clase · $30 / 30 min",
   "Email": "Email",
+  "Copy email patricioencaladar@gmail.com": "Copiar correo patricioencaladar@gmail.com",
+  "Copied": "Copiado",
+  "Instagram": "Instagram",
   "© Patricio Encalada. Concepción, Chile.": "© Patricio Encalada. Concepción, Chile.",
-  "Classes online worldwide.": "Clases online para todo el mundo.",
+  "Built by": "Creado por",
 
   // --- form ---
   "NAME": "NOMBRE",
   "EMAIL": "CORREO",
-  "CLASS, DAY & TIME?": "¿CLASE, DÍA Y HORA?",
+  "E.G. PIANO LESSONS, TUESDAYS AFTER 6PM": "EJ. CLASES DE PIANO, MARTES DESPUÉS DE LAS 18:00",
   "Name": "Nombre",
-  "Class, day & time?": "¿Clase, día y hora?",
-  "Send query": "Enviar consulta",
+  "Message": "Mensaje",
+  "Book a class": "Reserva una clase",
   "Back to contents": "Volver al índice",
   "Please add a name & email.": "Agrega un nombre y un correo.",
   "That email looks off.": "Ese correo no parece válido.",
