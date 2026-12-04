@@ -20,7 +20,10 @@
         (C2–B5); <strong>Recorte</strong> corta a mitad de tecla como el póster y
         <strong>Tapas</strong> cierra los extremos. Los <strong>presets</strong>
         guardan un juego de teclas completo. Cuando te guste, usa
-        <strong>Copiar ajustes</strong> y mándame el objeto.
+        <strong>Copiar ajustes</strong> y mándame el objeto. En el <strong>pie del
+        póster</strong> el play arranca el tema, los dos rótulos eligen tema y
+        sonido, y el último icono muestra las letras de las teclas; el audio se
+        silencia desde el panel de abajo. El panel queda para ajustar el teclado.
       </p>
     </header>
 
@@ -29,7 +32,43 @@
         <p class="poster-kicker">Pianist · Songwriter · Teacher</p>
         <h2 class="poster-title">Patricio<br>Encalada</h2>
         <p class="poster-sub">Live shows in Chile &amp; online classes</p>
-        <p class="poster-foot">Concepción, Chile · Classes online</p>
+        <div class="poster-foot">
+          <span>Concepción, Chile · Classes online</span>
+          <div class="poster-tools" id="poster-tools" role="group" aria-label="Controles del piano">
+            <label class="poster-select">
+              <select id="sound-select" aria-label="Sonido">
+                <option value="piano">Yamaha CF-3</option>
+                <option value="rhodes">Rhodes</option>
+                <option value="hammond">Hammond</option>
+              </select>
+            </label>
+            <label class="poster-select">
+              <select id="music-track" aria-label="Música de fondo">
+                <option value="gymnopedie" selected>Gymnopédie No. 1</option>
+                <option value="clairdelune">Clair de Lune</option>
+                <option value="traumerei">Träumerei</option>
+                <option value="bach846">Preludio BWV 846</option>
+                <option value="chopin284">Preludio Op. 28 No. 4</option>
+                <option value="furelise">Für Elise</option>
+                <option value="">Sin música</option>
+              </select>
+            </label>
+            <button type="button" class="poster-tool" id="music-toggle" aria-pressed="false" aria-label="Reproducir música" title="Reproducir música" disabled>
+              <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5.5v13l11-6.5z"/>
+              </svg>
+              <svg class="icon-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="7" y="7" width="10" height="10" rx="1"/>
+              </svg>
+            </button>
+            <button type="button" class="poster-tool" id="letters-toggle" aria-pressed="false" aria-label="Letras de las teclas" title="Letras de las teclas">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3.5" y="6" width="17" height="12" rx="2.2"/>
+                <path d="M7 10h.01M10 10h.01M13 10h.01M16.5 10h.01M7 13.5h.01M10 13.5h.01M13 13.5h.01M16.5 13.5h.01M8.5 16.5h7"/>
+              </svg>
+            </button>
+          </div>
+        </div>
       </div>
       <div class="keys" id="keys">
         <img src="../img/piano-keys.jpg" alt="" width="1600" height="393">
@@ -61,34 +100,34 @@
         <legend>Cámara</legend>
         <label class="control">
           <span>Elevación</span>
-          <output id="elevation-value">28°</output>
-          <input id="elevation" type="range" min="14" max="58" step="1" value="28">
+          <output id="elevation-value">58°</output>
+          <input id="elevation" type="range" min="14" max="58" step="1" value="58">
         </label>
         <label class="control">
           <span>Campo de visión</span>
-          <output id="fov-value">34° · 73%</output>
-          <input id="fov" type="range" min="12" max="80" step="1" value="34">
+          <output id="fov-value">28° · 6%</output>
+          <input id="fov" type="range" min="12" max="80" step="1" value="28">
         </label>
         <label class="control">
           <span>Recorte</span>
           <output id="bleed-value">0.00</output>
           <input id="bleed" type="range" min="0" max="1" step="0.05" value="0">
         </label>
-        <label class="check"><input id="caps" type="checkbox" checked> Tapas en los extremos</label>
+        <label class="check"><input id="caps" type="checkbox"> Tapas en los extremos</label>
       </fieldset>
 
       <fieldset class="group">
         <legend>Rango</legend>
         <div class="range-row">
           <button id="oct-down" type="button" class="btn-step" aria-label="Una octava abajo">◀ 8va</button>
-          <output id="range-value">C2 – B4 · 21 teclas</output>
+          <output id="range-value">C2 – B5 · 28 teclas</output>
           <button id="oct-up" type="button" class="btn-step" aria-label="Una octava arriba">8va ▶</button>
         </div>
         <div class="chips" role="group" aria-label="Octavas visibles">
           <button type="button" class="chip" data-octaves="1">1 octava</button>
           <button type="button" class="chip" data-octaves="2">2 octavas</button>
-          <button type="button" class="chip is-active" data-octaves="3">3 octavas</button>
-          <button type="button" class="chip" data-octaves="4">4 octavas</button>
+          <button type="button" class="chip" data-octaves="3">3 octavas</button>
+          <button type="button" class="chip is-active" data-octaves="4">4 octavas</button>
         </div>
         <span class="hint">El rango llega hasta B5: el sampler no pasa de ahí.</span>
       </fieldset>
@@ -97,53 +136,53 @@
         <legend>Teclas</legend>
         <label class="control">
           <span>Teclas</span>
-          <output id="count-value">21</output>
-          <input id="count" type="range" min="7" max="28" step="1" value="21">
+          <output id="count-value">28</output>
+          <input id="count" type="range" min="7" max="28" step="1" value="28">
         </label>
         <label class="control">
           <span>Profundidad</span>
-          <output id="depth-value">6.0</output>
-          <input id="depth" type="range" min="1.6" max="8" step="0.1" value="6">
+          <output id="depth-value">4.4</output>
+          <input id="depth" type="range" min="1.6" max="8" step="0.1" value="4.4">
         </label>
         <label class="control">
           <span>Canto</span>
-          <output id="thickness-value">0.70</output>
-          <input id="thickness" type="range" min="0.3" max="1.4" step="0.01" value="0.7">
+          <output id="thickness-value">0.96</output>
+          <input id="thickness" type="range" min="0.3" max="1.4" step="0.01" value="0.96">
         </label>
         <label class="control">
           <span>Alto de negra</span>
-          <output id="black-height-value">0.55</output>
-          <input id="black-height" type="range" min="0.25" max="0.75" step="0.01" value="0.55">
+          <output id="black-height-value">0.58</output>
+          <input id="black-height" type="range" min="0.25" max="0.75" step="0.01" value="0.58">
         </label>
         <label class="control">
           <span>Ancho de negra</span>
-          <output id="black-width-value">0.56</output>
-          <input id="black-width" type="range" min="0.4" max="0.72" step="0.01" value="0.56">
+          <output id="black-width-value">0.58</output>
+          <input id="black-width" type="range" min="0.4" max="0.72" step="0.01" value="0.58">
         </label>
         <label class="control">
           <span>Largo de negra</span>
-          <output id="black-depth-value">0.58</output>
-          <input id="black-depth" type="range" min="0.4" max="0.82" step="0.01" value="0.58">
+          <output id="black-depth-value">0.62</output>
+          <input id="black-depth" type="range" min="0.4" max="0.82" step="0.01" value="0.62">
         </label>
         <label class="control">
           <span>Tinta</span>
-          <output id="ink-value">0.065</output>
-          <input id="ink" type="range" min="0" max="0.12" step="0.005" value="0.065">
+          <output id="ink-value">0.045</output>
+          <input id="ink" type="range" min="0" max="0.12" step="0.005" value="0.045">
         </label>
         <label class="control">
           <span>Bisel</span>
-          <output id="bevel-value">0.022</output>
-          <input id="bevel" type="range" min="0" max="0.08" step="0.002" value="0.022">
+          <output id="bevel-value">0.050</output>
+          <input id="bevel" type="range" min="0" max="0.08" step="0.002" value="0.05">
         </label>
         <label class="control">
           <span>Redondeo</span>
-          <output id="radius-value">0.050</output>
-          <input id="radius" type="range" min="0" max="0.12" step="0.005" value="0.05">
+          <output id="radius-value">0.085</output>
+          <input id="radius" type="range" min="0" max="0.12" step="0.005" value="0.085">
         </label>
         <label class="control">
           <span>Presión</span>
-          <output id="press-value">1.37°</output>
-          <input id="press" type="range" min="0" max="3" step="0.01" value="1.37">
+          <output id="press-value">3.00°</output>
+          <input id="press" type="range" min="0" max="3" step="0.01" value="3">
         </label>
       </fieldset>
 
@@ -179,10 +218,10 @@
         <legend>Letras y sombra</legend>
         <label class="control">
           <span>Tamaño de letra</span>
-          <output id="letter-value">0.42</output>
-          <input id="letter" type="range" min="0.2" max="0.5" step="0.01" value="0.42">
+          <output id="letter-value">0.44</output>
+          <input id="letter" type="range" min="0.2" max="0.5" step="0.01" value="0.44">
         </label>
-        <label class="check"><input id="letters" type="checkbox"> Letras siempre visibles</label>
+        <label class="check" hidden><input id="letters" type="checkbox"> Letras siempre visibles</label>
         <label class="check"><input id="shadow" type="checkbox" checked> Sombra de contacto</label>
       </fieldset>
 
@@ -190,20 +229,22 @@
         <legend>Layout</legend>
         <label class="control">
           <span>Salida lateral</span>
-          <output id="spill-x-value">116 px</output>
-          <input id="spill-x" type="range" min="0" max="320" step="4" value="116">
+          <output id="spill-x-value">84 px</output>
+          <input id="spill-x" type="range" min="0" max="320" step="4" value="84">
         </label>
         <label class="control">
           <span>Salida inferior</span>
-          <output id="spill-y-value">72 px</output>
-          <input id="spill-y" type="range" min="0" max="160" step="4" value="72">
+          <output id="spill-y-value">40 px</output>
+          <input id="spill-y" type="range" min="0" max="160" step="4" value="40">
         </label>
       </fieldset>
 
       <fieldset class="group">
         <legend>Audio</legend>
-        <label class="check"><input id="sound" type="checkbox" checked> Audio</label>
-        <span class="hint" id="status">Cargando samples…</span>
+        <label class="check"><input id="sound" type="checkbox" checked> Sonido del teclado y la música</label>
+        <span class="hint" id="status">Cargando Yamaha CF-3…</span>
+        <span class="hint">Piano: Maestro Concert Grand (Yamaha CF-3) de Mats Helgesson, CC BY 4.0. Rhodes: jRhodes3c de Jeff Learman, CC BY 4.0. Hammond: FreePats Drawbar Organ, CC0. La música usa el sonido elegido.</span>
+        <span class="hint" id="music-status">Sin música de fondo.</span>
         <span class="hint">El teclado de la computadora también toca (1–0, Q–P, A–L, Z–M; Shift para las negras).</span>
       </fieldset>
 
@@ -223,9 +264,13 @@
     </div>
 
     <p class="credit">
-      three.js r186 (MIT) · samples de
+      three.js r186 (MIT) · piano:
       <a href="https://github.com/musictheory/piano.js">musictheory/piano.js</a>
-      (MIT) / grabaciones de Mats Helgesson (CC BY 4.0)
+      (MIT) / Maestro Concert Grand (Yamaha CF-3) de Mats Helgesson (CC BY 4.0) ·
+      Rhodes: jRhodes3c de Jeff Learman (CC BY 4.0) ·
+      Hammond: FreePats Drawbar Organ (CC0) · música: Satie, Debussy, Schumann,
+      Bach, Chopin y Beethoven (dominio público), secuencias desde MIDI de
+      Mutopia y Wikimedia Commons.
     </p>
   </main>
 

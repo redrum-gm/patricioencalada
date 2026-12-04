@@ -85,9 +85,54 @@ Copyright (c) 2007 Mats Helgesson.
 
 `vendor/piano/piano.mp3` contains the piano samples from that project,
 licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-The recordings are by Mats Helgesson. Attribution: piano samples by Mats
-Helgesson, via [musictheory/piano.js](https://github.com/musictheory/piano.js),
-CC BY 4.0.
+The recordings are by Mats Helgesson (a Yamaha CF-3 grand piano). Attribution:
+piano samples by Mats Helgesson, via
+[musictheory/piano.js](https://github.com/musictheory/piano.js), CC BY 4.0.
+
+## Piano lab background sequences
+
+`vendor/tracks.js` contains note sequences (no audio recordings) for six
+public-domain compositions, played through the sampled piano:
+
+- Erik Satie, *Gymnopédie No. 1*, derived from
+  [gymnopedie_1.mid](https://www.mutopiaproject.org/ftp/SatieE/gymnopedie_1/gymnopedie_1.mid)
+  on the Mutopia Project (typeset by Evin Robertson, public domain).
+- Ludwig van Beethoven, *Für Elise* (WoO 59), derived from
+  [File:Für Elise.mid](https://commons.wikimedia.org/wiki/File:F%C3%BCr_Elise.mid)
+  by Michael Bednarek on Wikimedia Commons (public domain).
+- Claude Debussy, *Clair de Lune* (the first 16 bars), derived from
+  [debussy_Ste_Bergamesq_Clair.mid](https://www.mutopiaproject.org/ftp/DebussyC/L75/debussy_Ste_Bergamesq_Clair/debussy_Ste_Bergamesq_Clair.mid)
+  on the Mutopia Project (typeset by Keith OHara, public domain).
+- Robert Schumann, *Träumerei* (Kinderszenen Op. 15 No. 7), derived from
+  [SchumannOp15No07.mid](https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No07/SchumannOp15No07.mid)
+  on the Mutopia Project (typeset by Ying-Chun Liu, public domain).
+- Johann Sebastian Bach, *Preludio en Do mayor* (BWV 846), derived from
+  [wtk1-prelude1.mid](https://www.mutopiaproject.org/ftp/BachJS/BWV846/wtk1-prelude1/wtk1-prelude1.mid)
+  on the Mutopia Project (typeset by Tobias Erbsland, public domain).
+- Frédéric Chopin, *Preludio Op. 28 No. 4*, derived from
+  [Chop-28-4.mid](https://www.mutopiaproject.org/ftp/ChopinFF/O28/Chop-28-4/Chop-28-4.mid)
+  on the Mutopia Project (typeset by Magnus Lewis-Smith, public domain).
+
+The Rhodes and Hammond sounds in the lab are sampled; their sources are listed
+below.
+
+## Piano lab Rhodes samples
+
+`vendor/samples/rhodes.mp3` and `vendor/samples/rhodes.json` are derived
+from **jRhodes3c** (1977 Rhodes Mark I Stage 73) by Jeffrey Learman, used under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Attribution:
+jRhodes3d — <https://github.com/sfzinstruments/jlearman.jRhodes3d>.
+
+The sprite uses the mono, looped FLAC samples from the 73–95 velocity layer,
+concatenated into one MP3 with the same zone format as the piano.
+
+## Piano lab Hammond samples
+
+`vendor/samples/hammond.mp3` and `vendor/samples/hammond.json` are derived
+from the [Keyboardia](https://github.com/adewale/keyboardia) conversion of the
+FreePats **Drawbar Organ Emulation** (setBfree) bank, released under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Source:
+<https://freepats.zenvoid.org/Organ/electric-organ.html>.
 
 ## PianoKeys (no longer used)
 

@@ -362,6 +362,10 @@ function Voice(key, velocity, timeOffset, instrument, zone)
 
 Voice.prototype.stop = function(arg0)
 {
+    if (!this._finalNode) {
+        return;
+    }
+
     var when    = (arg0 || 0);
     var release = (this._release || 0);
 
@@ -376,6 +380,10 @@ Voice.prototype.stop = function(arg0)
     }
 
     setTimeout(function() {
+        if (!this._finalNode) {
+            return;
+        }
+
         this._sourceNode.disconnect();
         this._decayNode.disconnect();
         this._finalNode.disconnect();

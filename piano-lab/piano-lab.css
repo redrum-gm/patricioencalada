@@ -3,8 +3,8 @@
   --crimson: #c83d32;
   --paper: #f2f0eb;
   --noise: none;
-  --spill-x: 100px;
-  --spill-y: 72px;
+  --spill-x: 84px;
+  --spill-y: 40px;
 }
 
 * {
@@ -116,12 +116,146 @@ h1 {
 }
 
 .poster-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
   margin: 0;
   padding: 18px 0 22px;
-  border-top: 1px solid rgba(0, 0, 0, 0.22);
   font-size: 0.62rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+}
+
+.poster-tools {
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  margin-left: auto;
+}
+
+/* One 24px box per control, so icons and labels share the same baseline and
+   the same gap: the row reads as a single line of type. */
+.poster-tool {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.poster-tool:hover,
+.poster-tool:focus-visible {
+  opacity: 0.9;
+}
+
+.poster-tool:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.poster-tool[aria-pressed="true"] {
+  opacity: 0.8;
+}
+
+.poster-tool:disabled,
+.poster-tool:disabled:hover {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.poster-tool svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+.poster-tool .icon-stop {
+  display: none;
+}
+
+.poster-tool[aria-pressed="true"] .icon-play {
+  display: none;
+}
+
+.poster-tool[aria-pressed="true"] .icon-stop {
+  display: block;
+}
+
+/* The label is the control: a native select wearing the poster's type, so the
+   current song and sound are readable without a chevron or a hidden menu. */
+.poster-select {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.poster-select select {
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  /* A select is as wide as its longest option, so the label is pushed to the
+     right edge to keep the gap to the next control even. */
+  text-align: right;
+  text-align-last: right;
+  opacity: 0.5;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  color-scheme: dark;
+}
+
+.poster-select select:hover,
+.poster-select select:focus-visible {
+  opacity: 0.95;
+}
+
+/* Chrome marks a select as :focus-visible even on click, and the ring would
+   draw the box, which is wider than the label: focus shows as full opacity. */
+.poster-select select:focus {
+  outline: none;
+}
+
+.poster-select select:focus-visible {
+  opacity: 1;
+}
+
+@media (pointer: coarse) {
+  .poster-tools {
+    gap: 10px;
+  }
+
+  .poster-tool {
+    width: 36px;
+    height: 36px;
+  }
+
+  .poster-tool svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .poster-select select {
+    height: 36px;
+    font-size: 16px;
+    letter-spacing: 0.04em;
+  }
 }
 
 /* --- the keyboard escapes the poster ----------------------------------- */
@@ -256,6 +390,10 @@ h1 {
   cursor: pointer;
 }
 
+.check[hidden] {
+  display: none;
+}
+
 .check input {
   accent-color: var(--crimson);
 }
@@ -331,6 +469,14 @@ h1 {
 .chip--saved .chip-label.is-active {
   background: var(--crimson);
   color: #fff;
+}
+
+.chip--pinned {
+  border-style: dashed;
+}
+
+.chip--pinned .chip-label {
+  padding-right: 10px;
 }
 
 .range-row {
@@ -443,6 +589,13 @@ button {
 
 .btn-secondary:hover {
   border-color: var(--paper);
+}
+
+.btn-secondary:disabled,
+.btn-secondary:disabled:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+  opacity: 0.4;
+  cursor: default;
 }
 
 .copy-status {
