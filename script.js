@@ -180,6 +180,10 @@
     }
     var media = viewerBody.firstElementChild;
     if (!media) return;
+    // An image that has not decoded yet has no intrinsic size: its box is just
+    // the 2px border. Measuring it would pin the inner to 2px, and max-width
+    // would then clamp the photo to that for good.
+    if (media.tagName === "IMG" && !media.naturalWidth) return;
     var w = media.getBoundingClientRect().width;
     if (w > 0) viewerInner.style.width = Math.ceil(w) + "px";
   }
@@ -210,7 +214,11 @@
       img.className = "viewer-img";
       img.setAttribute("alt", triggerAlt(a));
       img.setAttribute("src", a.getAttribute("href"));
-      img.addEventListener("load", syncInnerWidth);
+      // Only this image may size the bar: a late load from a photo the user
+      // already stepped past would otherwise measure the wrong one.
+      img.addEventListener("load", () => {
+        if (viewerBody.firstElementChild === img) syncInnerWidth();
+      });
       viewerBody.appendChild(img);
       if (img.complete) syncInnerWidth();
     }
@@ -303,6 +311,9 @@
     render();
     if (typeof viewer.showModal === "function") viewer.showModal();
     else viewer.setAttribute("open", "");
+    // A cached image may have finished before the dialog was visible, when the
+    // measure was 0; size the bar now that it has a layout box.
+    syncInnerWidth();
     document.body.classList.add("viewer-open");
     if (viewerClose && viewerClose.focus) viewerClose.focus();
   }
