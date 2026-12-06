@@ -194,7 +194,14 @@ La tabla calibrada del raster queda como referencia histórica en
   `#music-track`, `#music-toggle` y `#letters-toggle`, todos **ocultos hasta que la
   escena 3D arranca**.
 - Sonido y tema son `<select>` nativos vestidos con la tipografía del cover; el
-  play/stop y las letras son iconos de 24px.
+  play/stop y las letras son iconos de 24px (32px en touch).
+- En mobile (≤767px) el botón de letras **no se muestra**, y tampoco en cualquier
+  pantalla touch: mapea el teclado físico, que un teléfono no tiene. En mobile la
+  fila tampoco envuelve: los selects se encogen (`min-width: 0`) y el preludio se
+  abrevia `Op. 28/4` para que el `<select>` no reserve el ancho de su nombre
+  completo.
+- En mobile (≤767px) el pie se lee en tres líneas: `Concepción, Chile · Clases
+  online` (el `·` del kicker), la fecha y los controles.
 - El **mute del hero se quitó**: el visitante silencia el teclado con el volumen del
   dispositivo.
 

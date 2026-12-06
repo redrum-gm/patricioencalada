@@ -244,6 +244,12 @@
 	text-align: right;
 }
 
+/* Two lines on the poster; on mobile the two spans join into one line
+   (contents.css). */
+.foot-place span {
+	display: block;
+}
+
 /* The keybed is a little wider than the cover on each side and drops below it,
    so the keys spill onto the dark page without becoming a full-width band. */
 .cover-keys {

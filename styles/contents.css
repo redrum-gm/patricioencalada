@@ -103,20 +103,55 @@
 	.cover-select select {
 		height: 32px;
 	}
+	/* The letters map the computer keyboard; a touch screen has none. */
+	#letters-toggle {
+		display: none;
+	}
+	#music-toggle:not([aria-pressed="true"]) {
+		opacity: 0.85;
+	}
+	#music-toggle[aria-pressed="true"] {
+		opacity: 0.95;
+	}
 }
 
-/* The controls are a full row now, so the foot stacks before it runs out of
-   width. */
+/* The foot stacks on mobile: the place and the date are two lines of the same
+   width, and the controls fit in one row. The letters button is gone on touch
+   and the select no longer reserves its longest option, which is what pushed
+   the row past the content width. */
 @media (max-width: 767px) {
 	.cover-foot {
 		flex-direction: column;
-		gap: 14px;
+		gap: 6px;
+	}
+	.foot-place {
+		opacity: 0.72;
+	}
+	.foot-place span {
+		display: inline;
+	}
+	.foot-place span + span::before {
+		content: " · ";
 	}
 	.cover-foot .right {
 		text-align: left;
 	}
 	.cover-tools {
+		flex-wrap: nowrap;
 		justify-content: flex-start;
+		gap: 10px;
+		margin-top: 8px;
+	}
+	.cover-select {
+		flex: 0 1 auto;
+		min-width: 0;
+	}
+	.cover-select select {
+		max-width: 100%;
+		min-width: 0;
+	}
+	#letters-toggle {
+		display: none;
 	}
 }
 

@@ -15,7 +15,7 @@ window.ES = {
   "Play music": "Reproducir música",
   "No music": "Sin música",
   "Prelude BWV 846": "Preludio BWV 846",
-  "Prelude Op. 28 No. 4": "Preludio Op. 28 No. 4",
+  "Prelude Op. 28/4": "Preludio Op. 28/4",
 
   // --- collage labels ---
   "Casa de Salud trio": "Trío Casa de Salud",

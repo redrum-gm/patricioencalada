@@ -51,7 +51,8 @@ specs/  refs/  docs/
   collage (`.collage`, `.fig`) y `.cover-keys`. El collage vive dentro de `#cover` en el
   markup, así que sus reglas van acá.
 - `contents.css` — `#contents` (el índice `.toc*`) y el switch de idioma
-  (`.lang-switch`); también agrupa los ajustes de puntero coarse del pie del cover.
+  (`.lang-switch`); también agrupa el pie del cover en mobile y sus ajustes de
+  puntero coarse.
 - `about.css` — `#about` (`.intro`).
 - `works.css` — `#videos`: `.works`, `.work*`, `.glow-orb`, stills, duotono y la franja
   "Más videos".
