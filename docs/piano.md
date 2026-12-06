@@ -193,13 +193,19 @@ La tabla calibrada del raster queda como referencia histórica en
 - El pie del cover tiene la misma fila de controles que el lab: `#sound-select`,
   `#music-track`, `#music-toggle` y `#letters-toggle`, todos **ocultos hasta que la
   escena 3D arranca**.
-- Sonido y tema son `<select>` nativos vestidos con la tipografía del cover; el
-  play/stop y las letras son iconos de 24px (32px en touch).
+- Sonido y tema son menús propios (`.cover-select`): un botón con el valor en la
+  tipografía del cover y una lista de papel (`.cover-select-menu`) en lugar del popup
+  del sistema. El `<select>` nativo queda oculto como fuente del valor —elegir una
+  opción le escribe el valor y dispara `change`— y es el fallback si `script.js` no
+  corre. El play/stop y las letras son iconos de 24px (32px en touch).
+- El menú abre hacia arriba (las teclas están abajo) y se voltea si no hay espacio;
+  en mobile se ancla a la izquierda y en desktop a la derecha. Se arma al abrir, así
+  que toma el idioma vigente, y el ancho del botón se fija al de la opción más larga
+  para que el pie no se mueva al elegir.
 - En mobile (≤767px) el botón de letras **no se muestra**, y tampoco en cualquier
-  pantalla touch: mapea el teclado físico, que un teléfono no tiene. En mobile la
-  fila tampoco envuelve: los selects se encogen (`min-width: 0`) y el preludio se
-  abrevia `Op. 28/4` para que el `<select>` no reserve el ancho de su nombre
-  completo.
+  pantalla touch: mapea el teclado físico, que un teléfono no tiene. La fila tampoco
+  envuelve, y el preludio se abrevia `Op. 28/4` para que el botón no reserve el ancho
+  de su nombre completo.
 - En mobile (≤767px) el pie se lee en tres líneas: `Concepción, Chile · Clases
   online` (el `·` del kicker), la fecha y los controles.
 - El **mute del hero se quitó**: el visitante silencia el teclado con el volumen del

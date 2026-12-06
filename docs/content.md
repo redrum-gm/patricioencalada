@@ -15,6 +15,9 @@ El teclado y el laboratorio viven en `docs/piano.md`.
   `is-active`.
 - El botón se excluye del motor i18n con `data-i18n-skip` y su `aria-pressed` refleja
   si el español está activo.
+- El valor visible de los menús del pie (`.cover-select-value`) también se excluye con
+  `data-i18n-skip`: es un espejo de la opción elegida, y el componente lo reescribe
+  cuando el motor traduce el `<select>` oculto.
 - El motor recorre `document.body` **y el contenido de cada `<template>`** (las fichas
   de clase viven ahí), así que sus `data-es` y textos también se traducen.
 - Detalles del motor:

@@ -23,7 +23,7 @@ operativo; el detalle vive en `docs/`.
 | `404.html` | Página de error; Vercel la sirve con estado 404 en cualquier ruta. Rutas de assets **absolutas**. |
 | `styles/*.css` | 9 hojas por sección; `tokens` primero, `viewer`/`sheets` al final. `not-found` es solo del 404. |
 | `i18n/es.js` | Diccionario `ES` (`window.ES`), script clásico antes de `script.js`. |
-| `script.js` | Idioma, visor, anillado, grano, formulario. |
+| `script.js` | Idioma, visor, anillado, grano, formulario y menús del pie. |
 | `piano.js` | Entry del teclado 3D del hero (three.js): layout y controles del pie. |
 | `piano/` | Core del teclado, compartido con el lab: config, geometría, audio, música, letras, input y escena. |
 | `piano-lab/` | Laboratorio del teclado, en `/piano-lab/` (noindex); `lab-voices.js` es su Rhodes/Hammond. |

@@ -161,14 +161,24 @@
 						<div class="right">
 							Available for live dates <span data-year>2027</span>
 							<div class="cover-tools" id="cover-tools">
-								<label class="cover-select" id="sound-picker" hidden>
+								<div class="cover-select" id="sound-picker" hidden>
+									<span class="sr-only" id="sound-label">Piano sound</span>
+									<button type="button" class="cover-select-button" aria-haspopup="listbox" aria-expanded="false" aria-controls="sound-menu" aria-labelledby="sound-label sound-value" title="Piano sound" hidden>
+										<span class="cover-select-value" id="sound-value" data-i18n-skip>Yamaha CF-3</span>
+									</button>
+									<ul class="cover-select-menu" id="sound-menu" role="listbox" aria-labelledby="sound-label" hidden></ul>
 									<select id="sound-select" aria-label="Piano sound" title="Piano sound">
 										<option value="piano">Yamaha CF-3</option>
 										<option value="rhodes">Rhodes</option>
 										<option value="hammond">Hammond</option>
 									</select>
-								</label>
-								<label class="cover-select" id="music-picker" hidden>
+								</div>
+								<div class="cover-select" id="music-picker" hidden>
+									<span class="sr-only" id="music-label">Background music</span>
+									<button type="button" class="cover-select-button" aria-haspopup="listbox" aria-expanded="false" aria-controls="music-menu" aria-labelledby="music-label music-value" title="Background music" hidden>
+										<span class="cover-select-value" id="music-value" data-i18n-skip>Gymnopédie No. 1</span>
+									</button>
+									<ul class="cover-select-menu" id="music-menu" role="listbox" aria-labelledby="music-label" hidden></ul>
 									<select id="music-track" aria-label="Background music" title="Background music">
 										<option value="gymnopedie" selected>Gymnopédie No. 1</option>
 										<option value="clairdelune">Clair de Lune</option>
@@ -178,7 +188,7 @@
 										<option value="furelise">Für Elise</option>
 										<option value="">No music</option>
 									</select>
-								</label>
+								</div>
 								<button type="button" class="cover-tool" id="music-toggle" aria-pressed="false" aria-label="Play music" title="Play music" hidden>
 									<svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 										<path d="M8 5.5v13l11-6.5z"/>

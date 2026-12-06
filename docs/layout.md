@@ -83,6 +83,7 @@ specs/  refs/  docs/
   - grano de papel: genera un canvas de ruido y lo expone como `--noise`;
   - reveal de `.page` con `IntersectionObserver` (clase `in-view`);
   - filas del índice (`.toc-row`) y botón flotante (`#fab`);
+  - menús del pie del cover (lista de papel sobre los `<select>`);
   - envío del formulario con fallback a `mailto`.
 
 ## `piano.js` y `piano/`

@@ -103,6 +103,14 @@
 	.cover-select select {
 		height: 32px;
 	}
+	.cover-select-button {
+		height: 32px;
+	}
+	.cover-select-option {
+		min-height: 40px;
+		padding: 0 12px;
+		font-size: 0.78rem;
+	}
 	/* The letters map the computer keyboard; a touch screen has none. */
 	#letters-toggle {
 		display: none;
@@ -117,8 +125,7 @@
 
 /* The foot stacks on mobile: the place and the date are two lines of the same
    width, and the controls fit in one row. The letters button is gone on touch
-   and the select no longer reserves its longest option, which is what pushed
-   the row past the content width. */
+   and the pickers keep their fixed width, so nothing wraps or shifts. */
 @media (max-width: 767px) {
 	.cover-foot {
 		flex-direction: column;
@@ -141,14 +148,6 @@
 		justify-content: flex-start;
 		gap: 10px;
 		margin-top: 8px;
-	}
-	.cover-select {
-		flex: 0 1 auto;
-		min-width: 0;
-	}
-	.cover-select select {
-		max-width: 100%;
-		min-width: 0;
 	}
 	#letters-toggle {
 		display: none;

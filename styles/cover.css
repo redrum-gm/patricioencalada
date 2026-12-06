@@ -97,9 +97,11 @@
 	display: block;
 }
 
-/* The label is the control: a native select wearing the cover's type, so the
-   current sound and piece are readable without a chevron or a hidden menu. */
+/* The label is the control: a button with the current value in the cover's
+   type, and a paper list as the only chrome. The native select underneath is
+   the value store (and the fallback when script.js does not run). */
 .cover-select {
+	position: relative;
 	display: inline-flex;
 	flex: none;
 	align-items: center;
@@ -109,6 +111,140 @@
 	display: none;
 }
 
+.cover-select-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: flex-end;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: right;
+	text-transform: uppercase;
+	white-space: nowrap;
+	opacity: 0.5;
+	cursor: pointer;
+}
+
+.cover-select-button[hidden] {
+	display: none;
+}
+
+.cover-select-button:hover,
+.cover-select-button:focus-visible {
+	opacity: 0.95;
+}
+
+/* Chrome marks a button as :focus-visible even on click, and the ring would
+   draw the box, which is wider than the label: focus shows as full opacity. */
+.cover-select-button:focus {
+	outline: none;
+}
+
+.cover-select-button:focus-visible {
+	opacity: 1;
+}
+
+.cover-select-button[aria-expanded="true"] {
+	opacity: 1;
+}
+
+.cover-select-value {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* The paper slip opens upward because the keys sit below the foot; it flips
+   down when there is no room above (script.js sets data-side). */
+.cover-select-menu {
+	position: absolute;
+	right: 0;
+	bottom: calc(100% + 8px);
+	z-index: 10;
+	/* The global border-box would take the 1px border out of the max-content
+	   width and push the rows into a horizontal scrollbar. */
+	box-sizing: content-box;
+	min-width: 100%;
+	width: max-content;
+	max-width: min(280px, calc(100vw - 32px));
+	max-height: min(60vh, 320px);
+	padding: 4px 0;
+	overflow-y: auto;
+	background: var(--paper);
+	color: var(--black);
+	border: 1px solid var(--black);
+	border-radius: 2px;
+	box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.22);
+	list-style: none;
+}
+
+.cover-select-menu[hidden] {
+	display: none;
+}
+
+.cover-select[data-side="down"] .cover-select-menu {
+	top: calc(100% + 8px);
+	bottom: auto;
+}
+
+.cover-select-option {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 7px 12px;
+	font-family: var(--mono);
+	font-size: 0.72rem;
+	letter-spacing: 0.04em;
+	line-height: 1.2;
+	text-transform: uppercase;
+	white-space: nowrap;
+	opacity: 0.72;
+	cursor: pointer;
+}
+
+.cover-select-option::before {
+	content: "";
+	flex: none;
+	width: 6px;
+	height: 6px;
+	background: transparent;
+}
+
+.cover-select-option[aria-selected="true"] {
+	opacity: 1;
+}
+
+.cover-select-option[aria-selected="true"]::before {
+	background: var(--crimson);
+}
+
+.cover-select-option:hover,
+.cover-select-option:focus-visible {
+	opacity: 1;
+	background: rgba(0, 0, 0, 0.06);
+}
+
+.cover-select-option:focus-visible {
+	outline: 2px solid var(--hot-red);
+	outline-offset: -2px;
+}
+
+/* Off-screen probe for the fixed width: the button stays as wide as its
+   longest option, so picking another value does not shift the row. */
+.cover-select-probe {
+	position: absolute;
+	top: 0;
+	left: -9999px;
+	visibility: hidden;
+	white-space: pre;
+	pointer-events: none;
+}
+
+/* Fallback: if script.js does not run, the native select stays visible and
+   wears the cover's type, as it did before the custom list. */
 .cover-select select {
 	height: 24px;
 	padding: 0;
@@ -140,6 +276,13 @@
 
 .cover-select select:focus-visible {
 	opacity: 1;
+}
+
+@media (max-width: 767px) {
+	.cover-select-menu {
+		right: auto;
+		left: 0;
+	}
 }
 
 .kicker {

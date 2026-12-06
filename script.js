@@ -639,4 +639,163 @@
       }
     });
   }
+
+  // --- cover dropdowns ------------------------------------------------------
+  // The two native selects stay as the value store: piano.js and music.js read
+  // .value and listen for change. This replaces only the OS popup with a paper
+  // list in the poster's type; without this script the native select remains.
+  function enhanceSelect(root) {
+    var select = root.querySelector("select");
+    var button = root.querySelector(".cover-select-button");
+    var valueEl = root.querySelector(".cover-select-value");
+    var menu = root.querySelector(".cover-select-menu");
+    if (!select || !button || !valueEl || !menu) return;
+
+    var open = false;
+    var probe = null;
+
+    function syncValue() {
+      var option = select.options[select.selectedIndex];
+      valueEl.textContent = option ? option.textContent.trim() : "";
+    }
+
+    function measure() {
+      if (!probe) {
+        probe = document.createElement("span");
+        probe.className = "cover-select-probe";
+        document.body.appendChild(probe);
+      }
+      var style = window.getComputedStyle(button);
+      probe.style.fontFamily = style.fontFamily;
+      probe.style.fontSize = style.fontSize;
+      probe.style.fontWeight = style.fontWeight;
+      probe.style.fontStyle = style.fontStyle;
+      probe.style.letterSpacing = style.letterSpacing;
+      probe.style.textTransform = style.textTransform;
+      var width = 0;
+      for (var i = 0; i < select.options.length; i++) {
+        probe.textContent = select.options[i].textContent.trim();
+        width = Math.max(width, probe.getBoundingClientRect().width);
+      }
+      button.style.minWidth = Math.ceil(width) + "px";
+    }
+
+    function build() {
+      menu.textContent = "";
+      for (var i = 0; i < select.options.length; i++) {
+        var option = select.options[i];
+        var item = document.createElement("li");
+        item.className = "cover-select-option";
+        item.setAttribute("role", "option");
+        item.setAttribute("tabindex", "-1");
+        item.setAttribute("aria-selected", String(option.selected));
+        item.dataset.value = option.value;
+        item.textContent = option.textContent.trim();
+        menu.appendChild(item);
+      }
+    }
+
+    function menuItems() {
+      return Array.prototype.slice.call(menu.querySelectorAll(".cover-select-option"));
+    }
+
+    function focusOption(index) {
+      var items = menuItems();
+      if (!items.length) return;
+      items[Math.max(0, Math.min(items.length - 1, index))].focus();
+    }
+
+    function openMenu() {
+      build();
+      menu.hidden = false;
+      open = true;
+      button.setAttribute("aria-expanded", "true");
+      root.removeAttribute("data-side");
+      if (button.getBoundingClientRect().top < menu.offsetHeight + 12) {
+        root.setAttribute("data-side", "down");
+      }
+      focusOption(select.selectedIndex < 0 ? 0 : select.selectedIndex);
+      document.addEventListener("pointerdown", onOutside, true);
+      document.addEventListener("keydown", onEscape, true);
+    }
+
+    function closeMenu(focusButton) {
+      if (!open) return;
+      open = false;
+      menu.hidden = true;
+      button.setAttribute("aria-expanded", "false");
+      root.removeAttribute("data-side");
+      document.removeEventListener("pointerdown", onOutside, true);
+      document.removeEventListener("keydown", onEscape, true);
+      if (focusButton) button.focus();
+    }
+
+    function choose(next) {
+      if (select.value !== next) {
+        select.value = next;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        syncValue();
+      }
+      closeMenu(true);
+    }
+
+    function onOutside(event) {
+      if (!root.contains(event.target)) closeMenu(false);
+    }
+
+    function onEscape(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMenu(true);
+      }
+    }
+
+    button.addEventListener("click", function () {
+      if (open) closeMenu(true);
+      else openMenu();
+    });
+
+    menu.addEventListener("click", function (event) {
+      var item = event.target.closest(".cover-select-option");
+      if (item) choose(item.dataset.value);
+    });
+
+    menu.addEventListener("keydown", function (event) {
+      var items = menuItems();
+      var index = items.indexOf(document.activeElement);
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        focusOption(index + (event.key === "ArrowDown" ? 1 : -1));
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        focusOption(0);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        focusOption(items.length - 1);
+      } else if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        if (items[index]) choose(items[index].dataset.value);
+      } else if (event.key === "Tab") {
+        closeMenu(true);
+      }
+    });
+
+    // A language switch rewrites the option text; mirror it in the closed label
+    // and re-measure the fixed width. The value span is [data-i18n-skip], so
+    // the i18n walker leaves it to this component.
+    if ("MutationObserver" in window) {
+      new MutationObserver(function () {
+        syncValue();
+        measure();
+      }).observe(select, { childList: true, characterData: true, subtree: true });
+    }
+
+    select.addEventListener("change", syncValue);
+    button.hidden = false;
+    select.hidden = true;
+    syncValue();
+    measure();
+  }
+
+  document.querySelectorAll(".cover-select").forEach(enhanceSelect);
 })();
