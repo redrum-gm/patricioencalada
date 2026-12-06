@@ -132,6 +132,7 @@ window.ES = {
   "Patricio singing with Neo Sol Jet at the REC festival, the sea behind": "Patricio cantando con Neo Sol Jet en el festival REC, con el mar de fondo",
   "Neo Sol Jet on stage at the REC festival": "Neo Sol Jet en el escenario del festival REC",
   "Patricio from behind, playing keyboards outdoors": "Patricio de espaldas, tocando teclados al aire libre",
+  "Neo Sol Jet in black and white, with projections behind": "Neo Sol Jet en blanco y negro, con proyecciones de fondo",
   "Patricio at the piano with the big band, live in a theater": "Patricio al piano con la big band, en vivo en un teatro",
   "Patricio on keyboards in teal stage light": "Patricio en los teclados bajo luz verde azulada",
   "Patricio playing a keyboard on an outdoor stage, seen from behind": "Patricio tocando un teclado en un escenario al aire libre, de espaldas",

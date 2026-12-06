@@ -160,9 +160,32 @@
     return m ? m[1] : "";
   }
 
+  // Two triggers can point at the same media: the big band photo is both in the
+  // cover collage and in the index portrait, but the carousel lists it once.
+  function mediaKey(a, type) {
+    if (type === "video") return videoId(a);
+    if (type === "class") return a.getAttribute("data-sheet") || "";
+    return a.getAttribute("href") || "";
+  }
+
   // Same-type siblings in DOM order: images browse images, videos browse videos.
+  // The archive <template> is inert and outside document queries, but its photos
+  // are part of the gallery, so they come after the visible ones. Only the first
+  // trigger of each media is kept, so the carousel never repeats a photo.
   function siblingsOf(type) {
-    return Array.prototype.slice.call(document.querySelectorAll('[data-viewer="' + type + '"]'));
+    var list = [];
+    var seen = new Set();
+    var add = el => {
+      var key = mediaKey(el, type);
+      if (key && seen.has(key)) return;
+      seen.add(key);
+      list.push(el);
+    };
+    document.querySelectorAll('[data-viewer="' + type + '"]').forEach(add);
+    document.querySelectorAll("template").forEach(tpl => {
+      tpl.content.querySelectorAll('[data-viewer="' + type + '"]').forEach(add);
+    });
+    return list;
   }
 
   function currentTrigger() {
@@ -301,6 +324,12 @@
       : "image";
     var list = siblingsOf(type);
     var index = list.indexOf(a);
+    if (index < 0) {
+      // A trigger skipped as a duplicate (the index portrait) opens the entry
+      // that kept the same media.
+      var key = mediaKey(a, type);
+      index = list.findIndex(el => mediaKey(el, type) === key);
+    }
     viewerState = {
       type: type,
       list: list,

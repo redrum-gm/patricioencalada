@@ -22,7 +22,8 @@ specs/  refs/  docs/
 - La página entera, en un solo archivo.
 - Secciones en orden: `#cover` (con `.cover-head`, `#collage`, `.cover-foot` y
   `.cover-keys`), `#contents`, `#about`, `#videos`, `#classes` y `#live`.
-- Al final del documento viven las cuatro `<template>` de las fichas de clase y el
+- Al final del documento viven las cuatro `<template>` de las fichas de clase, la
+  `<template id="photo-archive">` (fotos fuera del hero, para el visor) y el
   `<dialog id="viewer">`.
 - En el `<head>` van los metadatos y el JSON-LD (ver `docs/deploy.md`).
 - Carga las **9 hojas en este orden**: `tokens`, `cover`, `contents`, `about`, `works`,
@@ -123,10 +124,10 @@ specs/  refs/  docs/
 
 ## `img/`
 
-- Assets del sitio: fotos numeradas (`0.jpg`…`15.jpg`), fotos sueltas
-  (`big-band.jpg`, `trio-casa-de-salud.jpg`, `neo-sol-jet.png`), stills de video en
-  `img/videos/`, favicons, `og.jpg`, `piano-keys.jpg` (fallback sin JS) y
-  `pato-silhouette.png`.
+- Assets del sitio: fotos con nombre `proyecto-escena` (`cuerda-floja-plaza.jpg`,
+  `neo-sol-jet-rec.jpg`…), fotos sueltas (`big-band.jpg`, `trio-casa-de-salud.jpg`,
+  `neo-sol-jet.jpg`), stills de video en `img/videos/`, favicons, `og.jpg`,
+  `piano-keys.jpg` (fallback sin JS) y `pato-silhouette.png`.
 
 ## `vendor/`
 

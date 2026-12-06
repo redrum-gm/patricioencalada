@@ -47,8 +47,11 @@ El teclado y el laboratorio viven en `docs/piano.md`.
   `aria-live`; cierra con botón, Escape o backdrop y devuelve el foco al trigger.
 - Cada trigger es un link real: sin JS el click navega al `href`. Los clicks con
   modificador o botón central se dejan al navegador.
-- El set de imágenes es **todo** `[data-viewer="image"]` en orden de DOM, así que el
-  collage del cover, el retrato del índice y el retrato de contacto comparten carrusel.
+- El set de imágenes es **todo** `[data-viewer="image"]` en orden de DOM, **sin repetir
+  el mismo `href`**: el retrato del índice apunta a la misma foto del collage, así que
+  abre esa entrada en vez de sumar una segunda. Después de los visibles vienen los de
+  `<template id="photo-archive">`, que guarda las fotos que no caben en el hero
+  (`acoustic-duo-back-to-back.jpg` y `patricio-guitar-bw.jpg`).
 - Videos: iframe a `https://www.youtube-nocookie.com/embed/<id>?autoplay=1&rel=0`; el
   `src` se setea al final, así que no se pide nada hasta abrir. Incluye el link
   "Watch on YouTube".
@@ -73,13 +76,15 @@ El teclado y el laboratorio viven en `docs/piano.md`.
   no entra, scrollea dentro de la columna.
 - En mobile (<900px) la hoja se apila y scrollea entera; el close es `absolute` (el que
   scrollea es `.viewer-body`) y la barra queda fija.
-- Fotos: `13.jpg` (instrumento), `7.jpg` (composición), `8.jpg` (niños) y `1.jpg`
-  (inclusiva, recorte 4:5). Salvo `7.jpg`, las otras tres también están en el collage.
+- Fotos: `neo-sol-jet-keyboards.jpg` (instrumento), `patricio-guitar-bw.jpg`
+  (composición), `cuerda-floja-plaza.jpg` (niños) y `calle-autista-xylophone.jpg`
+  (inclusiva, recorte 4:5). Salvo `patricio-guitar-bw.jpg`, las otras tres también
+  están en el collage.
 
 ## Collage del cover
 
 - `#collage` vive dentro de `#cover` y es una grilla de `.fig`:
-  `<a class="fig-open" href="img/N.jpg" data-viewer="image">` + `<span>` con el nombre
+  `<a class="fig-open" href="img/<proyecto>-<escena>.jpg" data-viewer="image">` + `<span>` con el nombre
   del proyecto.
 - Cada `<img>` lleva sus dimensiones intrínsecas y un `object-position` inline para el
   recorte; las últimas cargan con `loading="lazy"`.

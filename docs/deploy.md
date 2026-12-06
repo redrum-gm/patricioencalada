@@ -73,7 +73,7 @@ AGENTS.md
 - `index.html` `<head>`: title/description, canonical
   (`https://www.patricioencalada.cl/`), robots, Open Graph y Twitter Card
   (`summary_large_image`).
-- Imagen social `img/og.jpg` (1200×630): foto B&N de `img/6.jpg` + panel crimson con el
+- Imagen social `img/og.jpg` (1200×630): foto B&N de `img/fabula-live-bw.jpg` + panel crimson con el
   wordmark.
 - Favicons: `img/favicon.svg`, `img/favicon-32.png` y `img/apple-touch-icon.png`.
 - JSON-LD (`WebSite`, `Person`, `Service`, más la `EducationalOrganization` del
