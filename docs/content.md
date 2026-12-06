@@ -71,7 +71,7 @@ El teclado y el laboratorio viven en `docs/piano.md`.
 - En mobile (<900px) la hoja se apila y scrollea entera; el close es `absolute` (el que
   scrollea es `.viewer-body`) y la barra queda fija.
 - Fotos: `13.jpg` (instrumento), `7.jpg` (composición), `8.jpg` (niños) y `1.jpg`
-  (inclusiva, recorte 4:5; única reutilizada del collage).
+  (inclusiva, recorte 4:5). Salvo `7.jpg`, las otras tres también están en el collage.
 
 ## Collage del cover
 

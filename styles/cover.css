@@ -184,7 +184,7 @@
 
 @media (min-width: 768px) {
 	.collage {
-		grid-template-columns: repeat(7, 1fr);
+		grid-template-columns: repeat(8, 1fr);
 		gap: 9px;
 		margin: 46px 12px;
 	}
