@@ -128,7 +128,8 @@ página la recorte.
 
 - Tratamiento **B (silueta negra)**, con el busto de `7.JPG` recortado y anclado al
   borde inferior: la página hace el corte y la figura emerge del pie de la tarjeta.
-- Asset final: `img/pato-silhouette.png` (563×620, PNG con alpha, 4.6 KB).
+- Asset final: `img/pato-silhouette.png` (563×620, PNG con alpha, 4.6 KB), retirado
+  el 2026-12-09 al pasar al piano de cola (§7).
 - CSS: `.method-cutout { position: absolute; left: 42px; bottom: -8px;
   height: clamp(140px, 22vh, 260px); z-index: 2; }`. El contenido tiene `z-index: 3`,
   así que el texto queda siempre arriba y el layout no se mueve.
@@ -142,7 +143,8 @@ página la recorte.
 
 - Se reemplaza la silueta de la guitarra por la del piano de cola
   (`img/piano-silhouette.png`, 577×658, recorte de `refs/Fotos Músico/9.jpeg`),
-  elegida entre cuatro propuestas en `refs/propuestas-clases/` (local, fuera de git).
+  elegida entre cuatro propuestas (carpeta local `refs/propuestas-clases/`, ya
+  eliminada tras la decisión).
 - `.method-cutout` pasa a `left: 88px` para alinearse con el texto de `.method-lead`
   y dejar 28px de aire con su trazo negro de 4px; alto `clamp(170px, 26vh, 300px)`.
 - Se mantiene `bottom: -8px`, el recorte por el `overflow: hidden` de `.page` y el
