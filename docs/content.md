@@ -152,26 +152,25 @@ El teclado y el laboratorio viven en `docs/piano.md`.
   sigue y el servidor decide. El widget se resetea después de cada intento.
 - `message` es un `<textarea rows="3">` que crece con el contenido (`input`) hasta
   180 px y después scrollea; se recalcula al limpiar el form después de un envío.
-- Los placeholders son `NAME`, `EMAIL` y un ejemplo en el mensaje
-  ("E.G. PIANO LESSONS, OR A GIG"). Las etiquetas son `.sr-only`.
+- Los placeholders son "Name", "Email" y un ejemplo en el mensaje
+  ("E.g. piano lessons, or a gig"). Las etiquetas son `.sr-only`. Los campos no fuerzan
+  mayúsculas: se muestra tal cual lo que escribe el visitante.
 - Valida en cliente nombre y email con la misma forma de regex que la función; mientras
   envía, deshabilita el botón y evita doble submit.
 - Los mensajes de estado van a `#q-note` (clase `is-ok` cuando sale bien) y se traducen
   con el diccionario: "Sending…", "Thanks! I'll get back to you soon.",
-  "Couldn't send. Opening your email app…".
-- Si el POST falla, cae a
-  `mailto:patricioencaladar@gmail.com?subject=Message from – <nombre>&body=…` con
-  nombre, email y mensaje en el cuerpo; el asunto se arma con `tv("Message from")`, así
-  que en español llega "Mensaje de – <nombre>".
+  "Couldn't send. Please try again.".
+- Si el POST falla no hay fallback a `mailto:`: el aviso queda en `#q-note` y el botón
+  se reactiva para reintentar.
 - En punteros coarse los campos suben a 16px para evitar el auto-zoom de iOS.
 - El servidor está en `docs/deploy.md` y `api/contact.js`.
-- Todas las direcciones visibles y los `mailto:` del sitio usan
+- Todas las direcciones visibles del sitio usan
   `patricioencaladar@gmail.com`; la única referencia vieja a `patosnw@gmail.com` queda
   en `refs/` (material de archivo, fuera del deploy).
 - El correo del pie (`.socials`) no es un `mailto:`: es un `button` que copia la
   dirección con `navigator.clipboard` (fallback `execCommand`) y muestra el tooltip
   `.copy-tip` (`role="status"`) con "Copied" / "Copiado", que se limpia solo a los
-  1.6 s. El `mailto:` solo queda en el fallback del formulario.
+  1.6 s. Es la única alternativa al formulario.
 
 ## Año dinámico
 

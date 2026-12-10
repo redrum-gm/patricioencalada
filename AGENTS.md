@@ -12,7 +12,7 @@ operativo; el detalle vive en `docs/`.
 - La única dependencia npm es `nodemailer`, usada por `api/contact.js`;
   `package.json` / `package-lock.json` existen solo para eso.
 - Inglés por defecto, con switch EN/ES en el cover.
-- Todas las direcciones visibles y los `mailto:` usan `patricioencaladar@gmail.com`; la
+- Todas las direcciones visibles usan `patricioencaladar@gmail.com`; la
   única referencia vieja a `patosnw@gmail.com` queda en `refs/` (fuera del deploy).
 
 ## Archivos
@@ -87,7 +87,7 @@ Responsabilidades de cada archivo: `docs/layout.md`.
   `patricioencalada` en la cuenta Cloudflare de JP, modo managed + interaction-only). El
   sitekey es público; `TURNSTILE_SECRET_KEY` va solo en Vercel y en `.env.local`. La
   verificación **falla cerrado**: sin secret responde 500 y sin token válido 400, y el
-  cliente cae al `mailto`.
+  formulario solo muestra el error (no hay fallback a `mailto`).
 - Git **no** lee `.env` automáticamente: cualquier script que lo use debe cargarlo
   explícito (p. ej. `set -a; . ./.env; set +a`) o pasarlo vía credential helper /
   `GIT_ASKPASS`. No incrustar el token en la URL del remote.

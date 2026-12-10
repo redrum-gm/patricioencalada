@@ -92,21 +92,19 @@ window.ES = {
   "Built by": "Creado por",
 
   // --- form ---
-  "NAME": "NOMBRE",
-  "EMAIL": "CORREO",
-  "E.G. PIANO LESSONS, OR A GIG": "EJ. CLASES DE PIANO, O UN SHOW",
   "Name": "Nombre",
+  "Email": "Correo",
+  "E.g. piano lessons, or a gig": "Ej. clases de piano, o un show",
   "Message": "Mensaje",
   "Classes & bookings": "Clases y shows",
   "Send message": "Enviar mensaje",
-  "Message from": "Mensaje de",
   "Back to contents": "Volver al índice",
   "Please add a name & email.": "Agrega un nombre y un correo.",
   "That email looks off.": "Ese correo no parece válido.",
   "Please confirm you're not a robot.": "Confirma que no eres un robot.",
   "Sending…": "Enviando…",
   "Thanks! I'll get back to you soon.": "¡Gracias! Te responderé pronto.",
-  "Couldn't send. Opening your email app…": "No se pudo enviar. Abriendo tu app de correo…",
+  "Couldn't send. Please try again.": "No se pudo enviar. Inténtalo de nuevo.",
 
   // --- media viewer ---
   "Close": "Cerrar",

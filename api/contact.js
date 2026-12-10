@@ -79,8 +79,7 @@ function escapeHtml(value) {
 }
 
 // Fail-closed: a missing token, a timeout or a network error all count as a
-// failed check. The browser falls back to mailto with the message already
-// written, so a real enquiry is not lost.
+// failed check. The browser shows an error and the visitor can retry.
 async function verifyTurnstile(token, remoteIp, secret) {
   if (!token || !secret) return false;
   try {

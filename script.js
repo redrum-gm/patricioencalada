@@ -606,10 +606,6 @@
       note.textContent = tv(key);
       note.classList.toggle("is-ok", !!ok);
     };
-    var mailto = function (name, email, message) {
-      var body = "Name: " + name + "\nEmail: " + email + "\n\n" + message;
-      location.href = "mailto:patricioencaladar@gmail.com" + "?subject=" + encodeURIComponent(tv("Message from") + " – " + name) + "&body=" + encodeURIComponent(body);
-    };
     form.addEventListener("submit", e => {
       e.preventDefault();
       if (sending) return;
@@ -650,8 +646,7 @@
         grow();
         setNote("Thanks! I'll get back to you soon.", true);
       }).catch(() => {
-        setNote("Couldn't send. Opening your email app…");
-        mailto(name, email, message);
+        setNote("Couldn't send. Please try again.");
       }).finally(() => {
         sending = false;
         if (send) send.disabled = false;

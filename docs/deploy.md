@@ -55,8 +55,8 @@ AGENTS.md
   se commitean.
 - El App Password se genera en https://myaccount.google.com/apppasswords y requiere 2FA
   activa en la cuenta. Si se filtra, se revoca en la misma página.
-- Sin `GMAIL_APP_PASSWORD`, la función responde 500 y el cliente abre el `mailto` como
-  fallback.
+- Sin `GMAIL_APP_PASSWORD`, la función responde 500 y el formulario solo muestra el
+  error; no hay fallback a `mailto`.
 - Para probar el formulario en local hace falta `vercel dev` con `.env.local` (ignorado
   por git) o las variables exportadas en la shell. El dev server propio no sirve
   `/api/contact`.
@@ -74,13 +74,13 @@ AGENTS.md
   Si el script no carga (adblocker, red), el envío sigue y decide el servidor.
 - `api/contact.js` verifica contra siteverify con timeout de 5 s y **falla cerrado**: sin
   `TURNSTILE_SECRET_KEY` responde 500, y sin token, con token inválido o con Cloudflare
-  caído responde 400. En todos esos casos el navegador abre el `mailto` con el mensaje ya
-  escrito, así que la consulta no se pierde.
+  caído responde 400. En todos esos casos el formulario muestra
+  "Couldn't send. Please try again." y el visitante puede reintentar.
 - Orden del handler: rate limit → tamaño → parseo → honeypot → validación → Turnstile →
   envío.
 - Los deploys de preview (`*.vercel.app`) no se pueden allowlistear en el widget, así que
-  ahí el formulario cae al `mailto`. La producción (`patricioencalada.cl` y `www`) sí está
-  autorizada.
+  ahí el envío falla la verificación y el formulario muestra el error. La producción
+  (`patricioencalada.cl` y `www`) sí está autorizada.
 
 ## `api/contact.js`
 
@@ -94,7 +94,7 @@ AGENTS.md
 - Verifica el token de Turnstile (ver arriba) antes de tocar el correo.
 - Envía por Gmail SMTP (`smtp.gmail.com:465`, TLS) a `CONTACT_TO` o `GMAIL_USER`, con
   `replyTo` del visitante, asunto `Message from – <nombre>` y texto + HTML escapado.
-- Si el envío falla, responde 502 y el cliente cae al `mailto`.
+- Si el envío falla, responde 502 y el formulario muestra el error.
 
 ## SEO y metadata
 

@@ -85,7 +85,7 @@ specs/  refs/  docs/
   - reveal de `.page` con `IntersectionObserver` (clase `in-view`);
   - filas del índice (`.toc-row`) y botón flotante (`#fab`);
   - menús del pie del cover (lista de papel sobre los `<select>`);
-  - envío del formulario con fallback a `mailto`.
+  - envío del formulario con aviso de error en `#q-note` (sin fallback a `mailto`).
 
 ## `piano.js` y `piano/`
 

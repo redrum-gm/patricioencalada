@@ -27,8 +27,9 @@ python3 -m http.server   # alternativa sin live reload, en :8000
 ```
 
 `api/contact.js` necesita `GMAIL_USER` y `GMAIL_APP_PASSWORD` (app password de
-Gmail; ver `.env.example`). Con `npm run dev` el formulario cae a `mailto:`;
-para probar el envío real usa `vercel dev`, que sí levanta `api/`.
+Gmail; ver `.env.example`). Con `npm run dev` el POST a `/api/contact` falla y el
+formulario muestra el error; para probar el envío real usa `vercel dev`, que sí
+levanta `api/`.
 
 ## Deploy
 
