@@ -79,8 +79,10 @@ Responsabilidades de cada archivo: `docs/layout.md`.
 - `.env.example` es la plantilla versionable de `GITHUB_PAT` y de las variables del
   formulario.
 - El formulario usa `GMAIL_USER` y `GMAIL_APP_PASSWORD` (App Password de 16 caracteres,
-  no la contraseña normal) como env vars del proyecto Vercel de Pato; `CONTACT_TO` es
-  opcional. Requieren redeploy y nunca se commitean. Detalle en `docs/deploy.md`.
+  no la contraseña normal) como env vars del proyecto Vercel de Pato. La App Password
+  pertenece a la cuenta de `GMAIL_USER`; si esa cuenta no es el buzón del sitio,
+  `CONTACT_TO` debe apuntar a él. Requieren redeploy y nunca se commitean. Detalle en
+  `docs/deploy.md`.
 - El formulario está protegido por Turnstile (`#q-turnstile` en `index.html`, widget
   `patricioencalada` en la cuenta Cloudflare de JP, modo managed + interaction-only). El
   sitekey es público; `TURNSTILE_SECRET_KEY` va solo en Vercel y en `.env.local`. La

@@ -42,10 +42,13 @@ AGENTS.md
 
 ## Variables de entorno del formulario
 
-- `GMAIL_USER` — la cuenta de Pato (envía y recibe).
+- `GMAIL_USER` — la cuenta que autentica el SMTP. La App Password debe haberse creado
+  **en esa misma cuenta**; si no coincide, Gmail responde
+  `535-5.7.8 Username and Password not accepted`.
 - `GMAIL_APP_PASSWORD` — App Password de 16 caracteres, **no** la contraseña normal.
   Google la muestra en grupos de cuatro con espacios; la función los quita sola.
-- `CONTACT_TO` — opcional; por defecto `GMAIL_USER`.
+- `CONTACT_TO` — el buzón que recibe los mensajes. Obligatorio cuando `GMAIL_USER` no es
+  el buzón del sitio; por defecto, `GMAIL_USER`.
 - `TURNSTILE_SECRET_KEY` — secret del widget de Turnstile; el sitekey es público y vive
   en `index.html`.
 - Se cargan en Vercel → Settings → Environment Variables y **requieren redeploy**; nunca
