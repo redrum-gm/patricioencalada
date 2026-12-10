@@ -127,7 +127,7 @@ specs/  refs/  docs/
 - Assets del sitio: fotos con nombre `proyecto-escena` (`cuerda-floja-plaza.jpg`,
   `neo-sol-jet-rec.jpg`…), fotos sueltas (`big-band.jpg`, `trio-casa-de-salud.jpg`,
   `neo-sol-jet.jpg`), stills de video en `img/videos/`, favicons, `og.jpg`,
-  `piano-keys.jpg` (fallback sin JS) y `pato-silhouette.png`.
+  `piano-keys.jpg` (fallback sin JS) y `piano-silhouette.png`.
 
 ## `vendor/`
 

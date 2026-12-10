@@ -110,9 +110,10 @@ El teclado y el laboratorio viven en `docs/piano.md`.
 
 ## Silueta de `#classes`
 
-- `#classes` lleva una silueta decorativa de Pato (`img/pato-silhouette.png`, recorte de
-  `refs/Fotos Músico/7.JPG`) anclada al borde inferior de la tarjeta: `.method-cutout`
-  con `left: 42px`, `bottom: -8px` y alto `clamp(140px, 22vh, 260px)`.
+- `#classes` lleva una silueta decorativa del piano de cola (`img/piano-silhouette.png`,
+  recorte de `refs/Fotos Músico/9.jpeg`) anclada al borde inferior de la tarjeta:
+  `.method-cutout` con `left: 88px` (alineado con el texto, sin tocar el trazo de 4px
+  de `.method-lead`), `bottom: -8px` y alto `clamp(170px, 26vh, 300px)`.
 - El `overflow: hidden` de `.page` la recorta y se oculta bajo 768px.
 - Es absoluta con `z-index: 2`, así que no mueve el layout ni tapa el texto
   (`z-index: 3`). Detalle en `specs/method-cutout.md`.

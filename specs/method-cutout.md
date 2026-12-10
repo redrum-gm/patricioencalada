@@ -137,3 +137,13 @@ página la recorte.
 - Barrido de posiciones con Playwright en `/tmp/cutout/shots/` (1440×900,
   1440×1200, 1280×800, 1024×768, 390×844). Se compararon `left` 24/42/70 y quedó
   42: rompe el borde de 4px sin pegarse al radio de la esquina.
+
+## 7. Actualización (2026-12-09): piano de cola
+
+- Se reemplaza la silueta de la guitarra por la del piano de cola
+  (`img/piano-silhouette.png`, 577×658, recorte de `refs/Fotos Músico/9.jpeg`),
+  elegida entre cuatro propuestas en `refs/propuestas-clases/` (local, fuera de git).
+- `.method-cutout` pasa a `left: 88px` para alinearse con el texto de `.method-lead`
+  y dejar 28px de aire con su trazo negro de 4px; alto `clamp(170px, 26vh, 300px)`.
+- Se mantiene `bottom: -8px`, el recorte por el `overflow: hidden` de `.page` y el
+  ocultado bajo 768px.

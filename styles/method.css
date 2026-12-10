@@ -116,9 +116,9 @@
 
 .method-cutout {
 	position: absolute;
-	left: 42px;
+	left: 88px;
 	bottom: -8px;
-	height: clamp(140px, 22vh, 260px);
+	height: clamp(170px, 26vh, 300px);
 	width: auto;
 	z-index: 2;
 	pointer-events: none;
