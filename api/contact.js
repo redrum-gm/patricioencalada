@@ -9,6 +9,8 @@ const MAX_BODY_BYTES = 8 * 1024;
 const RATE_LIMIT_MAX = 5;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX_KEYS = 500;
+const TURNSTILE_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const TURNSTILE_TIMEOUT_MS = 5000;
 
 // Best-effort only: serverless instances don't share memory, so this throttles
 // a single warm instance and resets on cold starts.
@@ -76,13 +78,41 @@ function escapeHtml(value) {
   }[c]));
 }
 
+// Fail-closed: a missing token, a timeout or a network error all count as a
+// failed check. The browser falls back to mailto with the message already
+// written, so a real enquiry is not lost.
+async function verifyTurnstile(token, remoteIp, secret) {
+  if (!token || !secret) return false;
+  try {
+    const res = await fetch(TURNSTILE_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        secret,
+        response: token,
+        remoteip: remoteIp
+      }),
+      signal: AbortSignal.timeout(TURNSTILE_TIMEOUT_MS)
+    });
+    const result = await res.json();
+    if (!result.success) {
+      console.error("contact: turnstile rejected:", result["error-codes"]);
+    }
+    return result.success === true;
+  } catch (error) {
+    console.error("contact: turnstile verify failed:", error.message);
+    return false;
+  }
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const retryAfter = rateLimit(clientKey(req), Date.now());
+  const ip = clientKey(req);
+  const retryAfter = rateLimit(ip, Date.now());
   if (retryAfter > 0) {
     res.setHeader("Retry-After", String(retryAfter));
     return res.status(429).json({ error: "Too many requests" });
@@ -114,8 +144,19 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: "Invalid fields" });
   }
 
-  const user = process.env.GMAIL_USER;
-  const pass = process.env.GMAIL_APP_PASSWORD;
+  const turnstileSecret = (process.env.TURNSTILE_SECRET_KEY || "").trim();
+  if (!turnstileSecret) {
+    console.error("contact: TURNSTILE_SECRET_KEY is not set");
+    return res.status(500).json({ error: "Verification is not configured" });
+  }
+  if (!(await verifyTurnstile(clean(body.turnstileToken), ip, turnstileSecret))) {
+    return res.status(400).json({ error: "Verification failed" });
+  }
+
+  const user = (process.env.GMAIL_USER || "").trim();
+  // Google shows App Passwords as four groups of four; SMTP wants the 16
+  // characters without spaces.
+  const pass = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
   const to = process.env.CONTACT_TO || user;
   if (!user || !pass) {
     console.error("contact: GMAIL_USER / GMAIL_APP_PASSWORD are not set");

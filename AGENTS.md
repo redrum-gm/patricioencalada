@@ -27,7 +27,7 @@ operativo; el detalle vive en `docs/`.
 | `piano.js` | Entry del teclado 3D del hero (three.js): layout y controles del pie. |
 | `piano/` | Core del teclado, compartido con el lab: config, geometría, audio, música, letras, input y escena. |
 | `piano-lab/` | Laboratorio del teclado, en `/piano-lab/` (noindex); `lab-voices.js` es su Rhodes/Hammond. |
-| `api/contact.js` | Función serverless del formulario (Gmail SMTP). |
+| `api/contact.js` | Función serverless del formulario (Turnstile + Gmail SMTP). |
 | `img/` `vendor/` | Fotos del sitio y terceros. |
 | `tools/dev-server.js` | Servidor local con live reload. |
 | `tools/piano-parity.mjs` | Arnés de paridad del piano (`npm run check:piano`). |
@@ -81,6 +81,11 @@ Responsabilidades de cada archivo: `docs/layout.md`.
 - El formulario usa `GMAIL_USER` y `GMAIL_APP_PASSWORD` (App Password de 16 caracteres,
   no la contraseña normal) como env vars del proyecto Vercel de Pato; `CONTACT_TO` es
   opcional. Requieren redeploy y nunca se commitean. Detalle en `docs/deploy.md`.
+- El formulario está protegido por Turnstile (`#q-turnstile` en `index.html`, widget
+  `patricioencalada` en la cuenta Cloudflare de JP, modo managed + interaction-only). El
+  sitekey es público; `TURNSTILE_SECRET_KEY` va solo en Vercel y en `.env.local`. La
+  verificación **falla cerrado**: sin secret responde 500 y sin token válido 400, y el
+  cliente cae al `mailto`.
 - Git **no** lee `.env` automáticamente: cualquier script que lo use debe cargarlo
   explícito (p. ej. `set -a; . ./.env; set +a`) o pasarlo vía credential helper /
   `GIT_ASKPASS`. No incrustar el token en la URL del remote.

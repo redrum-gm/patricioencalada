@@ -568,6 +568,29 @@
     };
     var send = form.querySelector(".q-submit");
     var sending = false;
+    // Turnstile runs in interaction-only mode: invisible unless Cloudflare
+    // asks for a check, so the form looks the same as before. The token is
+    // single-use, hence the reset after every attempt.
+    var tsBox = document.getElementById("q-turnstile");
+    var tsWidget = null;
+    var renderTurnstile = function () {
+      if (!tsBox || !tsBox.dataset.sitekey || !window.turnstile) return;
+      tsWidget = window.turnstile.render(tsBox, {
+        sitekey: tsBox.dataset.sitekey,
+        appearance: "interaction-only",
+        size: "flexible",
+        theme: "light",
+        language: cur === "es" ? "es" : "en"
+      });
+    };
+    if (tsBox && tsBox.dataset.sitekey) {
+      if (window.turnstile) renderTurnstile();
+      else window.onTurnstileLoad = renderTurnstile;
+    }
+    var turnstileToken = function () {
+      if (tsWidget === null || !window.turnstile) return "";
+      return window.turnstile.getResponse(tsWidget) || "";
+    };
     // The message box grows with its content, up to a scrollable cap.
     var msg = form.querySelector('textarea[name="message"]');
     var grow = () => {
@@ -601,6 +624,11 @@
         setNote("That email looks off.");
         return;
       }
+      var token = turnstileToken();
+      if (tsWidget !== null && !token) {
+        setNote("Please confirm you're not a robot.");
+        return;
+      }
       setNote("Sending…");
       sending = true;
       if (send) send.disabled = true;
@@ -613,7 +641,8 @@
           name: name,
           email: email,
           message: message,
-          company: field("company")
+          company: field("company"),
+          turnstileToken: token
         })
       }).then(res => {
         if (!res.ok) throw new Error("HTTP " + res.status);
@@ -626,6 +655,8 @@
       }).finally(() => {
         sending = false;
         if (send) send.disabled = false;
+        // Tokens are single-use: the next attempt needs a fresh one.
+        if (tsWidget !== null && window.turnstile) window.turnstile.reset(tsWidget);
       });
     });
   }

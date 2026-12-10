@@ -103,6 +103,7 @@ window.ES = {
   "Back to contents": "Volver al índice",
   "Please add a name & email.": "Agrega un nombre y un correo.",
   "That email looks off.": "Ese correo no parece válido.",
+  "Please confirm you're not a robot.": "Confirma que no eres un robot.",
   "Sending…": "Enviando…",
   "Thanks! I'll get back to you soon.": "¡Gracias! Te responderé pronto.",
   "Couldn't send. Opening your email app…": "No se pudo enviar. Abriendo tu app de correo…",

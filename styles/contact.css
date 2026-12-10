@@ -159,6 +159,12 @@
 	border-color: var(--black);
 }
 
+/* Turnstile en interaction-only: el contenedor queda vacío (0 alto) salvo que
+   Cloudflare pida interacción, así el formulario se ve igual que antes. */
+.q-turnstile {
+	width: 100%;
+}
+
 .q-submit {
 	display: block;
 	width: 100%;

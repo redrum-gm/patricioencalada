@@ -141,11 +141,15 @@ El teclado y el laboratorio viven en `docs/piano.md`.
 
 ### Formulario
 
-- `#query-form` hace `POST /api/contact` con `name`, `email`, `message` y el honeypot
-  `company` (que la función descarta). El formulario atiende clases **y** shows: el
-  eyebrow dice "Classes & bookings" y el submit es el botón sólido "Send message"
-  (`.q-submit`), de ancho completo; no hay botones `mailto:` aparte, el correo del pie
-  es la alternativa.
+- `#query-form` hace `POST /api/contact` con `name`, `email`, `message`, el honeypot
+  `company` (que la función descarta) y `turnstileToken`. El formulario atiende clases
+  **y** shows: el eyebrow dice "Classes & bookings" y el submit es el botón sólido
+  "Send message" (`.q-submit`), de ancho completo; no hay botones `mailto:` aparte, el
+  correo del pie es la alternativa.
+- `#q-turnstile` monta el widget de Turnstile en `interaction-only`: no ocupa espacio ni
+  se ve salvo que Cloudflare pida una comprobación. Si ya cargó y no hay token, el submit
+  se frena con "Please confirm you're not a robot."; si el script no cargó, el envío
+  sigue y el servidor decide. El widget se resetea después de cada intento.
 - `message` es un `<textarea rows="3">` que crece con el contenido (`input`) hasta
   180 px y después scrollea; se recalcula al limpiar el form después de un envío.
 - Los placeholders son `NAME`, `EMAIL` y un ejemplo en el mensaje

@@ -44,7 +44,10 @@ AGENTS.md
 
 - `GMAIL_USER` — la cuenta de Pato (envía y recibe).
 - `GMAIL_APP_PASSWORD` — App Password de 16 caracteres, **no** la contraseña normal.
+  Google la muestra en grupos de cuatro con espacios; la función los quita sola.
 - `CONTACT_TO` — opcional; por defecto `GMAIL_USER`.
+- `TURNSTILE_SECRET_KEY` — secret del widget de Turnstile; el sitekey es público y vive
+  en `index.html`.
 - Se cargan en Vercel → Settings → Environment Variables y **requieren redeploy**; nunca
   se commitean.
 - El App Password se genera en https://myaccount.google.com/apppasswords y requiere 2FA
@@ -55,6 +58,27 @@ AGENTS.md
   por git) o las variables exportadas en la shell. El dev server propio no sirve
   `/api/contact`.
 
+## Turnstile
+
+- Widget `patricioencalada` (cuenta Cloudflare de JP), modo **managed** y
+  `appearance: interaction-only`: invisible salvo que Cloudflare pida una comprobación,
+  así el formulario no cambia de aspecto.
+- Dominios: `patricioencalada.cl`, `www.patricioencalada.cl`, `localhost` y
+  `127.0.0.1` (para probar en local). Sitekey público:
+  `0x4AAAAAAGolH02o8VA2c3ba`, en `#q-turnstile` de `index.html`.
+- `script.js` lo renderiza a mano (`?render=explicit&onload=onTurnstileLoad`) para poder
+  leer el token con `turnstile.getResponse` y resetearlo: **el token es de un solo uso**.
+  Si el script no carga (adblocker, red), el envío sigue y decide el servidor.
+- `api/contact.js` verifica contra siteverify con timeout de 5 s y **falla cerrado**: sin
+  `TURNSTILE_SECRET_KEY` responde 500, y sin token, con token inválido o con Cloudflare
+  caído responde 400. En todos esos casos el navegador abre el `mailto` con el mensaje ya
+  escrito, así que la consulta no se pierde.
+- Orden del handler: rate limit → tamaño → parseo → honeypot → validación → Turnstile →
+  envío.
+- Los deploys de preview (`*.vercel.app`) no se pueden allowlistear en el widget, así que
+  ahí el formulario cae al `mailto`. La producción (`patricioencalada.cl` y `www`) sí está
+  autorizada.
+
 ## `api/contact.js`
 
 - Solo `POST` (si no, 405 con `Allow: POST`).
@@ -64,6 +88,7 @@ AGENTS.md
 - Cuerpo máximo **8 KB** (413 si se pasa) y JSON inválido → 400.
 - Valida nombre (≤100), email (≤200, con regex) y mensaje (≤2000, truncado); descarta el
   honeypot `company` con un 200 silencioso.
+- Verifica el token de Turnstile (ver arriba) antes de tocar el correo.
 - Envía por Gmail SMTP (`smtp.gmail.com:465`, TLS) a `CONTACT_TO` o `GMAIL_USER`, con
   `replyTo` del visitante, asunto `Message from – <nombre>` y texto + HTML escapado.
 - Si el envío falla, responde 502 y el cliente cae al `mailto`.
