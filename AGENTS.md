@@ -31,6 +31,7 @@ operativo; el detalle vive en `docs/`.
 | `img/` `vendor/` | Fotos del sitio y terceros. |
 | `tools/dev-server.js` | Servidor local con live reload. |
 | `tools/piano-parity.mjs` | Arnés de paridad del piano (`npm run check:piano`). |
+| `tools/audio-check.mjs` | Arnés de niveles del sampler y la música (`npm run check:audio`). |
 | `specs/` `refs/` `docs/` | Specs de diseño, archivo y documentación. `refs/` es **local**: está en `.gitignore` y no se versiona ni se despliega. |
 
 Responsabilidades de cada archivo: `docs/layout.md`.
@@ -52,6 +53,9 @@ Responsabilidades de cada archivo: `docs/layout.md`.
 - **`npm run check:music`** simula la música de fondo con un `window.Piano` falso y
   afirma que nunca suena más de una secuencia a la vez (cambio de sampler, cambio de
   pista, play/pausa rápido, cargas tardías y samplers que fallan). También sin navegador.
+- **`npm run check:audio`** reproduce la matemática del sampler y suma los envelopes
+  de acordes y de las diez piezas, aplica la cadena maestra (dry, limitador y soft-clip)
+  y afirma que la salida nunca pasa de 1.0. También sin navegador.
 - La verificación visual la hace el usuario en un navegador real. No correr Playwright
   ni capturas salvo que se pida explícitamente.
 - Deploy: Vercel zero-config, sin build; detalle en `docs/deploy.md`.

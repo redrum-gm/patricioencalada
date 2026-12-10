@@ -49,6 +49,10 @@ Reglas que sostienen el split:
   siguiente cambio creaba un instrumento nuevo sin parar el viejo. `ensureMusicInstrument`
   para el instrumento saliente antes de reemplazarlo y `setInstrument` para la música
   cuando el sampler elegido no puede cargar.
+- `tools/audio-check.mjs` (`npm run check:audio`) reproduce la matemática del sampler
+  y suma los envelopes de acordes y de las diez piezas; aplica la cadena maestra y
+  afirma que la salida nunca pasa de 1.0. También avisa de las notas fuera del rango
+  del sampler.
 
 ## Render: three.js y materiales
 
@@ -174,6 +178,10 @@ La tabla calibrada del raster queda como referencia histórica en
 
 - Piano **sampleado**: `vendor/piano/piano.js` (MIT de musictheory.net) +
   `piano.mp3` de 314 KB (CC BY 4.0 de Mats Helgesson).
+- Todo entra a un **bus maestro** (`piano/audio.js`): dry 0.85 + reverb 0.2, limitador
+  (-3 dB, 20:1, ataque 1 ms) y soft-clip de seguridad. El sampler del teclado, la
+  música y las voces sintetizadas comparten la cadena; antes el teclado iba directo a
+  `ctx.destination` y un acorde de tres notas recortaba.
 - Fallback sintetizado Web Audio (`PeriodicWave`, reverb por convolución) mientras el
   MP3 carga o si falla; el hover usa el sintetizado.
 - **No hay librería de audio**: Tone.js se descartó por peso y el sampler es el módulo

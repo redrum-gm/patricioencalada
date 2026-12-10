@@ -98,6 +98,23 @@ function noiseBuffer(ctx) {
   return buffer;
 }
 
+// Curva del soft-clip: lineal hasta `knee` y compresión suave (tanh) hacia 1.0,
+// que es la asíntota. No amplifica (|y| <= |x|) y aplana los picos en vez de
+// recortarlos. El WaveShaper mapea la entrada [-1, 1] a la curva, así que un pico
+// de 2.17 cae en el último punto y sale en 0.93 (nunca en 1.0): el techo queda
+// bajo full scale.
+function softClipCurve(points = 2048, knee = 0.7) {
+  const curve = new Float32Array(points);
+  const range = 1 - knee;
+  for (let i = 0; i < points; i++) {
+    const x = (i * 2) / (points - 1) - 1;
+    const level = Math.abs(x);
+    const y = level <= knee ? level : knee + range * Math.tanh((level - knee) / range);
+    curve[i] = x < 0 ? -y : y;
+  }
+  return curve;
+}
+
 function mixer(ctx) {
   if (bus) return bus;
 
@@ -106,33 +123,57 @@ function mixer(ctx) {
     new Float32Array(HARMONICS)
   );
 
+  // Bus maestro único: teclado, música y voces sintetizadas entran por `input` y
+  // salen por limitador + soft-clip. Antes el sampler del teclado iba directo a
+  // `ctx.destination`: un acorde de tres notas a velocity máxima picaba 1.34
+  // (2.5 dBFS) y recortaba.
+  const input = ctx.createGain();
+  input.gain.value = 1;
+
+  // Limitador: threshold -3 dB, knee 0, ratio 20:1, ataque rápido y release corto
+  // para que el techo no se note como bombeo.
   const master = ctx.createDynamicsCompressor();
-  master.threshold.value = -14;
-  master.knee.value = 24;
-  master.ratio.value = 4;
-  master.attack.value = 0.003;
-  master.release.value = 0.25;
-  master.connect(ctx.destination);
+  master.threshold.value = -3;
+  master.knee.value = 0;
+  master.ratio.value = 20;
+  master.attack.value = 0.001;
+  master.release.value = 0.1;
+
+  // Soft-clip: última red después del limitador, para los picos que el ataque del
+  // compresor deja pasar. Sin `createWaveShaper` (los contextos falsos de los
+  // arneses) el bus va directo a la salida.
+  const clip = ctx.createWaveShaper ? ctx.createWaveShaper() : null;
+  if (clip) {
+    clip.curve = softClipCurve();
+    clip.oversample = "2x";
+    master.connect(clip);
+    clip.connect(ctx.destination);
+  } else {
+    master.connect(ctx.destination);
+  }
 
   const dry = ctx.createGain();
   dry.gain.value = 0.85;
+  input.connect(dry);
   dry.connect(master);
 
   const send = ctx.createConvolver();
   send.buffer = impulse(ctx);
   const wet = ctx.createGain();
   wet.gain.value = REVERB_MIX;
+  input.connect(send);
   send.connect(wet);
   wet.connect(master);
 
-  bus = { wave, dry, send, noise: noiseBuffer(ctx) };
+  bus = { wave, input, dry, send, wet, noise: noiseBuffer(ctx), master, clip };
   return bus;
 }
 
-// Nodo donde enchufar voces de fuera (el laboratorio): el bus seco del mixer.
+// Nodo donde enchufar voces de fuera (el laboratorio y el sampler del teclado):
+// la entrada del bus maestro, que ya reparte dry + reverb y limita la salida.
 export function voiceOutput() {
   const ctx = audioContext();
-  return ctx ? mixer(ctx).dry : null;
+  return ctx ? mixer(ctx).input : null;
 }
 
 export function frequency(midi) {
@@ -169,11 +210,10 @@ function synthVoice(ctx, midi, now, velocity) {
     pan = ctx.createStereoPanner();
     pan.pan.value = clamp((midi - 60) / 60, -0.35, 0.35);
     gain.connect(pan);
-    pan.connect(mix.dry);
-    pan.connect(mix.send);
+    // Una sola conexión al bus: `input` ya reparte dry + reverb.
+    pan.connect(mix.input);
   } else {
-    gain.connect(mix.dry);
-    gain.connect(mix.send);
+    gain.connect(mix.input);
   }
 
   const osc1 = ctx.createOscillator();
@@ -202,8 +242,7 @@ function synthVoice(ctx, midi, now, velocity) {
   hammerGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
   hammer.connect(hammerFilter);
   hammerFilter.connect(hammerGain);
-  hammerGain.connect(mix.dry);
-  hammerGain.connect(mix.send);
+  hammerGain.connect(mix.input);
   hammer.start(now, Math.random() * 0.15);
   hammer.stop(now + 0.06);
 
@@ -347,6 +386,13 @@ export function createAudio({ voices = {}, base = "", enabled = () => true } = {
     entry.loading = true;
     const instrument = new window.Piano.Instrument();
     entry.instrument = instrument;
+
+    // El sampler del teclado entra al bus maestro en vez de ir directo a
+    // `ctx.destination`, así pasa por dry + reverb, el limitador y el soft-clip.
+    // Es solo una referencia (`destination`), no una conexión: repetir
+    // `ensureSound` no duplica nada y el bus se memoiza en `mixer`.
+    const output = voiceOutput();
+    if (output) instrument.destination = output;
 
     instrument.loadAudioFile(base + definition.audio, (error) => {
       if (error) {

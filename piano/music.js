@@ -97,6 +97,7 @@ export function createMusic({
     if (!music.gain) {
       music.gain = ctx.createGain();
       music.gain.gain.value = 0.0001;
+      // `audio.output()` es la entrada del bus maestro (dry + reverb + limitador).
       music.gain.connect(audio.output());
     }
     return ctx;
@@ -221,7 +222,9 @@ export function createMusic({
     const t = ctx.currentTime;
     music.gain.gain.cancelScheduledValues(t);
     if (!offset) music.gain.gain.setValueAtTime(0.0001, t);
-    music.gain.gain.exponentialRampToValueAtTime(0.32, t + (offset ? 0.35 : 0.8));
+    // 0.40 sobre el bus maestro: el teclado entra al mismo bus a velocity plena,
+    // así que 0.32 dejaba la música enterrada.
+    music.gain.gain.exponentialRampToValueAtTime(0.4, t + (offset ? 0.35 : 0.8));
 
     startIteration(track, offset);
     updateUI();

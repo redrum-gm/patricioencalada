@@ -99,7 +99,8 @@ specs/  refs/  docs/
     `createConfig(overrides)`, que devuelve `{ P, COLOR, HOVER, PRESS }` mutables.
   - `geometry.js` — `clamp`, `midiOf`, `keyShape`, `blockGeometry`,
     `topSideMaterials`, `whiteLayout`.
-  - `audio.js` — contexto y mezcla, voz de piano sintetizada, sampler, motor de notas
+  - `audio.js` — contexto y mezcla (bus maestro con dry + reverb, limitador y
+    soft-clip), voz de piano sintetizada, sampler, motor de notas
     (`playNote` / `stopNote` / `silence`) y `createAudio({ voices, base, enabled })`.
   - `music.js` — piezas de `vendor/tracks.js`, `play` / `stop` / `toggle`,
     `setInstrument` y el bucle visual de las teclas.
@@ -144,6 +145,16 @@ specs/  refs/  docs/
   proyección, presets del lab y secuencias de las seis piezas) con tolerancia `1e-9`.
 - Corre en Node con un DOM y un renderer falsos; no necesita navegador.
 - El fixture va embebido en el archivo, así que no hay dependencias ni datos aparte.
+
+## `tools/audio-check.mjs`
+
+- Arnés de niveles (`npm run check:audio`): reproduce en Node la matemática del
+  sampler (`vendor/piano/piano.js`), suma los envelopes de acordes y de las diez
+  piezas de `vendor/tracks.js`, aplica la cadena maestra de `piano/audio.js`
+  (dry, limitador y soft-clip) y afirma que la salida nunca pasa de 1.0.
+- Lee las constantes de la mezcla del código real: si cambia `dry`, el limitador o
+  `music.gain`, falla con un mensaje explícito.
+- No necesita navegador ni decodifica el MP3; el MP3 solo aporta el punto de loop.
 
 ## `tools/dev-server.js`
 
