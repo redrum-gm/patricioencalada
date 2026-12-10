@@ -2,7 +2,7 @@
 
 Sitio de una página para **Patricio Encalada**, pianista, compositor y profesor
 de música en Concepción, Chile. HTML, CSS y JS sin build: se sirve tal cual.
-Inglés por defecto, con switch EN/ES en el cover.
+Español por defecto, con switch ES/EN en el cover.
 
 ## Estructura
 
@@ -10,7 +10,7 @@ Inglés por defecto, con switch EN/ES en el cover.
 |---|---|
 | `index.html` | La página entera (una sola). |
 | `styles/*.css` | Estilos, partidos por sección. |
-| `i18n/es.js` | Diccionario ES que consume el motor de idioma. |
+| `i18n/en.js` | Diccionario EN que consume el motor de idioma. |
 | `script.js` | Idioma, visor de medios, anillado, formulario. |
 | `piano.js`, `piano/` | Teclado 3D del hero (three.js, teclas procedurales) y su core. |
 | `piano-lab/` | Laboratorio del teclado, en `/piano-lab/` (noindex). |

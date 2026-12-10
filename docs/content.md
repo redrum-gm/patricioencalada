@@ -3,38 +3,39 @@
 Lo que se edita en el markup y en `script.js` cuando cambia el contenido del sitio.
 El teclado y el laboratorio viven en `docs/piano.md`.
 
-## Idioma (EN/ES)
+## Idioma (ES/EN)
 
-- **Inglés por defecto.** El switch EN/ES está en el cover, arriba a la derecha.
-- El diccionario `ES` vive en `i18n/es.js`: script clásico que define `window.ES` y se
+- **Español por defecto.** El switch ES/EN está en el cover, arriba a la derecha.
+- El diccionario `EN` vive en `i18n/en.js`: script clásico que define `window.EN` y se
   carga **antes** de `script.js`.
-- Para bloques con markup se usa el atributo `data-es` con el HTML español; para texto
-  plano, la clave es el propio texto inglés.
+- Para bloques con markup se usa el atributo `data-en` con el HTML inglés; para texto
+  plano, la clave es el propio texto español.
 - Es **un solo `<button id="lang">`**: click en cualquier parte del control cambia de
   idioma y los spans internos (`data-lang="en|es"`) solo marcan el activo con
   `is-active`.
 - El botón se excluye del motor i18n con `data-i18n-skip` y su `aria-pressed` refleja
-  si el español está activo.
+  si el inglés está activo.
 - El valor visible de los menús del pie (`.cover-select-value`) también se excluye con
   `data-i18n-skip`: es un espejo de la opción elegida, y el componente lo reescribe
   cuando el motor traduce el `<select>` oculto.
 - El motor recorre `document.body` **y el contenido de cada `<template>`** (las fichas
-  de clase viven ahí), así que sus `data-es` y textos también se traducen.
+  de clase viven ahí), así que sus `data-en` y textos también se traducen.
 - Detalles del motor:
-  - Guarda el HTML inglés de cada `[data-es]` en `data-en` y lo reemplaza entero, así
+  - Guarda el HTML español de cada `[data-en]` en `data-es` y lo reemplaza entero, así
     sobreviven `<br>` y `<span>`.
   - Las claves de texto se normalizan (whitespace colapsado), porque el markup envuelve
     las frases en varias líneas.
   - Traduce también los atributos `aria-label`, `alt`, `placeholder` y `title`.
-  - Salta lo que está dentro de `script`, `style`, `[data-es]`, `[data-i18n-skip]` y
+  - Salta lo que está dentro de `script`, `style`, `[data-en]`, `[data-i18n-skip]` y
     del visor (`#viewer-body`, `#viewer-title`); el visor se refresca aparte.
   - Cambia `document.title` y `document.documentElement.lang`, y guarda la elección en
-    `localStorage.lang`. Al cargar, si no hay valor guardado, usa el idioma del
-    navegador (`es` o `en`).
+    `localStorage.lang`. Al cargar, si no hay valor guardado, queda en español: **no**
+    autodetecta el idioma del navegador, porque Googlebot renderiza en `en-US` y se
+    llevaría la copia inglesa.
 - En punteros coarse el botón conserva 44px de alto de área táctil, pero el chip
-  visible EN/ES mantiene el tamaño de desktop (51×20): el fondo, borde y sombra pasan a
+  visible ES/EN mantiene el tamaño de desktop (51×20): el fondo, borde y sombra pasan a
   los spans y el botón queda transparente.
-- El toggle **no cambia la URL**, así que los metadatos sociales quedan en inglés (ver
+- El toggle **no cambia la URL**, así que los metadatos sociales quedan en español (ver
   `docs/deploy.md`).
 
 ## Visor de medios
@@ -81,14 +82,14 @@ El teclado y el laboratorio viven en `docs/piano.md`.
   (inclusiva, recorte 4:5). Salvo `patricio-guitar-bw.jpg`, las otras tres también
   están en el collage.
 
-## Cover: Book Now
+## Cover: Reservar
 
-- `a.cover-cta` ("Book Now") va arriba a la izquierda, espejo del switch EN/ES en la
+- `a.cover-cta` ("Reservar") va arriba a la izquierda, espejo del switch ES/EN en la
   misma fila (`.cover-top`), y baja al formulario de reserva (`href="#book"`).
 - Usa el mismo chip de papel que el switch (borde, sombra y mono del cover); en touch
   crece a 44px de alto.
-- El texto es un nodo plano, así que la traducción es la clave `Book Now` de
-  `i18n/es.js` ("Reservar").
+- El texto es un nodo plano, así que la traducción es la clave `Reservar` de
+  `i18n/en.js` ("Book Now").
 
 ## Collage del cover
 
@@ -97,8 +98,8 @@ El teclado y el laboratorio viven en `docs/piano.md`.
   del proyecto.
 - Cada `<img>` lleva sus dimensiones intrínsecas y un `object-position` inline para el
   recorte; las últimas cargan con `loading="lazy"`.
-- Los nombres visibles (Cuerda Floja, Big Band Concepción, Acoustic duo, Classical
-  piano, Calle Autista, Fábula, Neo Sol Jet) se traducen por el diccionario `ES`.
+- Los nombres visibles (Cuerda Floja, Big Band Concepción, Dúo acústico, Piano
+  clásico, Calle Autista, Fábula, Neo Sol Jet) se traducen por el diccionario `EN`.
 
 ## Tarjetas de video (`#videos`)
 
@@ -110,7 +111,7 @@ El teclado y el laboratorio viven en `docs/piano.md`.
   canal de YouTube (`https://www.youtube.com/@Patricio.encaladar`) en pestaña nueva.
 - Las imágenes llevan duotono crimson (`.work-media.duotone`, se apaga en hover) y el
   play es una pastilla abajo a la izquierda con la duración real (`12:11`, `8:49`,
-  `14:17`); el tag "Live session" va arriba a la izquierda y se traduce con `data-es`.
+  `14:17`); el tag "Sesión en vivo" va arriba a la izquierda y se traduce con `data-en`.
 - Los stills salen de frames de 1080p elegidos a mano: 3:00 en `BVpChuTALRk`, 1:15 en
   `-LJb8rKNplU` y 8:00 en `7AAXXZAqIAY`.
 - Para re-exportar:

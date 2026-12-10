@@ -11,7 +11,7 @@ operativo; el detalle vive en `docs/`.
   tal cual.
 - La única dependencia npm es `nodemailer`, usada por `api/contact.js`;
   `package.json` / `package-lock.json` existen solo para eso.
-- Inglés por defecto, con switch EN/ES en el cover.
+- Español por defecto, con switch ES/EN en el cover.
 - Todas las direcciones visibles usan `patricioencaladar@gmail.com`; la
   única referencia vieja a `patosnw@gmail.com` queda en `refs/` (fuera del deploy).
 
@@ -22,7 +22,7 @@ operativo; el detalle vive en `docs/`.
 | `index.html` | La página entera (una sola). |
 | `404.html` | Página de error; Vercel la sirve con estado 404 en cualquier ruta. Rutas de assets **absolutas**. |
 | `styles/*.css` | 9 hojas por sección; `tokens` primero, `viewer`/`sheets` al final. `not-found` es solo del 404. |
-| `i18n/es.js` | Diccionario `ES` (`window.ES`), script clásico antes de `script.js`. |
+| `i18n/en.js` | Diccionario `EN` (`window.EN`), script clásico antes de `script.js`. |
 | `script.js` | Idioma, visor, anillado, grano, formulario y menús del pie. |
 | `piano.js` | Entry del teclado 3D del hero (three.js): layout y controles del pie. |
 | `piano/` | Core del teclado, compartido con el lab: config, geometría, audio, música, letras, input y escena. |
@@ -44,7 +44,7 @@ Responsabilidades de cada archivo: `docs/layout.md`.
 - No sirve `/api/contact`: para probar el envío usar `vercel dev` con `.env.local`.
 - Alternativa sin reload: `python3 -m http.server` desde la raíz.
 - No hay lint ni typecheck. Verificación rápida: `node --check script.js`,
-  `node --check i18n/es.js`, `node --check api/contact.js`, `node --check piano.js`,
+  `node --check i18n/en.js`, `node --check api/contact.js`, `node --check piano.js`,
   `node --check piano-lab/piano-lab.js` y `for f in piano/*.js; do node --check "$f"; done`.
 - **`npm run check:piano`** corre el arnés de paridad: compara `piano/` y `piano-lab/`
   contra el fixture del código monolítico anterior (geometría, keybed, cámara,
@@ -62,10 +62,10 @@ Responsabilidades de cada archivo: `docs/layout.md`.
 
 ## Reglas de edición
 
-- **El español es obligatorio** en texto nuevo: toda cadena visible en inglés necesita
-  su clave en `i18n/es.js` o su `data-es` en el markup, y lo mismo para `alt`,
-  `aria-label`, `placeholder` y `title`. Si falta, la versión en español queda en
-  inglés.
+- **El inglés es obligatorio** en texto nuevo: toda cadena visible en español necesita
+  su clave en `i18n/en.js` o su `data-en` en el markup, y lo mismo para `alt`,
+  `aria-label`, `placeholder` y `title`. Si falta, la versión en inglés queda en
+  español.
 - Nada de commit ni push sin que el usuario lo pida.
 
 ## Git y cuentas

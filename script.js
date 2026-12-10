@@ -1,18 +1,18 @@
 (() => {
-  var ES = window.ES || {};
+  var EN = window.EN || {};
 
   // --- i18n engine ----------------------------------------------------------
   function t(key) {
-    return Object.prototype.hasOwnProperty.call(ES, key) ? ES[key] : key;
+    return Object.prototype.hasOwnProperty.call(EN, key) ? EN[key] : key;
   }
 
-  // t() always returns Spanish; tv() respects the active language, for strings
+  // t() always returns English; tv() respects the active language, for strings
   // the viewer writes itself instead of reading from the DOM.
   function tv(key) {
-    return cur === "es" ? t(key) : key;
+    return cur === "es" ? key : t(key);
   }
 
-  // One button: clicking anywhere on it flips the language, and the EN/ES
+  // One button: clicking anywhere on it flips the language, and the ES/EN
   // spans only show which one is active.
   var langToggle = document.getElementById("lang");
   var langOpts = langToggle ? langToggle.querySelectorAll("[data-lang]") : [];
@@ -20,16 +20,16 @@
   var orig = new Map();
   var origA = new Map();
   var blocks = [];
-  // Templates are inert, so their [data-es] blocks and text nodes live outside
-  // document.body: walk their content too, or the class sheets stay in English.
+  // Templates are inert, so their [data-en] blocks and text nodes live outside
+  // document.body: walk their content too, or the class sheets stay in Spanish.
   var roots = [document.body].concat(
     Array.prototype.slice.call(document.querySelectorAll("template")).map(t => t.content)
   );
 
-  // Capture the English markup of every [data-es] block once, before any swap.
+  // Capture the Spanish markup of every [data-en] block once, before any swap.
   roots.forEach(root => {
-    root.querySelectorAll("[data-es]").forEach(el => {
-      el.setAttribute("data-en", el.innerHTML);
+    root.querySelectorAll("[data-en]").forEach(el => {
+      el.setAttribute("data-es", el.innerHTML);
       blocks.push(el);
     });
   });
@@ -39,29 +39,29 @@
   function apply(l) {
     // 1. Multi-node headings: swap the whole innerHTML so <br> and <span> survive.
     blocks.forEach(el => {
-      var es = el.getAttribute("data-es");
-      el.innerHTML = l === "es" && es ? es : el.getAttribute("data-en");
+      var en = el.getAttribute("data-en");
+      el.innerHTML = l === "en" && en ? en : el.getAttribute("data-es");
     });
 
-    // 2. Plain text nodes. Skip anything inside a [data-es] block, already handled,
+    // 2. Plain text nodes. Skip anything inside a [data-en] block, already handled,
     //    and anything the media viewer owns, which is kept in sync further down.
     roots.forEach(root => {
       var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       var n;
       while (n = w.nextNode()) {
         var parent = n.parentNode;
-        if (parent && parent.closest && parent.closest("script,style,[data-es],#viewer-body,#viewer-title,[data-i18n-skip]")) continue;
+        if (parent && parent.closest && parent.closest("script,style,[data-en],#viewer-body,#viewer-title,[data-i18n-skip]")) continue;
         if (!orig.has(n)) {
           // Keys are whitespace-normalised: the markup wraps sentences across lines,
           // so a raw text node carries newlines and tabs that a plain key would miss.
           var raw = n.nodeValue;
           var key = raw.replace(/\s+/g, " ").trim();
-          if (!key || !Object.prototype.hasOwnProperty.call(ES, key)) continue;
+          if (!key || !Object.prototype.hasOwnProperty.call(EN, key)) continue;
           orig.set(n, [raw, key]);
         }
         var o = orig.get(n);
         if (!o) continue;
-        n.nodeValue = l === "es" ? o[0].replace(o[0].trim(), ES[o[1]]) : o[0];
+        n.nodeValue = l === "es" ? o[0] : o[0].replace(o[0].trim(), EN[o[1]]);
       }
     });
 
@@ -74,19 +74,19 @@
         ATTRS.forEach(at => {
           if (!e.hasAttribute(at)) return;
           if (!(at in o)) o[at] = e.getAttribute(at);
-          e.setAttribute(at, l === "es" ? t(o[at]) : o[at]);
+          e.setAttribute(at, l === "es" ? o[at] : t(o[at]));
         });
         origA.set(e, o);
       });
     });
 
     // 4. Document-level state.
-    document.title = l === "es" ? t(T0) : T0;
+    document.title = l === "es" ? T0 : t(T0);
     document.documentElement.lang = l;
     langOpts.forEach(o => {
       o.classList.toggle("is-active", o.getAttribute("data-lang") === l);
     });
-    if (langToggle) langToggle.setAttribute("aria-pressed", l === "es" ? "true" : "false");
+    if (langToggle) langToggle.setAttribute("aria-pressed", l === "en" ? "true" : "false");
     try {
       localStorage.setItem("lang", l);
     } catch (e) {}
@@ -95,11 +95,13 @@
     refreshViewerLabels();
   }
 
-  var cur = "en";
+  // Spanish is the page language; only an explicit choice switches to English.
+  // Auto-detecting here would hand Googlebot (en-US) the English copy.
+  var cur = "es";
   try {
-    cur = localStorage.getItem("lang") || ((navigator.language || "").slice(0, 2) === "es" ? "es" : "en");
+    cur = localStorage.getItem("lang") || "es";
   } catch (e) {}
-  if (cur !== "es") cur = "en";
+  if (cur !== "en") cur = "es";
 
   if (langToggle) {
     langToggle.addEventListener("click", () => {
@@ -265,19 +267,19 @@
     }
     if (viewerPrev) {
       viewerPrev.hidden = single;
-      viewerPrev.setAttribute("aria-label", tv("Previous"));
+      viewerPrev.setAttribute("aria-label", tv("Anterior"));
     }
     if (viewerNext) {
       viewerNext.hidden = single;
-      viewerNext.setAttribute("aria-label", tv("Next"));
+      viewerNext.setAttribute("aria-label", tv("Siguiente"));
     }
-    if (viewerClose) viewerClose.setAttribute("aria-label", tv("Close"));
+    if (viewerClose) viewerClose.setAttribute("aria-label", tv("Cerrar"));
 
     // One announcement per change, instead of a silent counter.
     if (viewerStatus) {
-      var key = viewerState.type === "video" ? "Video {n} of {total}"
-        : viewerState.type === "class" ? "Class {n} of {total}"
-        : "Image {n} of {total}";
+      var key = viewerState.type === "video" ? "Vídeo {n} de {total}"
+        : viewerState.type === "class" ? "Clase {n} de {total}"
+        : "Imagen {n} de {total}";
       var said = tv(key).replace("{n}", n).replace("{total}", total);
       viewerStatus.textContent = title ? said + ": " + title : said;
     }
@@ -288,7 +290,7 @@
     if (viewerExternal) {
       if (viewerState.type === "video") {
         viewerExternal.hidden = false;
-        viewerExternal.textContent = tv("Watch on YouTube");
+        viewerExternal.textContent = tv("Ver en YouTube");
         viewerExternal.setAttribute("href", "https://www.youtube.com/watch?v=" + videoId(a));
       } else {
         viewerExternal.hidden = true;
@@ -613,19 +615,19 @@
       var email = field("email");
       var message = field("message");
       if (!name || !email) {
-        setNote("Please add a name & email.");
+        setNote("Agrega un nombre y un correo.");
         return;
       }
       if (!/^[^\s@,;<>()"\[\]\\]+@[^\s@,;<>()"\[\]\\]+\.[^\s@,;<>()"\[\]\\]+$/.test(email)) {
-        setNote("That email looks off.");
+        setNote("Ese correo no parece válido.");
         return;
       }
       var token = turnstileToken();
       if (tsWidget !== null && !token) {
-        setNote("Please confirm you're not a robot.");
+        setNote("Confirma que no eres un robot.");
         return;
       }
-      setNote("Sending…");
+      setNote("Enviando…");
       sending = true;
       if (send) send.disabled = true;
       fetch("/api/contact", {
@@ -644,9 +646,9 @@
         if (!res.ok) throw new Error("HTTP " + res.status);
         form.reset();
         grow();
-        setNote("Thanks! I'll get back to you soon.", true);
+        setNote("¡Gracias! Te responderé pronto.", true);
       }).catch(() => {
-        setNote("Couldn't send. Please try again.");
+        setNote("No se pudo enviar. Inténtalo de nuevo.");
       }).finally(() => {
         sending = false;
         if (send) send.disabled = false;
@@ -665,7 +667,7 @@
     var copyTimer;
     var copyDone = () => {
       if (copyTip) {
-        copyTip.textContent = tv("Copied");
+        copyTip.textContent = tv("Copiado");
         copyTip.classList.add("is-on");
       }
       clearTimeout(copyTimer);

@@ -148,7 +148,7 @@ Origen: frame de 1080p (formato `137` en yt-dlp) para que el 2x no quede blando;
 ```html
 <div class="work-media duotone">
   <div class="work-wash"></div>
-  <span class="work-tag" data-es="Sesión en vivo">Live session</span>
+  <span class="work-tag" data-en="Live session">Sesión en vivo</span>
   <span class="work-pill">…▶ 12:11</span>
   <picture>
     <source type="image/avif" srcset="img/videos/sunset-16x9.avif 1x, img/videos/sunset-16x9@2x.avif 2x">
@@ -190,8 +190,8 @@ cambiar el retrato de Contents en móvil; del bloque solo se eliminó el degrada
 - Actualizar el `alt` de cada tarjeta si cambia el still. Hoy el de Cuerda Floja
   dice "Patricio playing drums…" y el pie dice "piano": describen cosas distintas
   (imagen vs. video) y con una imagen nueva hay que reescribirlo igual.
-- Las duraciones (`12:11`, `8:49`, `14:17`) no se traducen; el tag "Live session"
-  usa `data-es="Sesión en vivo"` y el título del banner `data-es="Más videos"`.
+- Las duraciones (`12:11`, `8:49`, `14:17`) no se traducen; el tag "Sesión en vivo"
+  usa `data-en="Live session"` y el título del banner `data-en="More videos"`.
 
 ## 5. Decisiones tomadas
 

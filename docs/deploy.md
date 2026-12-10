@@ -98,22 +98,39 @@ AGENTS.md
 
 ## SEO y metadata
 
-- `index.html` `<head>`: title/description, canonical
+- La página se sirve **en español** (`<html lang="es">`); el inglés se aplica con el
+  toggle y no cambia la URL. Los metadatos (title, description, OG, Twitter y JSON-LD)
+  quedan en español; solo `<title>` cambia con el toggle, vía `i18n/en.js`.
+- `index.html` `<head>`: title
+  (`Patricio Encalada | Clases de piano en Concepción y online`), description con
+  piano/guitarra/canto/online/Concepción, canonical
   (`https://www.patricioencalada.cl/`), robots, Open Graph y Twitter Card
-  (`summary_large_image`).
+  (`summary_large_image`, `og:locale` `es_CL` y alterno `en_US`).
 - Imagen social `img/og.jpg` (1200×630): foto B&N de `img/big-band.jpg` (cover-crop sobre
   Patricio al piano) + panel crimson con el wordmark grande en dos líneas, el kicker
   mono de roles y la franja de teclas al pie; sin tagline ni ubicación, para que se lea
   en la tarjeta.
 - Favicons: `img/favicon.svg`, `img/favicon-32.png` y `img/apple-touch-icon.png`.
 - JSON-LD (`WebSite`, `Person`, `Service`, más la `EducationalOrganization` del
-  `alumniOf`) embebido en `index.html`; validar con el Rich Results Test después de cada
-  deploy.
+  `alumniOf`) embebido en `index.html`, en español; validar con el Rich Results Test
+  después de cada deploy.
 - `robots.txt` y `sitemap.xml` en la raíz; `robots.txt` incluye `Disallow: /piano-lab/`
-  (además del noindex del lab).
-- El toggle ES no cambia la URL, así que los metadatos sociales quedan en inglés; solo
-  `<title>` se traduce vía el diccionario `ES`. La `description` cierra con keywords en
-  español (`clases de piano, guitarra y canto`) para no perder esas búsquedas.
+  (además del noindex del lab). Actualizar el `lastmod` del sitemap cuando cambie el
+  contenido.
+- Para "clases de piano Concepción" la ficha de **Google Business Profile** pesa más
+  que la web y se administra fuera del repo; sin ficha es muy difícil entrar al mapa
+  local.
+
+## Google Search Console
+
+- Dar de alta el dominio como propiedad de **dominio** (`patricioencalada.cl`), que
+  cubre apex y `www`; la verificación es un TXT en el DNS de Vercel. La alternativa es
+  una propiedad de **prefijo de URL** (`https://www.patricioencalada.cl/`) con el meta
+  tag `google-site-verification` en el `<head>` de `index.html`.
+- Después de verificar: enviar `sitemap.xml` y usar "Inspección de URL" → "Solicitar
+  indexación" para la home. Sin ese paso, un dominio nuevo y sin backlinks puede tardar
+  semanas en aparecer en los resultados.
+- Bing Webmaster Tools puede importar la propiedad desde Search Console.
 
 ## Dominio propio
 
