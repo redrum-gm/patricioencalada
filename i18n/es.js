@@ -83,8 +83,7 @@ window.ES = {
 
   // --- live / booking ---
   "Live sets in Chile: acoustic guitar and voice, jazz piano, or keys with a band.": "Shows en vivo en Chile: guitarra y voz acústica, piano de jazz o teclados con banda.",
-  "Online classes at $30 USD for 30 minutes — 5% off from 5, 10% off from 10.": "Clases online a $30 USD por 30 minutos — 5% de descuento desde 5 clases, 10% desde 10.",
-  "Email": "Email",
+  "Online classes starting from $25 USD, depending on length and format — 5% off from 5, 10% off from 10.": "Clases online desde $25.000 CLP, según duración y formato — 5% de descuento desde 5 clases, 10% desde 10.",
   "Copy email patricioencaladar@gmail.com": "Copiar correo patricioencaladar@gmail.com",
   "Copied": "Copiado",
   "Instagram": "Instagram",
