@@ -27,6 +27,47 @@
 	margin-top: 14px;
 }
 
+/* Book Now sits at the top-left, mirroring the EN/ES chip at the top-right;
+   both scroll away with the cover. The row itself adds no gap: the switch's
+   own bottom margin keeps the distance to the kicker. */
+.cover-top {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 12px;
+}
+
+.cover-cta {
+	display: inline-flex;
+	align-items: center;
+	padding: 4px 8px;
+	background: var(--paper);
+	color: var(--black);
+	border: 1px solid var(--black);
+	box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.12);
+	font-family: var(--mono);
+	font-size: 0.56rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	text-decoration: none;
+	transition:
+		background 0.25s ease,
+		color 0.25s ease;
+}
+
+.cover-cta:hover {
+	background: var(--black);
+	color: var(--paper);
+}
+
+@media (hover: none) and (pointer: coarse) {
+	.cover-cta {
+		min-height: 44px;
+		padding: 0 12px;
+	}
+}
+
 /* Two quiet controls at the bottom-right of the cover foot, just above the
    keyboard. They stay hidden until the 3D scene is ready. */
 .cover-tools {

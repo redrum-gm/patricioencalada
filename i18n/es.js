@@ -5,6 +5,7 @@ window.ES = {
   // --- head / cover ---
   "Patricio Encalada – Pianist, Songwriter & Music Teacher": "Patricio Encalada – Pianista, compositor y profesor de música",
   "Pianist · Songwriter · Teacher": "Pianista · Compositor · Profesor",
+  "Book Now": "Reservar",
   "Live shows in Chile & online classes": "Shows en vivo en Chile y clases online",
   "Concepción, Chile": "Concepción, Chile",
   "Classes online": "Clases online",
@@ -56,7 +57,7 @@ window.ES = {
   "A guitarist of Calle Autista playing outdoors": "Un guitarrista de Calle Autista tocando al aire libre",
 
   // --- classes ---
-  "A flexible method: Thompson, Bastien, Bartók and Czerny for reading and technique, with repertoire from Bach to Chopin, Satie and Scott Joplin.": "Un método flexible: Thompson, Bastien, Bartók y Czerny para lectura y técnica, con repertorio desde Bach hasta Chopin, Satie y Scott Joplin.",
+  "A flexible method: Thompson, Bastien, Bartók and Czerny for reading and technique, with repertoire from Bach to Debussy, Monk and Bob Dylan.": "Un método flexible: Thompson, Bastien, Bartók y Czerny para lectura y técnica, con repertorio desde Bach hasta Debussy, Monk y Bob Dylan.",
   "01. Instrument lessons": "01. Clases de instrumento",
   "One-to-one, 45 minutes over video call. Piano, guitar and voice, beginner to intermediate.": "Personalizadas, 45 minutos por videollamada. Piano, guitarra y canto, nivel principiante a intermedio.",
   "02. Songwriting": "02. Composición de canciones",

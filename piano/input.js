@@ -15,8 +15,7 @@ import {
   HOVER_GAP,
   HOVER_LEVEL,
   TYPED_BASE,
-  TYPED_SHARP,
-  TYPED_WHITE_SEMITONE,
+  TYPED_SEMITONE_MAP,
   TOUCH_SLOP
 } from "./config.js";
 import { midiOf } from "./geometry.js";
@@ -208,8 +207,8 @@ export function createKeyboard({ scene, keys, velocity, unlock = null, observe =
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (!live) return;
 
-    const white = TYPED_WHITE_SEMITONE.get(event.code);
-    if (white === undefined) return;
+    const base = TYPED_SEMITONE_MAP.get(event.code);
+    if (base === undefined) return;
     if (document.querySelector("dialog[open]")) return;
     if (typingTarget()) return;
 
@@ -217,8 +216,7 @@ export function createKeyboard({ scene, keys, velocity, unlock = null, observe =
     // keybed), so Firefox never opens quick-find on a letter.
     event.preventDefault();
 
-    const semitone = event.shiftKey && TYPED_SHARP.has(white % 12) ? white + 1 : white;
-    const name = keys.byMidi.get(TYPED_BASE + semitone);
+    const name = keys.byMidi.get(TYPED_BASE + base);
     if (!name || typed.has(event.code)) return;
 
     typed.set(event.code, name);

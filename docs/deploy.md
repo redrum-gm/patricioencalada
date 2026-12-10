@@ -73,8 +73,10 @@ AGENTS.md
 - `index.html` `<head>`: title/description, canonical
   (`https://www.patricioencalada.cl/`), robots, Open Graph y Twitter Card
   (`summary_large_image`).
-- Imagen social `img/og.jpg` (1200×630): foto B&N de `img/fabula-live-bw.jpg` + panel crimson con el
-  wordmark.
+- Imagen social `img/og.jpg` (1200×630): foto B&N de `img/big-band.jpg` (cover-crop sobre
+  Patricio al piano) + panel crimson con el wordmark grande en dos líneas, el kicker
+  mono de roles y la franja de teclas al pie; sin tagline ni ubicación, para que se lea
+  en la tarjeta.
 - Favicons: `img/favicon.svg`, `img/favicon-32.png` y `img/apple-touch-icon.png`.
 - JSON-LD (`WebSite`, `Person`, `Service`, más la `EducationalOrganization` del
   `alumniOf`) embebido en `index.html`; validar con el Rich Results Test después de cada

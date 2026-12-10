@@ -81,6 +81,15 @@ El teclado y el laboratorio viven en `docs/piano.md`.
   (inclusiva, recorte 4:5). Salvo `patricio-guitar-bw.jpg`, las otras tres también
   están en el collage.
 
+## Cover: Book Now
+
+- `a.cover-cta` ("Book Now") va arriba a la izquierda, espejo del switch EN/ES en la
+  misma fila (`.cover-top`), y baja al formulario de reserva (`href="#book"`).
+- Usa el mismo chip de papel que el switch (borde, sombra y mono del cover); en touch
+  crece a 44px de alto.
+- El texto es un nodo plano, así que la traducción es la clave `Book Now` de
+  `i18n/es.js` ("Reservar").
+
 ## Collage del cover
 
 - `#collage` vive dentro de `#cover` y es una grilla de `.fig`:

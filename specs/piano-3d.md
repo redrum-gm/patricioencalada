@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Estado | v2.9 — implementado; pendiente revisión visual del usuario |
-| Fecha | 2026-12-04 |
+| Estado | v3.6 — implementado; pendiente revisión visual del usuario |
+| Fecha | 2026-12-09 |
 | Base | `specs/archive/piano-hero-interactive.md` (histórica, superseded), `specs/archive/piano-tracing-eval.md` (geometría del raster, histórica) y v1.0 de esta spec (raster como textura) |
 | Archivos | `piano.js`, `styles.css`, `index.html`, `script.js`, `vendor/three/`, `vendor/piano/`, `piano-lab/`, `vercel.json`, `THIRD_PARTY_NOTICES.md`, `AGENTS.md` |
 | Fuera de deploy | `refs/` (prototipos históricos: CSS 3D, three.js con raster y `toon.html`) y `specs/`; el laboratorio vivo es `piano-lab/` (publicado en `/piano-lab/`, noindex) |
@@ -87,18 +87,22 @@ geometría procedural y el raster queda solo como fallback.
 `MeshBasicMaterial` (sin luces, sin tone mapping) para que el color sea el del
 dibujo:
 
-| Uso | Reposo | Hover |
-|---|---|---|
-| Tapa de blanca | `#f7ead3` | `#fff7e8` |
-| Canto y laterales de blanca | `#dcc49c` | `#eed9b6` |
-| Tapa de negra | `#352b26` | `#584840` |
-| Frente y laterales de negra | `#16100f` | `#2e241f` |
-| Tinta (placa, labio, tapas) | `#120d0c` | — |
-| Sombra de contacto | `#d2bd9b` | — |
+| Uso | Reposo | Hover | Pisada |
+|---|---|---|---|
+| Tapa de blanca | `#f7ead3` | `#fff7e8` | `#dcc396` |
+| Canto y laterales de blanca | `#dcc49c` | `#eed9b6` | `#bfa06e` |
+| Tapa de negra | `#352b26` | `#584840` | `#74604f` |
+| Frente y laterales de negra | `#16100f` | `#2e241f` | `#3a2e27` |
+| Tinta (placa, labio, tapas) | `#120d0c` | — | — |
+| Sombra de contacto | `#d2bd9b` | — | — |
 
 Cada tecla tiene su propio par de materiales: el hover interpola el color con
 `state.h` (además de la rotación), que es lo que hace visible el hover en las
-negras, donde un giro de 0.4° no se nota.
+negras, donde un giro de 0.4° no se nota. La tecla pisada usa una paleta propia
+(`config.PRESS`, factor `state.press`) que va al revés que el hover —la blanca se
+sombrea y la negra se aclara—, así una nota sostenida se lee de un vistazo y no
+se confunde con el puntero encima. La música de fondo escribe en `keys.held`, así
+que recibe el mismo tono sin tocar `piano/music.js`.
 
 ### 4.3 Cámara
 
@@ -159,6 +163,9 @@ negras, donde un giro de 0.4° no se nota.
   (0.044 rad). Con `prefers-reduced-motion: reduce` el salto es instantáneo.
 - Hover: rotación a 0.3 de la pulsación **más** un lerp de color por tecla
   (`state.h`, `dt * 18`). En las negras el color es el que se nota.
+- Pisada: la rotación completa **más** su propia paleta (`state.press`, mismo
+  `dt * 18`); con `press` en 1 manda sobre el hover, y al soltar vuelve al hover
+  o al reposo. La música de fondo la recibe por `keys.held`.
 
 ### 4.7 Sonido
 
@@ -180,23 +187,25 @@ inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
 
 ### 4.9 Teclado de la computadora
 
-- **Mapa**: el layout **MAX de Virtual Piano / ScreenPiano**, el estándar de las
-  letter sheets. Las blancas corren `1–0`, `Q–P`, `A–L`, `Z–M` de C2 a C7 y
-  `Shift` toca la negra de arriba (E y B no tienen sostenido). El keybed termina
-  en B5, así que usa las primeras 28 blancas:
+- **Mapa**: el layout de tres filas del **3D Piano Player**
+  (borjamorales.com/3d-piano-player), el estándar de "musical typing": la negra
+  va en la fila de arriba de su blanca, así que **no hace falta Shift**. El
+  layout va en su base natural C2, con las tres filas continuas:
 
-  | teclas | `1 2 3 4 5 6 7` | `8 9 0 Q W E R` | `T Y U I O P A` | `S D F G H J K` |
-  |---|---|---|---|---|
-  | notas | C2–B2 | C3–B3 | C4–B4 | C5–B5 |
+  | teclas | `Z S X D C V G B H N J M` | `Q 2 W 3 E R 5 T 6 Y 7 U` | `I 9 O 0 P [ = ]` |
+  |---|---|---|---|
+  | notas | C2–C3 | C3–B3 | C4–G4 |
 
-  Las negras se etiquetan con `⇧` + la tecla de la blanca de abajo (`⇧1` = C#2,
-  `⇧Q` = C#3, `⇧T` = C#4). Se usa `event.code` (posición física), no
-  `event.key`: en LatAm la puntuación cambia (`;` es `ñ`), así que el mapa usa
-  solo letras y dígitos, que están en la misma posición. Referencia:
-  <https://screenpiano.com/> y <https://piano.org/tools/virtual-piano/> (MAX).
-- **Cobertura**: todas las teclas renderizadas tienen etiqueta: 48 a 1440 (28
-  blancas C2–B5 + 20 negras), 17 a 390 (10 blancas C2–E3 + 7 negras). Las teclas
-  mapeadas que caen fuera del keybed (C6–C7) se ignoran.
+  La coma repite el C3 de `Q`. A4–B5 quedan sin atajo y conservan su plano de
+  letra en blanco para que el grafo del keybed no cambie. No hay ajuste manual
+  de octava: ni menú en el pie ni flechas.
+
+  Las negras se etiquetan con su propia tecla (`S` = C#2, `2` = C#3, `9` = C#4).
+  Se usa `event.code` (posición física), no `event.key`: en LatAm la puntuación
+  cambia (`;` es `ñ`), así que el mapa usa la posición de las teclas y las
+  leyendas de puntuación (`[`, `=`, `]`) siguen el layout US.
+- **Cobertura**: las tres filas cubren C2–G4. A 1440 el keybed son 28 blancas
+  C2–B5 (48 teclas) y hay 32 notas con etiqueta; a 390 son 10 blancas C2–E3.
 - **Activación**: `window` `keydown`/`keyup` mientras el keybed esté en pantalla
   o hasta medio viewport por debajo (`IntersectionObserver` con
   `rootMargin: "0px 0px 50% 0px"`, así el teclado funciona al cargar en ventanas
@@ -207,21 +216,24 @@ inició la nota y `AudioContext` desbloqueado en el primer `pointerdown`.
 - **Release**: `keyup` llama a `unpress`; `blur` y `visibilitychange` liberan
   todo para no dejar notas colgadas. `resetInteraction` (resize) limpia el mapa.
 - **Feedback**: `keydown`/`keyup` llaman a `press`/`unpress`, el mismo camino que
-  el mouse. Una nota sostenida mantiene el **color de hover** además del giro,
+  el mouse. Una nota sostenida se pinta con la **paleta pisada** además del giro,
   porque el giro solo no basta sin el hover del mouse.
 - **Letras**: cada tecla lleva un decal (`PlaneGeometry` + `CanvasTexture` de
   64×64) hijo de su `Group`, apoyado 0.002 sobre la tapa. Sigue la perspectiva,
   el dip de la pulsación y la oclusión de la escena; el plano se estira en z por
   `1/sin(58°)` para compensar el escorzo. El "grabado" es una sombra
   clara/oscura horneada en el canvas (no hay luces). Las texturas se cachean por
-  etiqueta y el hover hace fade de `material.opacity`. Blancas: `1`, `Q`, …;
-  negras: `⇧` + la tecla base. Se muestran con el botón de letras (apagadas por
-  defecto).
-- **Controles**: dos iconos en `.cover-tools`, en el pie del cover arriba a la
-  derecha del teclado (donde estaba el año). El de sonido (`aria-pressed` =
-  encendido) mutea notas y hover (`muted` en `playNote`/`synthPluck`), silencia
-  lo sostenido y libera las teclas; el de letras (`aria-pressed` = visibles)
-  hace fade de los decals. Se ocultan hasta que la escena 3D arranca.
+  etiqueta y el hover hace fade de `material.opacity`. Blancas: su tecla (`Q`,
+  `W`, …); negras: su propia tecla (`2`, `3`, …). Se muestran con el botón de
+  letras (apagadas por defecto).
+- **Controles**: `.cover-tools` en el pie del cover, arriba a la derecha del
+  teclado: sonido, tema, play/stop y letras, en ese orden. Sonido y tema son
+  `.cover-select` (botón con el valor + lista de papel; el `<select>` nativo queda
+  oculto como fuente del valor y como fallback sin `script.js`); play y letras son
+  iconos de 24 px (32 px en touch). El de letras (`aria-pressed` = visibles) hace
+  fade de los decals. En touch (`hover: none` + `pointer: coarse`) se ocultan las
+  letras: mapean el teclado físico y la fila no debe desbordarse. Todo se oculta
+  hasta que la escena 3D arranca.
 
 ### 4.10 Laboratorio de ajustes
 
@@ -286,10 +298,10 @@ Además:
   letras son los mismos del landing. Los checkboxes `#sound` y `#letters` del
   panel quedan ocultos como estado y los botones los togglean con un `change`
   sintético.
-- **Teclado de la computadora** con el mismo layout MAX que `piano.js`
-  (`event.code`, `Shift` para las negras), activo mientras no haya foco en un campo
-  de texto; las notas fuera de la ventana se ignoran. Una nota sostenida mantiene el
-  color de hover.
+- **Teclado de la computadora** con el mismo layout de tres filas que `piano.js`
+  (`event.code`, sin Shift), activo mientras no haya foco en un campo de texto;
+  las notas fuera de la ventana se ignoran. Una nota sostenida se pinta con la
+  paleta pisada.
 - **Medidas**: px por blanca (descontando tapas y recorte), ancho del keybed,
   `--keys-aspect`, cantidad de blancas y fps mientras hay animación (el lab solo
   renderiza cuando algo se mueve, así que en reposo muestra `—`).
@@ -304,13 +316,15 @@ Además:
   - El keybed se sale del cover a los lados y por abajo, sin tapar la página de
     Contents.
   - Press, glissando, release fuera, hover, touch tap y scroll.
-  - Teclado de la computadora: blancas `1–0`, `Q–P`, `A–L`, `Z–M`; negras con
-    Shift (E y B dan la natural); acordes de 3–4 notas; mantener una tecla y
-    soltarla fuera de la ventana; escribir en `#query-form` no suena; con el
-    visor abierto las flechas siguen siendo del visor y las letras no suenan; al
-    scrollear a Contents el teclado deja de responder; Firefox no abre el
-    quick-find; las letras aparecen al hover y se van al salir; todas las teclas
-    renderizadas tienen etiqueta.
+  - Teclado de la computadora: `Z S X D C V G B H N J M` (C2–C3),
+    `Q 2 W 3 E R 5 T 6 Y 7 U` (C3–B3) e `I 9 O 0 P [ = ]` (C4–G4), sin Shift;
+    A4–B5 no tienen atajo; acordes de 3–4 notas; mantener una tecla y soltarla
+    fuera de la ventana; escribir en `#query-form` no suena; con el visor abierto
+    las letras no suenan; al scrollear a Contents el teclado deja de responder;
+    Firefox no abre el quick-find; las letras aparecen al hover y se van al
+    salir.
+  - En touch no se ve el botón de letras y la fila de controles no se desborda a
+    320/390; en una ventana angosta con mouse la fila tampoco envuelve.
   - Sin JS (o sin WebGL): se ve el raster completo y el cover no cambia de layout.
   - ES/EN, visor y formulario intactos; consola sin errores.
 
@@ -376,3 +390,28 @@ dominio público secuenciadas con el sampler y las teclas animadas; `settingsObj
   del lab (segundo `Performer` sobre el buffer compartido, `musicOffset()` para
   retomar la pieza al cambiar de sonido) y `tracks.js` + `vendor/samples/` pasan
   a ser compartidos por el sitio y el laboratorio.
+- 2026-12-09: v3.1 — la tecla pisada estrena paleta `PRESS` (la blanca se sombrea,
+  la negra se aclara) independiente de `HOVER`; la música la recibe por
+  `keys.held`, sin tocar `piano/music.js`.
+- 2026-12-09: v3.2 — el teclado de la computadora pasa al layout de tres filas del
+  3D Piano Player (la negra sobre su blanca, sin Shift), cubre C2–G4 y deja
+  Ab4–B5 para el puntero; las teclas sin atajo conservan un plano de letra en
+  blanco.
+- 2026-12-09: v3.3 — las flechas `←`/`→` corren la octava del layout (C2/C3/C4)
+  y las letras se reetiquetan, así toda tecla tiene atajo en alguna posición.
+- 2026-12-09: v3.4 — la octava se vuelve visible y usable desde el pie: un tercer
+  `.cover-select` (`#octave-picker` / `#octave-select`, `8va 0` / `8va 1` /
+  `8va 2`) entre el tema y el play, oculto en touch como el botón de letras.
+  Flechas y select comparten `setOctave()` en `piano/input.js` (clamp 0–2, no-op
+  si no cambia) y `piano.js` sincroniza el select cuando el cambio viene de las
+  flechas. `controlTarget()` deja de rendir las flechas ante un `button` con foco:
+  siguen funcionando después de clickear "Letras" o play.
+- 2026-12-09: v3.5 — el ajuste manual de octava se retira: el layout queda fijo
+  una octava abajo (`TYPED_SHIFT = -12`), con la fila QWERTY/números en C2–B2 y la
+  fila `I 9 O 0...` en C3–G3; la fila `Z S X D...` cae en C1 y no se usa, y A3–B5
+  quedan solo para el puntero. Se van el menú `8va`, las flechas, `setOctave()` y
+  `refreshLetters()`.
+- 2026-12-09: v3.6 — el layout vuelve a su base natural C2, con las tres filas
+  continuas: `Z S X D C V G B H N J M` (con `S D G H J` como negras) en C2–C3,
+  `Q 2 W 3 E R 5 T 6 Y 7 U` en C3–B3 e `I 9 O 0 P [ = ]` en C4–G4. Sin ajuste
+  manual; A4–B5 quedan para el puntero.

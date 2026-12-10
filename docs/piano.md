@@ -15,7 +15,7 @@ layout: `piano.js` (sitio) y `piano-lab/piano-lab.js` (laboratorio).
 
 | Archivo | Qué hace |
 |---|---|
-| `piano/config.js` | Constantes y `createConfig(overrides)` → `{ P, COLOR, HOVER }`. |
+| `piano/config.js` | Constantes y `createConfig(overrides)` → `{ P, COLOR, HOVER, PRESS }`. |
 | `piano/geometry.js` | `keyShape`, `blockGeometry`, `whiteLayout`, `midiOf`, `clamp`. |
 | `piano/audio.js` | Mezcla, voz de piano, sampler, motor de notas, `createAudio`. |
 | `piano/music.js` | Piezas de `vendor/tracks.js` y el bucle visual de las teclas. |
@@ -118,13 +118,26 @@ La tabla calibrada del raster queda como referencia histórica en
 - El efecto es 3D: cada tecla (con su placa de tinta y su sombra de contacto) gira
   sobre su borde trasero (`rotation.x` positivo, spring de **240/24**), **3°** las
   blancas y **2.52°** las negras.
-- El hover suma un **cambio de color** además de la rotación: cada tecla tiene
-  materiales propios y `state.h` interpola de la tapa/canto base al tono de hover.
-  Las negras pasan de `#352b26` a `#584840`, que es lo que las hace legibles.
+- El color también cambia, con **dos paletas** en `piano/config.js`: `HOVER` para el
+  puntero que pasa por arriba y `PRESS` para la nota que está sonando (click,
+  teclado de la computadora o música de fondo).
+- El hover es el tono claro: cada tecla tiene materiales propios y `state.h`
+  interpola de la tapa/canto base al tono de hover. Las negras pasan de `#352b26` a
+  `#584840`, que es lo que las hace legibles.
+- La pisada va al revés que el hover, para que no se confundan: la blanca se
+  **sombrea** (`#dcc396` de tapa, `#bfa06e` de canto) y la negra se **aclara**
+  (`#74604f` / `#3a2e27`). Contra el reposo son unos 13 puntos de L* en la blanca y
+  24 en la negra: la tecla que suena se separa de sus vecinas de un vistazo.
+- Cada tecla lleva un factor por efecto —`state.h` y `state.press`— y los materiales
+  se pintan encadenados `base → hover → press`: una nota sostenida se lee como
+  pisada aunque el puntero siga encima, y al soltarla vuelve al hover si el mouse
+  está ahí o al reposo si no.
+- La música solo escribe en `keys.held` / `keys.target`, así que las teclas que pisa
+  sola salen con la paleta pisada sin código extra.
 - La escena mapea cada nota a su `THREE.Group` y `keyStates`; no hay SVG ni clases
   `is-hover` / `is-pressed`.
 - La escena solo renderiza cuando una tecla se mueve (`dirty` / spring) y respeta
-  `prefers-reduced-motion` (salto instantáneo).
+  `prefers-reduced-motion` (salto instantáneo, también en el color).
 
 ## Letras de las teclas
 
@@ -139,19 +152,23 @@ La tabla calibrada del raster queda como referencia histórica en
 
 - El hero responde al teclado físico mientras el keybed esté en pantalla o hasta
   medio viewport por debajo.
-- Usa el layout **MAX de Virtual Piano / ScreenPiano** (el estándar de las letter
-  sheets): blancas en `1–0`, `Q–P`, `A–L`, `Z–M` de C2 a C7 y `Shift` para la negra de
-  arriba (E y B no tienen sostenido).
-- Todo por `event.code` (posición física; en LatAm `;` es `ñ`, por eso no hay
-  puntuación).
-- El keybed termina en B5, así que usa las primeras **28 blancas**, y **todas las
-  teclas renderizadas tienen etiqueta** (48 a 1440, con las 28 blancas C2–B5 + 20
-  negras).
+- Usa el **layout de tres filas del 3D Piano Player**
+  (borjamorales.com/3d-piano-player), el estándar de "musical typing": la negra va
+  en la fila de arriba de su blanca, así que **no hace falta Shift**. El layout va
+  en su base natural C2: la fila `Z S X D C V G B H N J M` (con `S D G H J` como
+  negras) cubre **C2–B2**, la fila `Q 2 W 3 E R 5 T 6 Y 7 U` cubre **C3–B3** y la
+  fila `I 9 O 0 P [ = ]` cubre **C4–G4**; la coma repite el C3 de `Q`.
+- No hay ajuste manual de octava: ni menú en el pie ni flechas.
+- Todo por `event.code` (posición física; las leyendas de puntuación `[`, `=`, `]`
+  siguen el layout US).
+- A4–B5 quedan sin atajo (solo puntero) y conservan un plano de letra en blanco, así
+  que el grafo del keybed no cambia. A 1440 hay 32 notas con etiqueta: las 12 de
+  C2–B2, las 12 de C3–B3 y las 8 de C4–G4.
 - Ignora `event.repeat`, `meta`/`ctrl`/`alt`, campos de texto
   (`document.activeElement`) y `<dialog open>`; `blur` / `visibilitychange` liberan
   todo.
-- `keydown` / `keyup` llaman a `press` / `unpress`, y una nota sostenida mantiene el
-  color de hover porque el giro solo no basta.
+- `keydown` / `keyup` llaman a `press` / `unpress`, y una nota sostenida se pinta con
+  la paleta pisada (`PRESS`) porque el giro solo no basta.
 
 ## Sonido
 
@@ -171,30 +188,36 @@ La tabla calibrada del raster queda como referencia histórica en
 
 ## Música de fondo
 
-- Toca seis piezas de dominio público: Gymnopédie No. 1, Clair de Lune (16 compases),
-  Träumerei, Preludio BWV 846, Preludio Op. 28 No. 4 y Für Elise.
+- Toca diez piezas de dominio público: Gymnopédie No. 1, Clair de Lune (16 compases),
+  Träumerei, Preludio BWV 846, Preludio Op. 28 No. 4, Für Elise, The Entertainer,
+  Maple Leaf Rag, Kitten on the Keys y 12th Street Rag (las cuatro últimas son el
+  lado jazz-age de la lista).
 - Suena con el sampler del sonido elegido, en un segundo `Performer`, y anima las
   teclas desde el reloj del `AudioContext`.
-- Las secuencias viven en `vendor/tracks.js` (sin audio grabado, ~65 KB), compartidas
+- Las secuencias viven en `vendor/tracks.js` (sin audio grabado, ~340 KB), compartidas
   por el lab y el landing; se cargan con `import()` en tiempo ocioso.
 - Salen de MIDI de Mutopia/Commons convertidos con
   `[midi, velocity, start, duration]`.
 - Los MIDI de Mutopia traen velocidad fija y ningún CC64, así que al generarlas se les
-  sintetiza **un pedal por compás** (tope 2–3 s según la pieza) y la dinámica por
-  acento métrico + voz superior.
+  sintetiza el pedal y la dinámica por acento métrico + voz superior. En las piezas
+  clásicas es **un pedal por compás** (tope 2–3 s); en las rags y las piezas de
+  jazz-age, cuyos compases 2/4 son cortos y cromáticos, va **uno por tiempo**
+  (tope 1.5–2.5 s) para que no se apelmacen las disonancias.
 - Las notas fuera del sampler (34–96) se mueven de octava.
 - Elegir otro tema mientras suena cambia de tema sin parar.
 - Cambiar de sonido retoma la misma pieza **en el mismo punto** con el sampler nuevo:
   `musicOffset()` arma una secuencia parcial desde el compás en curso; si el sampler
   todavía carga, queda en cola y arranca sola.
+- Abrir un video en el visor de medios la detiene: `script.js` emite
+  `piano:music-pause` en `document` y `piano.js` llama a `music.stop()`.
 
 ## Controles del pie del cover
 
 - El pie del cover tiene la misma fila de controles que el lab: `#sound-select`,
   `#music-track`, `#music-toggle` y `#letters-toggle`, todos **ocultos hasta que la
   escena 3D arranca**.
-- Sonido y tema son menús propios (`.cover-select`): un botón con el valor en la
-  tipografía del cover y una lista de papel (`.cover-select-menu`) en lugar del popup
+- Sonido y tema son menús propios (`.cover-select`): un botón con el valor en
+  la tipografía del cover y una lista de papel (`.cover-select-menu`) en lugar del popup
   del sistema. El `<select>` nativo queda oculto como fuente del valor —elegir una
   opción le escribe el valor y dispara `change`— y es el fallback si `script.js` no
   corre. El play/stop y las letras son iconos de 24px (32px en touch).
@@ -242,7 +265,8 @@ La tabla calibrada del raster queda como referencia histórica en
   **Restablecer** a los valores del sitio y **Copiar ajustes**, que copia
   `const PIANO_LAB = {…}` con todas las settings.
 - **Medidas** muestra px por blanca, ancho del keybed, aspecto y fps.
-- El **teclado de la computadora** del lab toca con el mismo layout MAX del sitio.
+- El **teclado de la computadora** del lab toca con el mismo layout de tres filas
+  del sitio.
 
 ### Rango, recorte y tapas
 

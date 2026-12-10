@@ -91,6 +91,7 @@ export function createScene({
   function build(count, start = 0) {
     const P = config.P;
     const COLOR = config.COLOR;
+    const PRESS = config.PRESS;
 
     resetInteraction();
 
@@ -163,7 +164,10 @@ export function createScene({
         baseSide: new THREE.Color(key.black ? COLOR.blackSide : COLOR.whiteSide),
         hoverTop: new THREE.Color(key.black ? config.HOVER.blackTop : config.HOVER.whiteTop),
         hoverSide: new THREE.Color(key.black ? config.HOVER.blackSide : config.HOVER.whiteSide),
-        h: 0
+        pressTop: new THREE.Color(key.black ? PRESS.blackTop : PRESS.whiteTop),
+        pressSide: new THREE.Color(key.black ? PRESS.blackSide : PRESS.whiteSide),
+        h: 0,
+        press: 0
       };
 
       if (key.black) {
@@ -187,12 +191,12 @@ export function createScene({
         topMeshes.push(top);
       }
 
-      const text = letterText(key.name, Boolean(key.black));
-      if (text) {
-        const letter = labels.makeLetter(text, Boolean(key.black), lettersAlpha);
-        state.group.add(letter.mesh);
-        letterMeshes.push(letter);
-      }
+      // Every key carries a letter plane, even a blank one when the computer
+      // layout does not reach that note: the keybed graph stays the same.
+      const text = letterText(key.name) || "";
+      const letter = labels.makeLetter(text, Boolean(key.black), lettersAlpha);
+      state.group.add(letter.mesh);
+      letterMeshes.push(letter);
 
       keyStates.set(key.name, state);
       keybed.add(group);
@@ -420,6 +424,20 @@ export function createScene({
     return () => resetters.delete(reset);
   }
 
+  // Base -> hover -> pisada. Encadenado a propósito: con `press` en 1 la tecla
+  // queda en el tono pisado aunque el puntero siga encima, y al soltarla vuelve
+  // al hover o al reposo según dónde esté el mouse.
+  function paint(state) {
+    state.top.color
+      .copy(state.baseTop)
+      .lerp(state.hoverTop, state.h)
+      .lerp(state.pressTop, state.press);
+    state.side.color
+      .copy(state.baseSide)
+      .lerp(state.hoverSide, state.h)
+      .lerp(state.pressSide, state.press);
+  }
+
   // --- bucle ---------------------------------------------------------------
 
   function animate(now) {
@@ -431,15 +449,25 @@ export function createScene({
 
     let active = false;
     for (const state of keyStates.values()) {
-      // Held keys keep the hover colour too: the press dip alone is not enough
-      // feedback for a note played from the computer keyboard.
-      const hoverTarget =
-        state.name === hover || held.has(state.name) || keys.held.has(state.name) ? 1 : 0;
+      // Dos factores independientes: `h` es el puntero encima y `press` la nota
+      // pisada. Una nota sostenida —click, teclado de la computadora o la música,
+      // que solo escribe en `keys.held`— se pinta con la paleta pisada, que es la
+      // que se lee de un vistazo; el hover queda para el mouse que pasa por arriba.
+      const hoverTarget = state.name === hover ? 1 : 0;
+      const pressTarget = held.has(state.name) || keys.held.has(state.name) ? 1 : 0;
       const hoverDiff = hoverTarget - state.h;
-      if (Math.abs(hoverDiff) > 0.002) {
-        state.h = reduce ? hoverTarget : state.h + hoverDiff * Math.min(1, dt * 18);
-        state.top.color.copy(state.baseTop).lerp(state.hoverTop, state.h);
-        state.side.color.copy(state.baseSide).lerp(state.hoverSide, state.h);
+      const pressDiff = pressTarget - state.press;
+      const moving = hoverDiff !== 0 || pressDiff !== 0;
+      if (moving && (reduce || Math.abs(hoverDiff) > 0.002 || Math.abs(pressDiff) > 0.002)) {
+        if (reduce) {
+          state.h = hoverTarget;
+          state.press = pressTarget;
+        } else {
+          const rate = Math.min(1, dt * 18);
+          state.h += hoverDiff * rate;
+          state.press += pressDiff * rate;
+        }
+        paint(state);
         active = true;
       }
 

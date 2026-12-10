@@ -4,22 +4,29 @@
 // la geometría muchas veces y no debe re-renderizar 36 canvases cada vez.
 
 import * as THREE from "../vendor/three/three.module.min.js";
-import { TYPED_WHITE, TYPED_BASE } from "./config.js";
+import { TYPED_SEMITONE, TYPED_BASE } from "./config.js";
 import { midiOf } from "./geometry.js";
 
-const TYPED_BY_SEMITONE = new Map(TYPED_WHITE.map(([code, semitone]) => [semitone, code]));
+// The comma is a second C3 in the layout; the map keeps the last code for a
+// semitone, and Q comes after it, so the label shows Q.
+const TYPED_BY_SEMITONE = new Map(TYPED_SEMITONE.map(([code, semitone]) => [semitone, code]));
+
+const CODE_LABEL = {
+  Comma: ",",
+  BracketLeft: "[",
+  Equal: "=",
+  BracketRight: "]"
+};
 
 function codeLabel(code) {
+  if (CODE_LABEL[code]) return CODE_LABEL[code];
   return code.startsWith("Key") ? code.slice(3) : code.slice(5);
 }
 
-// La letra que le toca a una tecla, o null si no está en el mapa.
-export function letterText(name, black) {
-  const semitone = midiOf(name) - TYPED_BASE;
-  const code = TYPED_BY_SEMITONE.get(black ? semitone - 1 : semitone);
-  if (!code) return null;
-  const base = codeLabel(code);
-  return black ? `⇧${base}` : base;
+// La letra que le toca a una tecla, o null si el layout no llega hasta ella.
+export function letterText(name) {
+  const code = TYPED_BY_SEMITONE.get(midiOf(name) - TYPED_BASE);
+  return code ? codeLabel(code) : null;
 }
 
 export function createLabels({ renderer, config }) {

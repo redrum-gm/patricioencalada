@@ -7,9 +7,9 @@
 // keybed is wider than the cover and drops below it, so the canto rests on the
 // dark page background. Notes come from a sampled piano (vendor/piano, CC BY
 // 4.0) with a Web Audio synth fallback and hover sound. The computer keyboard
-// plays every key of the keybed with the Virtual Piano layout (whites on 1-0,
-// Q-P, A-L, Z-M; Shift for the blacks), and each key carries a canvas decal
-// with its letter. See specs/piano-3d.md.
+// uses the three-row piano layout of the 3D Piano Player (blacks on the row
+// above their whites, no Shift) from C2 to G4; each key carries a canvas decal
+// with its key. See specs/piano-3d.md.
 //
 // This file is the site's entry point: it picks the layout (key count from the
 // width), binds the cover's tool row and boots the scene. Everything else lives
@@ -43,6 +43,16 @@ function start() {
     keys,
     loadTracks: () => import("./vendor/tracks.js").then((module) => module.TRACKS)
   });
+  const coverTools = document.getElementById("cover-tools");
+  const soundPicker = document.getElementById("sound-picker");
+  const musicPicker = document.getElementById("music-picker");
+  const soundSelect = document.getElementById("sound-select");
+  const musicSelect = document.getElementById("music-track");
+  const musicToggle = document.getElementById("music-toggle");
+  const lettersToggle = document.getElementById("letters-toggle");
+  let lettersOn = false;
+  let frame = 0;
+
   const scene = createScene({
     container,
     renderer,
@@ -55,16 +65,6 @@ function start() {
   });
   if (!scene) return;
   keys.target = scene.setTarget;
-
-  const coverTools = document.getElementById("cover-tools");
-  const soundPicker = document.getElementById("sound-picker");
-  const musicPicker = document.getElementById("music-picker");
-  const soundSelect = document.getElementById("sound-select");
-  const musicSelect = document.getElementById("music-track");
-  const musicToggle = document.getElementById("music-toggle");
-  const lettersToggle = document.getElementById("letters-toggle");
-  let lettersOn = false;
-  let frame = 0;
 
   // The keybed is as wide as the viewport and both ends are cut by P.bleed, so
   // the count only has to keep the keys near TARGET_KEY_WIDTH.
@@ -114,6 +114,8 @@ function start() {
   }
 
   document.addEventListener("pointerdown", audio.unlock, { once: true, capture: true });
+  // script.js announces a video in the media viewer; the piece would play over it.
+  document.addEventListener("piano:music-pause", () => music.stop());
   bindTools();
   layout(true);
   scene.start();

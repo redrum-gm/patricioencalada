@@ -96,7 +96,7 @@ specs/  refs/  docs/
   módulo (se puede importar en Node):
   - `config.js` — constantes (`PITCH`, `WHITE_KEYS`, `TYPED_*`, `MAX_KEYS`,
     `TARGET_KEY_WIDTH`, `TOUCH_SLOP`, `HOVER_GAP`, velocity, `TAP_MS`) y
-    `createConfig(overrides)`, que devuelve `{ P, COLOR, HOVER }` mutables.
+    `createConfig(overrides)`, que devuelve `{ P, COLOR, HOVER, PRESS }` mutables.
   - `geometry.js` — `clamp`, `midiOf`, `keyShape`, `blockGeometry`,
     `topSideMaterials`, `whiteLayout`.
   - `audio.js` — contexto y mezcla, voz de piano sintetizada, sampler, motor de notas
@@ -134,7 +134,7 @@ specs/  refs/  docs/
 - `three/` — three.js r186 (`three.module.min.js` + `three.core.min.js`, MIT).
 - `piano/` — sampler MIT de musictheory.net + `piano.mp3` (CC BY 4.0).
 - `samples/` — samples de Rhodes y Hammond del laboratorio.
-- `tracks.js` — secuencias de la música de fondo (~65 KB).
+- `tracks.js` — secuencias de la música de fondo (~340 KB).
 - Licencias en `THIRD_PARTY_NOTICES.md`.
 
 ## `tools/piano-parity.mjs`

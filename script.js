@@ -322,6 +322,11 @@
     var type = a.getAttribute("data-viewer") === "video" ? "video"
       : a.getAttribute("data-viewer") === "class" ? "class"
       : "image";
+    // The YouTube iframe would play over the background piano, so only a video
+    // asks the music module to fade its piece out (images and sheets keep it).
+    if (type === "video" && typeof CustomEvent === "function") {
+      document.dispatchEvent(new CustomEvent("piano:music-pause"));
+    }
     var list = siblingsOf(type);
     var index = list.indexOf(a);
     if (index < 0) {

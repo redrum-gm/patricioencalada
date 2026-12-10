@@ -2,8 +2,8 @@
 //
 // El sitio usa los valores por defecto; el laboratorio los muta desde los
 // sliders. `createConfig()` devuelve objetos planos y mutables, y cada módulo
-// lee `config.P` / `config.COLOR` / `config.HOVER` en el momento de usarlos, así
-// que reconstruir después de cambiar un valor es suficiente.
+// lee `config.P` / `config.COLOR` / `config.HOVER` / `config.PRESS` en el momento
+// de usarlos, así que reconstruir después de cambiar un valor es suficiente.
 
 export const PITCH = { C: 0, Db: 1, D: 2, Eb: 3, E: 4, F: 5, Gb: 6, G: 7, Ab: 8, A: 9, Bb: 10, B: 11 };
 
@@ -26,29 +26,25 @@ export const MAX_KEYS = 28;
 export const TOUCH_SLOP = 10;
 export const HOVER_GAP = 40;
 
-// Computer keyboard: the MAX layout of Virtual Piano / ScreenPiano (the one
-// letter sheets are written for). White keys run 1-0, Q-P, A-L, Z-M from C2 to
-// C7; Shift plays the black key above (E and B have no sharp). The keybed stops
-// at B5, so only the first 28 whites are reachable. Physical `code`s are used so
-// the letters stay put on a Latin American keyboard; the mapping avoids
-// punctuation there (`;` is `ñ`).
-export const TYPED_WHITE = [
-  ["Digit1", 0], ["Digit2", 2], ["Digit3", 4], ["Digit4", 5],
-  ["Digit5", 7], ["Digit6", 9], ["Digit7", 11],
-  ["Digit8", 12], ["Digit9", 14], ["Digit0", 16], ["KeyQ", 17],
-  ["KeyW", 19], ["KeyE", 21], ["KeyR", 23],
-  ["KeyT", 24], ["KeyY", 26], ["KeyU", 28], ["KeyI", 29],
-  ["KeyO", 31], ["KeyP", 33], ["KeyA", 35],
-  ["KeyS", 36], ["KeyD", 38], ["KeyF", 40], ["KeyG", 41],
-  ["KeyH", 43], ["KeyJ", 45], ["KeyK", 47],
-  ["KeyL", 48], ["KeyZ", 50], ["KeyX", 52], ["KeyC", 53],
-  ["KeyV", 55], ["KeyB", 57], ["KeyN", 59],
-  ["KeyM", 60]
+// Computer keyboard: the three-row piano layout of the 3D Piano Player
+// (borjamorales.com/3d-piano-player), the musical-typing standard: the black
+// key sits on the row above its white, so no Shift is needed. Codes map to
+// semitones from C2; the layout reaches G4, and the rest of the keybed is
+// played with the pointer. Physical `code`s keep the letters in place on a
+// Latin American keyboard (the punctuation legends follow the US layout).
+export const TYPED_SEMITONE = [
+  ["KeyZ", 0], ["KeyS", 1], ["KeyX", 2], ["KeyD", 3], ["KeyC", 4],
+  ["KeyV", 5], ["KeyG", 6], ["KeyB", 7], ["KeyH", 8], ["KeyN", 9],
+  ["KeyJ", 10], ["KeyM", 11], ["Comma", 12],
+  ["KeyQ", 12], ["Digit2", 13], ["KeyW", 14], ["Digit3", 15], ["KeyE", 16],
+  ["KeyR", 17], ["Digit5", 18], ["KeyT", 19], ["Digit6", 20], ["KeyY", 21],
+  ["Digit7", 22], ["KeyU", 23],
+  ["KeyI", 24], ["Digit9", 25], ["KeyO", 26], ["Digit0", 27], ["KeyP", 28],
+  ["BracketLeft", 29], ["Equal", 30], ["BracketRight", 31]
 ];
-export const TYPED_WHITE_SEMITONE = new Map(TYPED_WHITE);
-export const TYPED_SHARP = new Set([0, 2, 5, 7, 9]);
+export const TYPED_SEMITONE_MAP = new Map(TYPED_SEMITONE);
 
-// C2, la blanca a la que apunta el primer semitono de TYPED_WHITE.
+// C2, the semitone the table is relative to.
 export const TYPED_BASE = 36;
 
 // Everything is measured in white-key widths, so the keybed is `keys` units
@@ -85,6 +81,18 @@ export const DEFAULT_HOVER = {
   blackSide: 0x2e241f
 };
 
+// Tecla pisada: el tono que la separa de sus vecinas mientras suena (click,
+// teclado de la computadora o música de fondo). Va al revés que el hover —la
+// blanca se sombrea y la negra se aclara—, así una nota sostenida no se confunde
+// con el puntero encima. Medido contra la tapa en reposo: -13 de L* en la blanca
+// y +24 en la negra.
+export const DEFAULT_PRESS = {
+  whiteTop: 0xdcc396,
+  whiteSide: 0xbfa06e,
+  blackTop: 0x74604f,
+  blackSide: 0x3a2e27
+};
+
 // --- velocity --------------------------------------------------------------
 // A pointer strike is louder at the front of the key; the computer keyboard
 // always plays at a fixed level.
@@ -101,6 +109,7 @@ export function createConfig(overrides = {}) {
   return {
     P: { ...DEFAULT_P, ...overrides.P },
     COLOR: { ...DEFAULT_COLOR, ...overrides.COLOR },
-    HOVER: { ...DEFAULT_HOVER, ...overrides.HOVER }
+    HOVER: { ...DEFAULT_HOVER, ...overrides.HOVER },
+    PRESS: { ...DEFAULT_PRESS, ...overrides.PRESS }
   };
 }
