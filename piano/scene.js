@@ -394,16 +394,6 @@ export function createScene({
     return true;
   }
 
-  function hold(name) {
-    held.add(name);
-    setTarget(name);
-  }
-
-  function unhold(name) {
-    held.delete(name);
-    setTarget(name);
-  }
-
   function press(name, velocity) {
     if (held.has(name)) return;
     held.add(name);
@@ -411,10 +401,15 @@ export function createScene({
     audio.playNote(midiOf(name), velocity);
   }
 
-  function unpress(name) {
+  // `ring` deja la nota sonando después de levantar la tecla: es la cola del tap
+  // en touch. Sin `ring` corta con el release real.
+  function unpress(name, options) {
     if (!held.delete(name)) return;
     setTarget(name);
-    audio.stopNote(midiOf(name));
+    const midi = midiOf(name);
+    const ring = options?.ring || 0;
+    if (ring > 0) audio.releaseLater(midi, ring);
+    else audio.stopNote(midi);
   }
 
   function setLetters(on) {
@@ -538,9 +533,6 @@ export function createScene({
       setHover,
       press,
       unpress,
-      hold,
-      unhold,
-      playTap: (midi, velocity) => audio.playTap(midi, velocity),
       get held() {
         return held;
       },
@@ -588,8 +580,6 @@ export function createScene({
     setHover,
     press,
     unpress,
-    hold,
-    unhold,
     setLetters,
     invalidate,
     onReset,

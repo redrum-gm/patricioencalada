@@ -20,7 +20,7 @@ layout: `piano.js` (sitio) y `piano-lab/piano-lab.js` (laboratorio).
 | `piano/audio.js` | Mezcla, voz de piano, sampler, motor de notas, `createAudio`. |
 | `piano/music.js` | Piezas de `vendor/tracks.js` y el bucle visual de las teclas. |
 | `piano/labels.js` | Canvas de las letras y su tamaño en pantalla. |
-| `piano/input.js` | Puntero y teclado de la computadora. |
+| `piano/input.js` | Puntero multitouch y teclado de la computadora. |
 | `piano/scene.js` | `createScene(...)`: keybed, cámara, letras, el mapeo de puntero opcional y frame loop. |
 
 El hero suma `stage.js` (solo sitio, no lo carga el lab): mueve el keybed y la
@@ -197,7 +197,11 @@ La tabla calibrada del raster queda como referencia histórica en
   **40ms**). El primer `pointerdown` en cualquier parte desbloquea el `AudioContext`,
   así que el hover previo a ese gesto puede quedar silencioso.
 - Una nota dura lo que dura el click (con release real) y su volumen depende de dónde
-  se golpee la tecla (UV del raycaster); un tap en touch se amortigua a los **700ms**.
+  se golpee la tecla (UV del raycaster). En touch suena al presionar y cada dedo es un
+  puntero propio, así que dos o tres dedos hacen acorde; un toque de menos de **700ms**
+  conserva la cola hasta `TAP_MS` (`audio.releaseLater`). Si el dedo se mueve más de
+  10px el gesto pasa a glissando y la nota cambia de tecla al deslizar; un scroll la
+  corta con el `pointercancel`.
 
 ## Música de fondo
 

@@ -109,11 +109,12 @@ specs/  refs/  docs/
     `topSideMaterials`, `whiteLayout`.
   - `audio.js` — contexto y mezcla (bus maestro con dry + reverb, limitador y
     soft-clip), voz de piano sintetizada, sampler, motor de notas
-    (`playNote` / `stopNote` / `silence`) y `createAudio({ voices, base, enabled })`.
+    (`playNote` / `stopNote` / `releaseLater` / `silence`) y
+    `createAudio({ voices, base, enabled })`.
   - `music.js` — piezas de `vendor/tracks.js`, `play` / `stop` / `toggle`,
     `setInstrument` y el bucle visual de las teclas.
   - `labels.js` — texturas de las letras y su tamaño.
-  - `input.js` — puntero y teclado de la computadora.
+  - `input.js` — puntero multitouch y teclado de la computadora.
   - `scene.js` — `createScene(...)`: keybed, cámara, letras, puntero, el mapeo de
     puntero opcional (`pointer.map`) y frame loop.
 - Detalle de comportamiento en `docs/piano.md`.

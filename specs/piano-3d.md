@@ -157,8 +157,10 @@ que recibe el mismo tono sin tocar `piano/music.js`.
   `velocity = MAX - fromFront · (MAX - MIN)`.
 - Mouse: press al bajar, release al soltar, glissando al arrastrar, hover visual
   (target 0.14) y sonido sintetizado con piso de 40 ms.
-- Touch: press visual al bajar, sonido al soltar si el dedo no se movió más de
-  10 px; el tap se amortigua a los 700 ms.
+- Touch: cada dedo es un puntero propio y suena al bajar, así que dos o tres dedos
+  hacen acorde. Al soltar, un toque de menos de 700 ms conserva la cola hasta
+  `TAP_MS`; si el dedo se mueve más de 10 px el gesto pasa a glissando y la nota
+  cambia de tecla al deslizar (un scroll la corta con el `pointercancel`).
 - Spring 240/24 sobre `group.rotation.x`; blancas 3° (0.052 rad), negras 2.52°
   (0.044 rad). Con `prefers-reduced-motion: reduce` el salto es instantáneo.
 - Hover: rotación a 0.3 de la pulsación **más** un lerp de color por tecla
@@ -315,7 +317,7 @@ Además:
     keybed entra completo, sin tapas, con el corte en la primera y la última tecla.
   - El keybed se sale del cover a los lados y por abajo, sin tapar la página de
     Contents.
-  - Press, glissando, release fuera, hover, touch tap y scroll.
+  - Press, glissando, release fuera, hover, touch tap, acordes de 2–3 dedos y scroll.
   - Teclado de la computadora: `Z S X D C V G B H N J M` (C2–C3),
     `Q 2 W 3 E R 5 T 6 Y 7 U` (C3–B3) e `I 9 O 0 P [ = ]` (C4–G4), sin Shift;
     A4–B5 no tienen atajo; acordes de 3–4 notas; mantener una tecla y soltarla
@@ -325,6 +327,8 @@ Además:
     salir.
   - En touch no se ve el botón de letras y la fila de controles no se desborda a
     320/390; en una ventana angosta con mouse la fila tampoco envuelve.
+  - En touch, un scroll que empieza sobre una tecla suena un instante y se corta
+    con el `pointercancel`; en el stage (`touch-action: none`) no pasa.
   - Sin JS (o sin WebGL): se ve el raster completo y el cover no cambia de layout.
   - ES/EN, visor y formulario intactos; consola sin errores.
 

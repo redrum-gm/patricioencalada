@@ -12,7 +12,7 @@
 // Nada de `window`/`document` a nivel de módulo: todo se toca dentro de las
 // funciones, para que el módulo se pueda importar en Node.
 
-import { HOVER_LEVEL, MAX_VELOCITY, TAP_MS } from "./config.js";
+import { HOVER_LEVEL, MAX_VELOCITY } from "./config.js";
 import { clamp } from "./geometry.js";
 
 const HOVER_LENGTH = 0.55;
@@ -492,9 +492,12 @@ export function createAudio({ voices = {}, base = "", enabled = () => true } = {
     }
   }
 
-  // Toque sin release: suena y se apaga solo.
-  function playTap(midi, velocity, delay = TAP_MS) {
-    playNote(midi, velocity);
+  // La tecla ya se soltó pero la nota sigue sonando `delay` ms: la cola del tap.
+  // El timer vive en `tapTimers`, así que `stopNote` —o volver a tocar la nota—
+  // lo cancela.
+  function releaseLater(midi, delay) {
+    const timer = tapTimers.get(midi);
+    if (timer) clearTimeout(timer);
     tapTimers.set(
       midi,
       setTimeout(() => {
@@ -554,7 +557,7 @@ export function createAudio({ voices = {}, base = "", enabled = () => true } = {
     ensureSound,
     setSound,
     playNote,
-    playTap,
+    releaseLater,
     stopNote,
     silence,
     updateSoundStatus,

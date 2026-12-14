@@ -410,7 +410,7 @@ async function checkSite() {
   const { buildSequence } = await load("piano/music.js");
 
   const keys = { byMidi: new Map(), target: () => {}, held: new Set() };
-  const audio = { playNote() {}, stopNote() {}, playTap() {}, pluck() {}, silence() {}, unlock() {} };
+  const audio = { playNote() {}, stopNote() {}, releaseLater() {}, pluck() {}, silence() {}, unlock() {} };
   const scene = createScene({
     container,
     renderer: fakeRenderer(),
