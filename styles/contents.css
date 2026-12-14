@@ -154,6 +154,14 @@
 	}
 }
 
+/* The fullscreen toggle makes the row four icons on a phone; at 320px the
+   fixed-width pickers leave only a couple of pixels, so the gap tightens. */
+@media (max-width: 359px) {
+	.cover-tools {
+		gap: 8px;
+	}
+}
+
 .contents-body {
 	display: flex;
 	flex-direction: column;

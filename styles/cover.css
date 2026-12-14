@@ -148,6 +148,20 @@
 	display: block;
 }
 
+/* The fullscreen toggle is icon-only: the expand glyph at rest and the
+   collapse one while the stage is open. */
+.cover-tool .icon-collapse {
+	display: none;
+}
+
+.cover-tool[aria-pressed="true"] .icon-expand {
+	display: none;
+}
+
+.cover-tool[aria-pressed="true"] .icon-collapse {
+	display: block;
+}
+
 /* The label is the control: a button with the current value in the cover's
    type, and a paper list as the only chrome. The native select underneath is
    the value store (and the fallback when script.js does not run). */
@@ -516,5 +530,119 @@
 	.cover-keys {
 		margin-top: 34px;
 	}
+}
+
+/* --- fullscreen stage ---------------------------------------------------- */
+
+/* The hero keyboard can take the whole screen. The stage is a body-level
+   overlay because the keybed and the cover's tool row move into it: native
+   fullscreen renders only the fullscreen element's subtree, and the CSS
+   fallback (iPhone has no Element.requestFullscreen) covers the viewport.
+   In portrait on a touch screen the stage is rotated 90° so the keybed is
+   already landscape, YouTube-style; the user turns the phone to play. */
+.piano-stage {
+	position: fixed;
+	inset: 0;
+	z-index: 1000;
+	display: flex;
+	flex-direction: column;
+	height: 100vh;
+	height: 100dvh;
+	background: var(--crimson);
+	color: var(--black);
+	overscroll-behavior: none;
+}
+
+.piano-stage[hidden] {
+	display: none;
+}
+
+.piano-stage-keys {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
+}
+
+/* The keybed fills the stage instead of keeping its poster aspect ratio, and
+   the stage owns the clipping: no bleed, no spill and no page scroll while a
+   finger drags across the keys. */
+.piano-stage .cover-keys {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	min-height: 0;
+	margin: 0;
+	aspect-ratio: auto;
+	overflow: hidden;
+	touch-action: none;
+}
+
+.piano-stage .cover-keys canvas {
+	touch-action: none;
+}
+
+/* One line of controls at the bottom, in the cover's type: the same row that
+   sits in the cover foot, moved in while the stage is open. */
+.piano-stage-bar {
+	position: relative;
+	z-index: 2;
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 16px;
+	padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+	border-top: 1px solid rgba(0, 0, 0, 0.18);
+	font-family: var(--mono);
+	font-size: 0.66rem;
+	line-height: 1.5;
+	text-transform: uppercase;
+}
+
+.piano-stage-bar .cover-tools {
+	justify-content: flex-end;
+	margin: 0;
+	min-height: 0;
+}
+
+/* The bar is at the bottom, so its paper lists always open upward (the flip
+   that script.js applies is measured in screen space, which the rotated stage
+   invalidates) and to the left of the right-aligned row. */
+.piano-stage-bar .cover-select-menu {
+	right: 0;
+	left: auto;
+}
+
+.piano-stage-bar .cover-select[data-side="down"] .cover-select-menu {
+	top: auto;
+	bottom: calc(100% + 8px);
+}
+
+/* Rotated portrait stage: the local width is the screen height, so the keybed
+   gets the landscape width. stage.js mirrors this media query to map pointer
+   coordinates; keep both strings in sync. */
+@media (orientation: portrait) and (pointer: coarse) {
+	.piano-stage {
+		inset: auto;
+		top: 50%;
+		left: 50%;
+		width: 100dvh;
+		height: 100dvw;
+		transform: translate(-50%, -50%) rotate(90deg);
+	}
+
+	.piano-stage-bar .cover-select-menu {
+		max-height: min(calc(100dvw - 120px), 320px);
+	}
+}
+
+/* The page behind the stage cannot scroll: the body is pinned in stage.js and
+   the document keeps its overflow here. */
+html.is-piano-stage,
+html.is-piano-stage body {
+	overflow: hidden;
+	overscroll-behavior: none;
 }
 

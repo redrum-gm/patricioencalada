@@ -10,6 +10,7 @@ styles/contact.css  styles/viewer.css   styles/sheets.css
 styles/not-found.css   (solo del 404)
 i18n/en.js          (window.EN, script clásico, se carga antes de script.js)
 script.js
+stage.js            (pantalla completa del hero)
 piano.js            piano/{config,geometry,audio,music,labels,input,scene}.js
 piano-lab/{index.html,piano-lab.css,piano-lab.js,lab-voices.js}
 api/contact.js
@@ -23,8 +24,8 @@ specs/  refs/  docs/
 - Secciones en orden: `#cover` (con `.cover-head`, `#collage`, `.cover-foot` y
   `.cover-keys`), `#contents`, `#about`, `#videos`, `#classes` y `#live`.
 - Al final del documento viven las cuatro `<template>` de las fichas de clase, la
-  `<template id="photo-archive">` (fotos fuera del hero, para el visor) y el
-  `<dialog id="viewer">`.
+  `<template id="photo-archive">` (fotos fuera del hero, para el visor), el
+  `<dialog id="viewer">` y `#piano-stage` (el overlay de pantalla completa del hero).
 - En el `<head>` van los metadatos y el JSON-LD (ver `docs/deploy.md`).
 - Carga las **9 hojas en este orden**: `tokens`, `cover`, `contents`, `about`, `works`,
   `method`, `contact`, `viewer`, `sheets`. El orden importa: `tokens.css` define las
@@ -49,8 +50,9 @@ specs/  refs/  docs/
   compartidas: `.page` / `.page-grain` / `.binder` / `.spiral`, `.sr-only`,
   `.procedural-visual`.
 - `cover.css` — `#cover`: head, `.cover-foot` con sus controles (`.cover-tool`), el
-  collage (`.collage`, `.fig`) y `.cover-keys`. El collage vive dentro de `#cover` en el
-  markup, así que sus reglas van acá.
+  collage (`.collage`, `.fig`), `.cover-keys` y el stage de pantalla completa
+  (`.piano-stage`). El collage vive dentro de `#cover` en el markup, así que sus
+  reglas van acá.
 - `contents.css` — `#contents` (el índice `.toc*`) y el switch de idioma
   (`.lang-switch`); también agrupa el pie del cover en mobile y sus ajustes de
   puntero coarse.
@@ -90,8 +92,14 @@ specs/  refs/  docs/
 ## `piano.js` y `piano/`
 
 - `piano.js` es el **entry** del sitio (~130 líneas): crea el renderer, decide el
-  layout (cantidad de teclas según el ancho), ata los controles del pie del cover y
-  arranca la escena. `index.html` lo carga igual que antes, con `type="module"`.
+  layout (cantidad de teclas según el ancho), ata los controles del pie del cover,
+  monta el stage y arranca la escena. `index.html` lo carga igual que antes, con
+  `type="module"`.
+- `stage.js` es **solo del sitio** (el lab no lo carga): mueve el keybed y la fila de
+  controles a `#piano-stage`, pide fullscreen nativo con fallback CSS, rota el stage
+  en vertical touch, bloquea el scroll de la página y mapea el puntero del canvas
+  rotado (`pointer.map`). Su icono solo se muestra en puntero coarse: en desktop el
+  stage no se abre.
 - `piano/` es el core compartido con el laboratorio, sin build y sin DOM a nivel de
   módulo (se puede importar en Node):
   - `config.js` — constantes (`PITCH`, `WHITE_KEYS`, `TYPED_*`, `MAX_KEYS`,
@@ -106,7 +114,8 @@ specs/  refs/  docs/
     `setInstrument` y el bucle visual de las teclas.
   - `labels.js` — texturas de las letras y su tamaño.
   - `input.js` — puntero y teclado de la computadora.
-  - `scene.js` — `createScene(...)`: keybed, cámara, letras, puntero y frame loop.
+  - `scene.js` — `createScene(...)`: keybed, cámara, letras, puntero, el mapeo de
+    puntero opcional (`pointer.map`) y frame loop.
 - Detalle de comportamiento en `docs/piano.md`.
 
 ## `piano-lab/`

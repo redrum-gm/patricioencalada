@@ -25,6 +25,7 @@ operativo; el detalle vive en `docs/`.
 | `i18n/en.js` | Diccionario `EN` (`window.EN`), script clásico antes de `script.js`. |
 | `script.js` | Idioma, visor, anillado, grano, formulario y menús del pie. |
 | `piano.js` | Entry del teclado 3D del hero (three.js): layout y controles del pie. |
+| `stage.js` | Pantalla completa del hero (solo mobile, puntero coarse): mueve el keybed y los controles a un overlay fijo, Fullscreen API, rotación en vertical y bloqueo del scroll. |
 | `piano/` | Core del teclado, compartido con el lab: config, geometría, audio, música, letras, input y escena. |
 | `piano-lab/` | Laboratorio del teclado, en `/piano-lab/` (noindex); `lab-voices.js` es su Rhodes/Hammond. |
 | `api/contact.js` | Función serverless del formulario (Turnstile + Gmail SMTP). |
@@ -45,7 +46,8 @@ Responsabilidades de cada archivo: `docs/layout.md`.
 - Alternativa sin reload: `python3 -m http.server` desde la raíz.
 - No hay lint ni typecheck. Verificación rápida: `node --check script.js`,
   `node --check i18n/en.js`, `node --check api/contact.js`, `node --check piano.js`,
-  `node --check piano-lab/piano-lab.js` y `for f in piano/*.js; do node --check "$f"; done`.
+  `node --check stage.js`, `node --check piano-lab/piano-lab.js` y
+  `for f in piano/*.js; do node --check "$f"; done`.
 - **`npm run check:piano`** corre el arnés de paridad: compara `piano/` y `piano-lab/`
   contra el fixture del código monolítico anterior (geometría, keybed, cámara,
   proyección, presets y secuencias) con tolerancia `1e-9`. Tarda un par de segundos y

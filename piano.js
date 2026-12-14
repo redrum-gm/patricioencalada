@@ -12,14 +12,16 @@
 // with its key. See specs/piano-3d.md.
 //
 // This file is the site's entry point: it picks the layout (key count from the
-// width), binds the cover's tool row and boots the scene. Everything else lives
-// in piano/ and is shared with piano-lab/.
+// width), binds the cover's tool row, mounts the fullscreen stage (stage.js)
+// and boots the scene. Everything else lives in piano/ and is shared with
+// piano-lab/.
 
 import * as THREE from "./vendor/three/three.module.min.js";
 import { createConfig, MAX_KEYS, TARGET_KEY_WIDTH, TYPED_VELOCITY } from "./piano/config.js";
 import { createAudio, createPianoVoice } from "./piano/audio.js";
 import { createMusic } from "./piano/music.js";
 import { createScene } from "./piano/scene.js";
+import { createStage } from "./stage.js";
 
 const container = document.getElementById("cover-keys");
 
@@ -50,8 +52,17 @@ function start() {
   const musicSelect = document.getElementById("music-track");
   const musicToggle = document.getElementById("music-toggle");
   const lettersToggle = document.getElementById("letters-toggle");
+  const fullscreenToggle = document.getElementById("fullscreen-toggle");
   let lettersOn = false;
   let frame = 0;
+
+  const stage = createStage({
+    stage: document.getElementById("piano-stage"),
+    keys: container,
+    tools: coverTools,
+    toggle: fullscreenToggle,
+    onChange: () => scheduleLayout(true)
+  });
 
   const scene = createScene({
     container,
@@ -61,6 +72,7 @@ function start() {
     music,
     keys,
     hooks: { onResize: () => scheduleLayout(false) },
+    pointer: { map: stage?.mapPointer },
     keyboard: { observe: container, unlock: audio.unlock, velocity: TYPED_VELOCITY }
   });
   if (!scene) return;
@@ -97,6 +109,11 @@ function start() {
     if (musicPicker) musicPicker.hidden = false;
     if (musicToggle) musicToggle.hidden = false;
     if (lettersToggle) lettersToggle.hidden = false;
+    // Fullscreen is for phones and tablets: a desktop window already has room
+    // for the keybed, so the icon stays hidden on a fine pointer.
+    if (fullscreenToggle && stage && window.matchMedia("(pointer: coarse)").matches) {
+      fullscreenToggle.hidden = false;
+    }
 
     if (musicSelect) music.setTrack(musicSelect.value);
     soundSelect?.addEventListener("change", () => music.setInstrument(soundSelect.value));

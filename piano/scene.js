@@ -357,9 +357,16 @@ export function createScene({
   // --- estado de las teclas ------------------------------------------------
 
   function keyAtPoint(event) {
-    const rect = renderer.domElement.getBoundingClientRect();
-    pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    // The entry may map the event to canvas-local coordinates: the fullscreen
+    // stage rotates its canvas, so getBoundingClientRect() would return the
+    // axis-aligned box of the rotated element. Without a map (cover, lab) the
+    // rect path is unchanged.
+    const mapped = pointerOptions.map ? pointerOptions.map(event) : null;
+    const rect = mapped || renderer.domElement.getBoundingClientRect();
+    const x = mapped ? mapped.x : event.clientX - rect.left;
+    const y = mapped ? mapped.y : event.clientY - rect.top;
+    pointer.x = (x / rect.width) * 2 - 1;
+    pointer.y = -(y / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObjects(topMeshes, false);
     if (!hits.length) return null;

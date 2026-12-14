@@ -12,6 +12,8 @@ window.EN = {
   "Disponible para fechas en vivo": "Available for live dates",
   "Sonido del piano": "Piano sound",
   "Letras de las teclas": "Key letters",
+  "Pantalla completa": "Fullscreen",
+  "Piano a pantalla completa": "Fullscreen piano",
   "Música de fondo": "Background music",
   "Reproducir música": "Play music",
   "Sin música": "No music",

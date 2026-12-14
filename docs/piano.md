@@ -3,10 +3,10 @@
 Todo lo que toca el teclado 3D del cover y el laboratorio publicado. La geometría es
 la misma en los dos: `piano-lab/` es el banco de pruebas del sitio.
 
-Archivos: `piano.js` (entry del hero) y `piano/` (core compartido), `piano-lab/`
-(laboratorio), `vendor/three/`, `vendor/piano/`, `vendor/samples/`,
-`vendor/tracks.js`, y en `styles/` las reglas del keybed y del pie del cover
-(`styles/cover.css`).
+Archivos: `piano.js` (entry del hero), `stage.js` (pantalla completa del hero),
+`piano/` (core compartido), `piano-lab/` (laboratorio), `vendor/three/`,
+`vendor/piano/`, `vendor/samples/`, `vendor/tracks.js`, y en `styles/` las reglas
+del keybed, del pie del cover y del stage (`styles/cover.css`).
 
 ## Módulos
 
@@ -21,7 +21,12 @@ layout: `piano.js` (sitio) y `piano-lab/piano-lab.js` (laboratorio).
 | `piano/music.js` | Piezas de `vendor/tracks.js` y el bucle visual de las teclas. |
 | `piano/labels.js` | Canvas de las letras y su tamaño en pantalla. |
 | `piano/input.js` | Puntero y teclado de la computadora. |
-| `piano/scene.js` | `createScene(...)`: keybed, cámara, letras y frame loop. |
+| `piano/scene.js` | `createScene(...)`: keybed, cámara, letras, el mapeo de puntero opcional y frame loop. |
+
+El hero suma `stage.js` (solo sitio, no lo carga el lab): mueve el keybed y la
+fila de controles a un overlay fijo y maneja el Fullscreen API, la rotación en
+vertical y el mapeo del puntero. No es parte del core porque solo el sitio tiene
+cover y pie.
 
 Reglas que sostienen el split:
 
@@ -221,14 +226,19 @@ La tabla calibrada del raster queda como referencia histórica en
 
 ## Controles del pie del cover
 
-- El pie del cover tiene la misma fila de controles que el lab: `#sound-select`,
-  `#music-track`, `#music-toggle` y `#letters-toggle`, todos **ocultos hasta que la
-  escena 3D arranca**.
+- El pie del cover tiene la misma fila de controles que el lab —`#sound-select`,
+  `#music-track`, `#music-toggle` y `#letters-toggle`— más `#fullscreen-toggle`,
+  todos **ocultos hasta que la escena 3D arranca**.
 - Sonido y tema son menús propios (`.cover-select`): un botón con el valor en
   la tipografía del cover y una lista de papel (`.cover-select-menu`) en lugar del popup
   del sistema. El `<select>` nativo queda oculto como fuente del valor —elegir una
   opción le escribe el valor y dispara `change`— y es el fallback si `script.js` no
   corre. El play/stop y las letras son iconos de 24px (32px en touch).
+- **Pantalla completa** (`#fullscreen-toggle`) es solo icono: expandir en reposo y
+  contraer en el stage, sin texto visible ni tooltip. `aria-pressed` dice si el
+  stage está abierto y el `aria-label` invisible se traduce en `i18n/en.js`. Va al
+  final de la fila, después de las letras, y **solo se muestra en puntero coarse**
+  (mobile/tablet): en desktop queda oculto y el stage no se abre.
 - El menú abre hacia arriba (las teclas están abajo) y se voltea si no hay espacio;
   en mobile se ancla a la izquierda y en desktop a la derecha. Se arma al abrir, así
   que toma el idioma vigente, y el ancho del botón se fija al de la opción más larga
@@ -241,6 +251,48 @@ La tabla calibrada del raster queda como referencia histórica en
   online` (el `·` del kicker), la fecha y los controles.
 - El **mute del hero se quitó**: el visitante silencia el teclado con el volumen del
   dispositivo.
+
+## Pantalla completa
+
+- `#fullscreen-toggle` mueve el keybed y `#cover-tools` a `#piano-stage`, un overlay
+  fijo hijo de `<body>` con `role="dialog"`, `aria-modal` y
+  `aria-label="Piano a pantalla completa"`. Al salir vuelven a `#cover` y al pie, en
+  la misma posición (los padres y hermanos se guardan al crear el stage). El icono
+  **solo se muestra en puntero coarse**: en desktop queda oculto y el stage no se
+  abre.
+- En el stage el keybed llena el alto disponible (`aspect-ratio: auto`, `margin: 0`,
+  `overflow: hidden`, `touch-action: none`) y la fila queda en una barra al pie con
+  la tipografía del cover. Los menús del pie abren hacia arriba y a la izquierda
+  —el flip de `script.js` mide en pantalla y la rotación lo invalida— y su alto se
+  limita a `calc(100dvw - 120px)` en vertical.
+- **Fullscreen nativo** (`requestFullscreen` sobre el stage) donde existe:
+  Chrome/Edge/Android y Safari moderno de desktop/iPad. En Android con puntero
+  coarse se pide `screen.orientation.lock("landscape")`; si falla, se ignora.
+- **iPhone**: Safari no soporta `Element.requestFullscreen` ni el lock, así que el
+  overlay CSS (`position: fixed`, `100dvh`, z-index 1000) es el fallback y el chrome
+  del navegador sigue visible.
+- **Vertical en touch** (`@media (orientation: portrait) and (pointer: coarse)`): el
+  stage se rota 90° (`width: 100dvh`, `height: 100dvw`,
+  `translate(-50%, -50%) rotate(90deg)`) para que el keybed ya quede landscape; el
+  usuario gira el teléfono para tocarlo. La cantidad de teclas sigue saliendo del
+  ancho local (`round(width / 39)`, 7–28), así que se ven todas las del keybed,
+  adaptadas al largo de la pantalla. En landscape el stage vuelve a `inset: 0` con
+  el mismo tamaño local, así que el keybed no se reconstruye al girar.
+- La rotación rompe `getBoundingClientRect()` del canvas (devuelve el AABB del
+  elemento rotado), así que `piano.js` pasa `pointer.map` a `createScene` y
+  `keyAtPoint` usa coordenadas locales cuando el mapa devuelve un punto:
+  `x = clientY - rect.top`, `y = rect.width - (clientX - rect.left)`, tamaño
+  `canvas.clientWidth/clientHeight`. Sin mapa (cover, lab) el camino es el rect de
+  siempre. La media query está duplicada en `stage.js` y `cover.css`.
+- Mientras el stage está abierto, `stage.js` fija el `body` (`position: fixed`,
+  `top: -scrollY`) para que la página no scrollee, marca `inert` a los demás hijos
+  de `<body>`, enfoca el toggle y encierra el foco ahí. Al salir restaura el scroll
+  con `scroll-behavior: auto` para que no anime el salto.
+- Se sale con el mismo icono (contraer), con `Esc` (listener en burbuja que respeta
+  el `defaultPrevented` de los menús) o con el gesto/tecla nativa
+  (`fullscreenchange`); el flag `closing` evita el doble teardown.
+- En mobile la fila del pie pasa a cuatro controles; a 320px entra por un par de
+  píxeles en el padding y `@media (max-width: 359px)` baja el gap a 8px.
 
 ## El teclado se sale del cover
 
