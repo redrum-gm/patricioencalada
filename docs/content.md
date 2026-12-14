@@ -86,8 +86,9 @@ El teclado y el laboratorio viven en `docs/piano.md`.
 
 - `a.cover-cta` ("Reservar") va arriba a la izquierda, espejo del switch ES/EN en la
   misma fila (`.cover-top`), y baja al formulario de reserva (`href="#book"`).
-- Usa el mismo chip de papel que el switch (borde, sombra y mono del cover); en touch
-  crece a 44px de alto.
+- Usa el mismo chip de papel que el switch (borde, sombra y mono del cover) y conserva su
+  tamaño en touch: el área de toque de 44px va en un `::after` invisible, igual que el
+  contenedor del switch, así los dos chips quedan simétricos.
 - El texto es un nodo plano, así que la traducción es la clave `Reservar` de
   `i18n/en.js` ("Book Now").
 
@@ -139,6 +140,10 @@ El teclado y el laboratorio viven en `docs/piano.md`.
   franja al pie con `border-top` (socials a la izquierda, copyright a la derecha desde
   768).
 - Bajo 768 el grid es una columna y todo se apila.
+- Todo lo que aterriza en `#book` —el CTA del cover, la fila "Hablemos" del índice y el
+  CTA de la ficha de clase— deja el cursor en `#query-name`. El foco va con
+  `preventScroll` para que el navegador no corte el scroll suave hacia `#book`; en touch
+  el teclado se abre con el gesto, así que el foco se pide en el click y no después.
 
 ### Formulario
 

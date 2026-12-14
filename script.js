@@ -363,11 +363,12 @@
     var state = viewerState;
     var book = state && state.toBook ? document.getElementById("book") : null;
     viewerState = null;
-    if (state && state.trigger && state.trigger.focus) {
-      if (book) state.trigger.focus({ preventScroll: true });
-      else state.trigger.focus();
+    if (book) {
+      book.scrollIntoView({ behavior: "smooth", block: "start" });
+      focusBook();
+    } else if (state && state.trigger && state.trigger.focus) {
+      state.trigger.focus();
     }
-    if (book) book.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function closeViewer() {
@@ -533,14 +534,28 @@
   }
   var cover = document.getElementById("cover");
   if (cover) cover.classList.add("in-view");
+  // Landing on the form from anywhere (the cover CTA, the contents row, a
+  // class sheet) leaves the caret in the first field. preventScroll keeps the
+  // browser from cutting the smooth scroll to #book short.
+  var queryName = document.getElementById("query-name");
+  function focusBook() {
+    if (queryName) queryName.focus({ preventScroll: true });
+  }
+  // The cover CTA is a plain #book link, so the native jump stays; it only
+  // adds the caret.
+  var coverCta = document.querySelector(".cover-cta");
+  if (coverCta) coverCta.addEventListener("click", focusBook);
   document.querySelectorAll(".toc-row").forEach(row => {
     row.addEventListener("click", () => {
       var id = row.getAttribute("data-target");
       var el = document.getElementById(id);
-      if (el) el.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-      });
+      if (el) {
+        el.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+        if (id === "book") focusBook();
+      }
     });
   });
   var fab = document.getElementById("fab");

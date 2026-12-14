@@ -61,10 +61,20 @@
 	color: var(--paper);
 }
 
+/* The paper chip keeps the size of the language toggle's options, which also
+   carry their 44px target on the container rather than on the paper; the same
+   bottom margin as the switch keeps both chips centred on one axis. */
 @media (hover: none) and (pointer: coarse) {
 	.cover-cta {
-		min-height: 44px;
-		padding: 0 12px;
+		position: relative;
+		align-self: center;
+		margin-bottom: 8px;
+	}
+
+	.cover-cta::after {
+		content: "";
+		position: absolute;
+		inset: -12px -4px;
 	}
 }
 
